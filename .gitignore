@@ -112,3 +112,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Connectome pipeline: downloaded datasets and dependencies
+tools/connectome/.cache/
+tools/connectome/node_modules/
