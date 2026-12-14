@@ -1,0 +1,48 @@
+using SynapseWorld.Core.Extensions;
+using SynapseWorld.Organisms.Core;
+using SynapseWorld.Organisms.Platynereis;
+using UnityEngine;
+
+namespace SynapseWorld.Organisms.Views
+{
+    [DisallowMultipleComponent]
+    public sealed class PlatynereisView : MonoBehaviour, IOrganismView
+    {
+        private static readonly int CiliaId = Shader.PropertyToID("_CiliaActivity");
+
+        private IPlatynereisPose _pose;
+        private MeshRenderer _body;
+        private Transform[] _chaetae;
+        private Quaternion[] _restRotation;
+        private Collider _collider;
+        private MaterialPropertyBlock _block;
+
+        public Collider Collider => _collider;
+
+        public void Bind(IPlatynereisPose pose, MeshRenderer body, Transform[] chaetae, Collider hitbox)
+        {
+            _pose = pose;
+            _body = body;
+            _chaetae = chaetae;
+            _collider = hitbox;
+            _restRotation = new Quaternion[chaetae.Length];
+            for (var i = 0; i < chaetae.Length; i++) _restRotation[i] = chaetae[i].localRotation;
+            _block = new MaterialPropertyBlock();
+            Present();
+        }
+
+        public void Present()
+        {
+            transform.SetPositionAndRotation(_pose.Position, _pose.Rotation);
+            _block.SetFloat(CiliaId, _pose.Ciliation);
+            _body.SetPropertyBlock(_block);
+            for (var i = 0; i < _chaetae.Length; i++)
+            {
+                var side = _chaetae[i].localPosition.x < 0f ? -1f : 1f;
+                _chaetae[i].localRotation = Quaternion.Euler(0f, side * 55f * _pose.Chaetae, 0f) * _restRotation[i];
+            }
+        }
+
+        public void Dispose() => gameObject.SafeDestroy();
+    }
+}

@@ -1,0 +1,26 @@
+using SynapseWorld.Organisms.Configs;
+using UnityEngine;
+
+namespace SynapseWorld.Organisms
+{
+    public interface IOrganism
+    {
+        int Id { get; }
+
+        SpeciesDefinition Species { get; }
+
+        string Label { get; }
+
+        Vector3 Position { get; }
+
+        Quaternion Rotation { get; }
+
+        // mm/s
+        float Speed { get; }
+
+        // Current behaviour in plain words, decoded from the motor program.
+        string Behaviour { get; }
+
+        Bounds Bounds { get; }
+    }
+}

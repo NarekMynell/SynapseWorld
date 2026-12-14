@@ -1,0 +1,15 @@
+{
+    "name": "SynapseWorld.Organisms",
+    "rootNamespace": "SynapseWorld.Organisms",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Neuro",
+        "SynapseWorld.Neuro.Logic",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Simulation",
+        "VContainer",
+        "UniTask",
+        "MessagePipe"
+    ],
+    "autoReferenced": false
+}

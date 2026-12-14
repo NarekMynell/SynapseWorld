@@ -1,6 +1,6 @@
 // Nervous-system view. Cells are camera-facing discs and neurites are thin ribbons, both expanded in the vertex
 // shader from structured buffers. Activity is coloured like a genetically encoded calcium indicator.
-Shader "SynapseWorld/NeuralActivity"
+Shader "SynapseWorld/NeuralNeurites"
 {
     Properties
     {
@@ -25,7 +25,7 @@ Shader "SynapseWorld/NeuralActivity"
         float _Intensity;
         float4x4 _BodyToWorld;
         StructuredBuffer<float4> _Cells;       // xyz body position, w class
-        StructuredBuffer<float> _Activity;     // per cell
+        StructuredBuffer<float4> _Activity;    // per cell, z = activity
         StructuredBuffer<float4> _Segments;    // pairs of points: xyz, w owning cell
         float _ActivityScale;
         int _ActivityOffset;
@@ -63,7 +63,7 @@ Shader "SynapseWorld/NeuralActivity"
             float2 offsets[6] = { float2(-1,-1), float2(1,-1), float2(1,1), float2(-1,-1), float2(1,1), float2(-1,1) };
             float4 data = _Cells[cell];
             float3 centre = mul(_BodyToWorld, float4(data.xyz, 1)).xyz;
-            float a = _Activity[cell + _ActivityOffset];
+            float a = _Activity[cell + _ActivityOffset].z;
             float size = _PointSize * (1.0 + saturate(a * _ActivityScale) * 1.5);
             float3 right = UNITY_MATRIX_V[0].xyz;
             float3 up = UNITY_MATRIX_V[1].xyz;
@@ -92,7 +92,7 @@ Shader "SynapseWorld/NeuralActivity"
             Varyings v;
             v.positionCS = TransformWorldToHClip(lerp(pa, pb, o.x) + side * o.y);
             v.local = float2(0, o.y);
-            v.colour = Indicator(_Activity[cell + _ActivityOffset], _Cells[cell].w) * 0.55;
+            v.colour = Indicator(_Activity[cell + _ActivityOffset].z, _Cells[cell].w) * 0.55;
             return v;
         }
 
@@ -109,16 +109,6 @@ Shader "SynapseWorld/NeuralActivity"
             return half4(i.colour * fade * _Intensity, 1);
         }
         ENDHLSL
-
-        Pass
-        {
-            Name "Cells"
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex CellVertex
-            #pragma fragment CellFragment
-            ENDHLSL
-        }
 
         Pass
         {

@@ -1,0 +1,12 @@
+{
+    "name": "SynapseWorld.Neuro",
+    "rootNamespace": "SynapseWorld.Neuro",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Neuro.Logic",
+        "SynapseWorld.Simulation",
+        "VContainer",
+        "UniTask"
+    ],
+    "autoReferenced": false
+}

@@ -22,6 +22,8 @@ namespace SynapseWorld.Neuro.Logic
         private readonly float[] _threshold;
         private readonly float[] _drive;
         private readonly float[] _stimulus;
+        private readonly float[] _noise;
+        private readonly RandomStream _random;
         private double _time;
         private double _pending;
 
@@ -54,6 +56,8 @@ namespace SynapseWorld.Neuro.Logic
             _threshold = new float[_count];
             _drive = new float[_count];
             _stimulus = new float[_count];
+            _noise = new float[_count];
+            _random = new RandomStream(settings.Seed);
             SettleAtRest();
         }
 
@@ -96,12 +100,13 @@ namespace SynapseWorld.Neuro.Logic
 
         private void Step(float dt)
         {
+            UpdateNoise(dt);
             var leak = _settings.LeakConductance;
             var capacitance = _settings.Capacitance;
             for (var i = 0; i < _count; i++)
             {
                 // pA x 1000 = pS x mV, the unit of every other term here.
-                var current = (_drive[i] + _stimulus[i] * _settings.StimulusCurrent) * 1000f;
+                var current = (_drive[i] + _stimulus[i] * _settings.StimulusCurrent + _noise[i]) * 1000f;
                 var total = leak;
                 var numerator = leak * _settings.LeakReversal + current;
                 for (var k = _inStart[i]; k < _inStart[i + 1]; k++)
@@ -130,6 +135,20 @@ namespace SynapseWorld.Neuro.Logic
                 var b = a + decay;
                 var steady = a / b;
                 _activation[i] = steady + (_activation[i] - steady) * (float)Math.Exp(-b * dt);
+            }
+        }
+
+        private void UpdateNoise(float dt)
+        {
+            var sigma = _settings.NoiseCurrent;
+            if (sigma <= 0f) return;
+            var decay = (float)Math.Exp(-dt / _settings.NoiseTimeConstant);
+            var spread = sigma * (float)Math.Sqrt(1f - decay * decay);
+            for (var i = 0; i < _count; i++)
+            {
+                // Sum of uniforms approximates a Gaussian increment cheaply.
+                var g = (_random.NextFloat() + _random.NextFloat() + _random.NextFloat() - 1.5f) * 2f;
+                _noise[i] = _noise[i] * decay + spread * g;
             }
         }
 

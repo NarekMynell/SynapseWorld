@@ -1,0 +1,30 @@
+using SynapseWorld.Core.DI;
+using SynapseWorld.Organisms.Configs;
+using SynapseWorld.Organisms.Core;
+using UnityEngine;
+using VContainer;
+using VContainer.Unity;
+
+namespace SynapseWorld.Organisms
+{
+    public sealed class OrganismsInstaller : ScopeInstaller
+    {
+        [SerializeField] private OrganismsConfig _config;
+        [SerializeField] private Transform _organismRoot;
+
+        public override void Install(IContainerBuilder builder)
+        {
+            if (_config == null) throw new MissingReferenceException($"{name}: organisms config is not assigned.");
+            if (_organismRoot == null) throw new MissingReferenceException($"{name}: organism root is not assigned.");
+            builder.RegisterInstance(_config);
+            builder.Register<OrganismMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register(r => new OrganismViewFactory(r.Resolve<IOrganismMaterials>(), _organismRoot), Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismFactory>(Lifetime.Singleton).As<IOrganismFactory>();
+            builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismSensing>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismNeural>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismMotion>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismPresentation>(Lifetime.Singleton).AsImplementedInterfaces();
+        }
+    }
+}

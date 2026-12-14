@@ -11,16 +11,18 @@ namespace SynapseWorld.Simulation
     {
         private readonly SimulationConfig _config;
         private readonly ISimulationStep[] _steps;
+        private readonly ISimulationLoad[] _loads;
         private readonly Stopwatch _watch = new Stopwatch();
         private float _throttle = 1f;
         private float _factor = 1f;
 
-        public SimulationClock(SimulationConfig config, IEnumerable<ISimulationStep> steps)
+        public SimulationClock(SimulationConfig config, IEnumerable<ISimulationStep> steps, IEnumerable<ISimulationLoad> loads)
         {
             _config = config;
             var ordered = new List<ISimulationStep>(steps);
             ordered.Sort((a, b) => a.Phase.CompareTo(b.Phase));
             _steps = ordered.ToArray();
+            _loads = new List<ISimulationLoad>(loads).ToArray();
         }
 
         public double Time { get; private set; }
@@ -54,7 +56,10 @@ namespace SynapseWorld.Simulation
         {
             if (IsPaused) return;
             var budget = _config.FrameBudgetMilliseconds;
-            if (workMilliseconds > budget) _throttle *= UnityEngine.Mathf.Lerp(1f, budget / workMilliseconds, 0.5f);
+            var lag = 1f;
+            for (var i = 0; i < _loads.Length; i++) lag = UnityEngine.Mathf.Max(lag, _loads[i].Lag);
+            if (lag > 1.02f) _throttle /= UnityEngine.Mathf.Lerp(1f, lag, 0.5f);
+            else if (workMilliseconds > budget) _throttle *= UnityEngine.Mathf.Lerp(1f, budget / workMilliseconds, 0.5f);
             else if (workMilliseconds < budget * 0.6f) _throttle *= 1.05f;
             _throttle = UnityEngine.Mathf.Clamp(_throttle, _config.MinimumThrottle, 1f);
 

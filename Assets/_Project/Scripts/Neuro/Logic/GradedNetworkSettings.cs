@@ -26,6 +26,13 @@ namespace SynapseWorld.Neuro.Logic
 
         public float SigmoidSlope { get; set; } = 0.125f;
 
+        // Channel and synaptic noise: Ornstein-Uhlenbeck current with this standard deviation, pA.
+        public float NoiseCurrent { get; set; }
+
+        public float NoiseTimeConstant { get; set; } = 0.1f;
+
+        public uint Seed { get; set; } = 1;
+
         // Optogenetic photocurrent at full strength, pA.
         public float StimulusCurrent { get; set; } = 30f;
     }
