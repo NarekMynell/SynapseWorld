@@ -1,0 +1,22 @@
+{
+    "name": "SynapseWorld.Core.Tests",
+    "rootNamespace": "SynapseWorld.Core.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "SynapseWorld.Core",
+        "SynapseWorld.Core.Editor",
+        "VContainer"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

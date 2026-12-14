@@ -1,0 +1,11 @@
+{
+    "name": "SynapseWorld.Neuro.Logic",
+    "rootNamespace": "SynapseWorld.Neuro.Logic",
+    "references": [],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "noEngineReferences": true
+}

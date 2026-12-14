@@ -1,0 +1,4 @@
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("SynapseWorld.Neuro")]
+[assembly: InternalsVisibleTo("SynapseWorld.Neuro.Tests")]

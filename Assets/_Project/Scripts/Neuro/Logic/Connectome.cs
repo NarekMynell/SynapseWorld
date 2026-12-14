@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+
+namespace SynapseWorld.Neuro.Logic
+{
+    // Immutable wiring diagram of one species as published, in the shared body frame (mm, +Z anterior, +Y dorsal, +X right).
+    public sealed class Connectome
+    {
+        public Connectome(
+            ConnectomeMetadata metadata, CellTable cells, SynapseMatrix chemical, SynapseMatrix gapJunctions,
+            IReadOnlyDictionary<string, int[]> groups, ulong[] externalIds, CellMorphology morphology)
+        {
+            Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
+            Cells = cells ?? throw new ArgumentNullException(nameof(cells));
+            Chemical = chemical ?? throw new ArgumentNullException(nameof(chemical));
+            GapJunctions = gapJunctions ?? throw new ArgumentNullException(nameof(gapJunctions));
+            Groups = groups ?? throw new ArgumentNullException(nameof(groups));
+            ExternalIds = externalIds;
+            Morphology = morphology;
+        }
+
+        public ConnectomeMetadata Metadata { get; }
+
+        public CellTable Cells { get; }
+
+        // Rows are presynaptic cells; weights are signed synapse counts (negative: inhibitory).
+        public SynapseMatrix Chemical { get; }
+
+        // Symmetric; weights are junction counts.
+        public SynapseMatrix GapJunctions { get; }
+
+        public IReadOnlyDictionary<string, int[]> Groups { get; }
+
+        public ulong[] ExternalIds { get; }
+
+        public CellMorphology Morphology { get; }
+
+        public int CellCount => Cells.Count;
+
+        public int[] Group(string name)
+        {
+            if (Groups.TryGetValue(name, out var members)) return members;
+            throw new KeyNotFoundException($"{Metadata.Species}: no cell group named '{name}'.");
+        }
+
+        public bool TryGroup(string name, out int[] members) => Groups.TryGetValue(name, out members);
+    }
+}

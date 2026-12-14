@@ -1,0 +1,9 @@
+{
+    "name": "SynapseWorld.Core",
+    "rootNamespace": "SynapseWorld.Core",
+    "references": [
+        "VContainer",
+        "UniTask"
+    ],
+    "autoReferenced": false
+}

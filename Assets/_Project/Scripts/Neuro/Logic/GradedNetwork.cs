@@ -1,0 +1,171 @@
+using System;
+
+namespace SynapseWorld.Neuro.Logic
+{
+    // Non-spiking network: membrane potentials with leak, ohmic gap junctions and graded chemical synapses whose
+    // activation s follows ds/dt = ar * phi(V) * (1 - s) - ad * s. Thresholds are set so every cell sits at the midpoint
+    // of its synaptic sigmoid at rest (Kunert et al. 2014). Gauss-Seidel exponential-Euler steps keep the stiff gap-junction
+    // coupling stable without flip-flopping between neighbours.
+    internal sealed class GradedNetwork : INeuralNetwork
+    {
+        private readonly GradedNetworkSettings _settings;
+        private readonly int _count;
+        private readonly int[] _inStart;
+        private readonly int[] _inSource;
+        private readonly float[] _inConductance;
+        private readonly float[] _inReversal;
+        private readonly int[] _gapStart;
+        private readonly int[] _gapOther;
+        private readonly float[] _gapConductance;
+        private readonly float[] _voltage;
+        private readonly float[] _activation;
+        private readonly float[] _threshold;
+        private readonly float[] _drive;
+        private readonly float[] _stimulus;
+        private double _time;
+        private double _pending;
+
+        public GradedNetwork(Connectome connectome, GradedNetworkSettings settings)
+        {
+            Connectome = connectome ?? throw new ArgumentNullException(nameof(connectome));
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _count = connectome.CellCount;
+
+            var incoming = connectome.Chemical.Transpose();
+            _inStart = incoming.RowStart;
+            _inSource = incoming.Targets;
+            _inConductance = new float[incoming.EntryCount];
+            _inReversal = new float[incoming.EntryCount];
+            for (var k = 0; k < incoming.EntryCount; k++)
+            {
+                var weight = incoming.Weights[k];
+                _inConductance[k] = Math.Abs(weight) * settings.SynapticConductancePerSynapse;
+                _inReversal[k] = weight >= 0 ? settings.ExcitatoryReversal : settings.InhibitoryReversal;
+            }
+
+            var gaps = connectome.GapJunctions;
+            _gapStart = gaps.RowStart;
+            _gapOther = gaps.Targets;
+            _gapConductance = new float[gaps.EntryCount];
+            for (var k = 0; k < gaps.EntryCount; k++) _gapConductance[k] = gaps.Weights[k] * settings.GapConductancePerJunction;
+
+            _voltage = new float[_count];
+            _activation = new float[_count];
+            _threshold = new float[_count];
+            _drive = new float[_count];
+            _stimulus = new float[_count];
+            SettleAtRest();
+        }
+
+        public Connectome Connectome { get; }
+
+        public double Time => _time;
+
+        public DriveUnit DriveUnit => DriveUnit.CurrentPicoamperes;
+
+        private float RestingActivation => _settings.ActivationRate * 0.5f / (_settings.ActivationRate * 0.5f + _settings.DeactivationRate);
+
+        public void SetDrive(int cell, float value) => _drive[cell] = value;
+
+        public void SetStimulus(int cell, float strength) => _stimulus[cell] = Math.Max(0f, Math.Min(1f, strength));
+
+        public void ClearStimuli() => Array.Clear(_stimulus, 0, _stimulus.Length);
+
+        public float Activity(int cell)
+        {
+            var phi = Sigmoid(cell);
+            return 2f * phi - 1f;
+        }
+
+        public float Output(int cell) => Sigmoid(cell);
+
+        public void Advance(double seconds)
+        {
+            if (seconds <= 0) return;
+            _pending += seconds;
+            var dt = _settings.TimeStep;
+            while (_pending >= dt)
+            {
+                Step(dt);
+                _pending -= dt;
+                _time += dt;
+            }
+        }
+
+        private float Sigmoid(int cell) => 1f / (1f + (float)Math.Exp(-_settings.SigmoidSlope * (_voltage[cell] - _threshold[cell])));
+
+        private void Step(float dt)
+        {
+            var leak = _settings.LeakConductance;
+            var capacitance = _settings.Capacitance;
+            for (var i = 0; i < _count; i++)
+            {
+                // pA x 1000 = pS x mV, the unit of every other term here.
+                var current = (_drive[i] + _stimulus[i] * _settings.StimulusCurrent) * 1000f;
+                var total = leak;
+                var numerator = leak * _settings.LeakReversal + current;
+                for (var k = _inStart[i]; k < _inStart[i + 1]; k++)
+                {
+                    var g = _inConductance[k] * _activation[_inSource[k]];
+                    total += g;
+                    numerator += g * _inReversal[k];
+                }
+
+                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++)
+                {
+                    var g = _gapConductance[k];
+                    total += g;
+                    numerator += g * _voltage[_gapOther[k]];
+                }
+
+                var target = numerator / total;
+                _voltage[i] = target + (_voltage[i] - target) * (float)Math.Exp(-dt * total / capacitance);
+            }
+
+            var rise = _settings.ActivationRate;
+            var decay = _settings.DeactivationRate;
+            for (var i = 0; i < _count; i++)
+            {
+                var a = rise * Sigmoid(i);
+                var b = a + decay;
+                var steady = a / b;
+                _activation[i] = steady + (_activation[i] - steady) * (float)Math.Exp(-b * dt);
+            }
+        }
+
+        private void SettleAtRest()
+        {
+            var n = _count;
+            var s = RestingActivation;
+            var matrix = new double[n * n];
+            var rhs = new double[n];
+            for (var i = 0; i < n; i++)
+            {
+                var diagonal = (double)_settings.LeakConductance;
+                rhs[i] = _settings.LeakConductance * _settings.LeakReversal;
+                for (var k = _inStart[i]; k < _inStart[i + 1]; k++)
+                {
+                    var g = _inConductance[k] * s;
+                    diagonal += g;
+                    rhs[i] += g * _inReversal[k];
+                }
+
+                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++)
+                {
+                    diagonal += _gapConductance[k];
+                    matrix[i * n + _gapOther[k]] -= _gapConductance[k];
+                }
+
+                matrix[i * n + i] += diagonal;
+            }
+
+            var rest = DenseSolver.Solve(matrix, rhs, n);
+            for (var i = 0; i < n; i++)
+            {
+                _voltage[i] = (float)rest[i];
+                _threshold[i] = (float)rest[i];
+                _activation[i] = s;
+            }
+        }
+    }
+}

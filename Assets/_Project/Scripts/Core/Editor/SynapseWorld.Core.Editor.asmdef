@@ -1,0 +1,11 @@
+{
+    "name": "SynapseWorld.Core.Editor",
+    "rootNamespace": "SynapseWorld.Core.Editor",
+    "references": [
+        "SynapseWorld.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
