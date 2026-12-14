@@ -1,0 +1,28 @@
+# Connectome pipeline
+
+Turns published connectome datasets into the compact `.cnx` files the simulator loads from
+`Assets/StreamingAssets/Connectomes/`.
+
+```bash
+npm install
+npm run fetch    # downloads every source into .cache/ (about 150 MB)
+npm run build    # writes the .cnx files and provenance.json
+```
+
+`node build-all.mjs celegans ciona` rebuilds selected species only.
+
+## What each builder does
+
+| Species | Wiring | Signs | Positions |
+|---|---|---|---|
+| *C. elegans* | Cook et al. 2019 edge list: 302 neurons, 95 body-wall muscles, chemical synapses and gap junctions | Fenyves et al. 2020 per-connection prediction (transmitter + receptor), then transmitter-only, then GABA inhibitory | OpenWorm c302 somata and CElegansNeuroML neurite morphology |
+| *D. melanogaster* | FlyWire v783 as used by Shiu et al. 2024: 138,639 neurons, 15.1 M connections | Shiu et al. (excitatory or inhibitory by predicted presynaptic transmitter) | FlyWire annotation positions; photoreceptor retinotopy from terminal sheets |
+| *C. intestinalis* | Ryan et al. 2016 matrix, contact depth converted to 60 nm section counts | Per cell type (Kourakis 2019, Bostwick 2020, Nishino 2010) | Schematic, from the regions and sides in Ryan et al. |
+| *P. dumerilii* | Verasztó et al. whole-body matrix, effector cells included, fragments excluded | Excitatory; transmitter phenotypes kept for display | Soma and simplified arbours from the public CATMAID project |
+
+## File format
+
+Little-endian container described at the top of `lib/connectome.mjs`: metadata JSON, cell table, signed chemical
+edges and symmetric gap junctions as delta-encoded rows, named cell groups used by sensors and motor readouts,
+optional external IDs (FlyWire root IDs) and optional neurite morphology. All positions use one body frame:
+millimetres, +Z anterior, +Y dorsal, +X right.

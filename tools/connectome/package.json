@@ -1,0 +1,15 @@
+{
+  "name": "synapseworld-connectome-pipeline",
+  "private": true,
+  "type": "module",
+  "description": "Downloads published connectome datasets and converts them into the simulator's binary format.",
+  "scripts": {
+    "fetch": "node fetch.mjs",
+    "build": "node --max-old-space-size=8192 build-all.mjs"
+  },
+  "dependencies": {
+    "hyparquet": "1.35.1",
+    "hyparquet-compressors": "^1.1.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}
