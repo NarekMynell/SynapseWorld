@@ -1,0 +1,9 @@
+{
+    "name": "SynapseWorld.Simulation",
+    "rootNamespace": "SynapseWorld.Simulation",
+    "references": [
+        "SynapseWorld.Core",
+        "VContainer"
+    ],
+    "autoReferenced": false
+}

@@ -1,0 +1,80 @@
+using SynapseWorld.Habitat.Configs;
+using SynapseWorld.Simulation;
+using UnityEngine;
+
+namespace SynapseWorld.Habitat.Fields
+{
+    // Holds the experimenter's climate settings, runs the optional day-night cycle and keeps the scene's lamp,
+    // ambient light and shader globals in step with them.
+    internal sealed class ClimateController : IClimateReadout, IClimateControl, ISimulationStep
+    {
+        private static readonly int MoistureId = Shader.PropertyToID("_SW_Moisture");
+        private static readonly int WindId = Shader.PropertyToID("_SW_Wind");
+        private static readonly int WaterLevelId = Shader.PropertyToID("_SW_WaterLevel");
+        private static readonly int PoolBoundsId = Shader.PropertyToID("_SW_PoolBounds");
+        private static readonly int CausticsId = Shader.PropertyToID("_SW_Caustics");
+
+        private readonly HabitatConfig _config;
+        private readonly ILightRig _rig;
+        private readonly IHabitatLayout _layout;
+        private ClimateState _state;
+
+        public ClimateController(HabitatConfig config, ILightRig rig, IHabitatLayout layout)
+        {
+            _config = config;
+            _rig = rig;
+            _layout = layout;
+            var s = config.Spectrum;
+            _state = new ClimateState(config.AirTemperature, config.Humidity, config.LightLevel, s.x, s.y, s.z, s.w, 12f, false, 0f,
+                config.WaterTemperature, config.Salinity, config.SoilMoisture);
+        }
+
+        public SimulationPhase Phase => SimulationPhase.Environment;
+
+        public ClimateState State => _state;
+
+        public void Apply(ClimateState state) => _state = state;
+
+        public void Advance(float seconds)
+        {
+            if (_state.DayNightCycle && seconds > 0f)
+            {
+                var hours = (_state.TimeOfDay + seconds * 24f / (_config.DayLengthMinutes * 60f)) % 24f;
+                _state = new ClimateState(_state.AirTemperature, _state.Humidity, _state.LightLevel, _state.Ultraviolet, _state.Blue,
+                    _state.Green, _state.Red, hours, true, _state.WindSpeed, _state.WaterTemperature, _state.Salinity, _state.SoilMoisture);
+            }
+
+            Present();
+        }
+
+        private void Present()
+        {
+            var daylight = 1f;
+            if (_state.DayNightCycle) daylight = Mathf.Max(0.004f, Mathf.SmoothStep(-0.05f, 0.35f, Mathf.Sin((_state.TimeOfDay - 6f) / 12f * Mathf.PI)));
+            var level = _state.LightLevel * daylight;
+            var colour = SpectrumColour(_state);
+            _rig.SetLamp(_config.LampDirection, colour, 0.15f + level * 3.2f);
+
+            var night = new Color(0.05f, 0.07f, 0.12f);
+            var sky = Color.Lerp(night, colour * 0.55f, Mathf.Sqrt(level));
+            _rig.SetAmbient(sky, sky * 0.6f, new Color(0.10f, 0.08f, 0.06f) * (0.2f + level));
+
+            Shader.SetGlobalFloat(MoistureId, _state.SoilMoisture);
+            var wind = AirField.WindVector(_state);
+            Shader.SetGlobalVector(WindId, new Vector4(1f, 0f, 0.35f, Mathf.Clamp01(wind.magnitude / 60f)));
+            Shader.SetGlobalFloat(WaterLevelId, _layout.WaterLevel);
+            var c = _layout.PoolCentre;
+            var r = _layout.PoolRadii * 1.25f;
+            Shader.SetGlobalVector(PoolBoundsId, new Vector4(c.x - r.x, c.z - r.y, c.x + r.x, c.z + r.y));
+            Shader.SetGlobalFloat(CausticsId, 0.9f * level);
+        }
+
+        // Perceived colour of the lamp for the human camera from the four emission bands (UV is invisible to us).
+        private static Color SpectrumColour(ClimateState s)
+        {
+            var c = new Color(s.Red * 1.05f + s.Green * 0.25f, s.Green * 0.95f + s.Red * 0.1f + s.Blue * 0.1f, s.Blue * 1.1f + s.Ultraviolet * 0.35f);
+            var max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            return max > 1e-4f ? c / max : Color.black;
+        }
+    }
+}

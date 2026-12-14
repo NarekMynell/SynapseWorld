@@ -1,0 +1,162 @@
+#ifndef SW_LIT_PASSES_INCLUDED
+#define SW_LIT_PASSES_INCLUDED
+
+// Shared vertex and fragment programs for the project's lit shaders. A shader defines, before including this file:
+//   the UnityPerMaterial CBUFFER, an instancing buffer SWInstance with _InstanceColor and _InstanceParams,
+//   void SWDeform(inout float3 positionOS, float3 normalOS, float4 color, float4 instanceParams) and
+//   void SWSurface(Varyings input, inout SWSurfaceOutput o).
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
+#include "SWCommon.hlsl"
+
+struct Attributes
+{
+    float4 positionOS : POSITION;
+    float3 normalOS : NORMAL;
+    float2 uv : TEXCOORD0;
+    float4 color : COLOR;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct Varyings
+{
+    float4 positionCS : SV_POSITION;
+    float3 positionWS : TEXCOORD0;
+    float3 normalWS : TEXCOORD1;
+    float2 uv : TEXCOORD2;
+    float4 color : TEXCOORD3;
+    float3 positionOS : TEXCOORD4;
+    float4 instanceColor : TEXCOORD5;
+    float4 instanceParams : TEXCOORD6;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct SWSurfaceOutput
+{
+    half3 albedo;
+    half alpha;
+    half smoothness;
+    half metallic;
+    half occlusion;
+    half3 emission;
+    float3 normalWS;
+    half translucency;
+};
+
+void SWSurface(Varyings input, inout SWSurfaceOutput o);
+
+Varyings SWBuildVaryings(Attributes input)
+{
+    Varyings output = (Varyings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+
+    float4 instanceColor = UNITY_ACCESS_INSTANCED_PROP(SWInstance, _InstanceColor);
+    float4 instanceParams = UNITY_ACCESS_INSTANCED_PROP(SWInstance, _InstanceParams);
+    float3 positionOS = input.positionOS.xyz;
+    SWDeform(positionOS, input.normalOS, input.color, instanceParams);
+
+    output.positionWS = TransformObjectToWorld(positionOS);
+    output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    output.positionCS = TransformWorldToHClip(output.positionWS);
+    output.uv = input.uv;
+    output.color = input.color;
+    output.positionOS = positionOS;
+    output.instanceColor = instanceColor;
+    output.instanceParams = instanceParams;
+    return output;
+}
+
+Varyings SWForwardVertex(Attributes input)
+{
+    return SWBuildVaryings(input);
+}
+
+half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
+
+    SWSurfaceOutput o;
+    o.albedo = half3(0.5, 0.5, 0.5);
+    o.alpha = 1.0;
+    o.smoothness = 0.3;
+    o.metallic = 0.0;
+    o.occlusion = 1.0;
+    o.emission = half3(0, 0, 0);
+    o.normalWS = normalWS;
+    o.translucency = 0.0;
+    SWSurface(input, o);
+
+    InputData inputData = (InputData)0;
+    inputData.positionWS = input.positionWS;
+    inputData.positionCS = input.positionCS;
+    inputData.normalWS = o.normalWS;
+    inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+    inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+    inputData.bakedGI = SampleSH(o.normalWS);
+    inputData.shadowMask = half4(1, 1, 1, 1);
+
+    SurfaceData surface = (SurfaceData)0;
+    surface.albedo = o.albedo;
+    surface.alpha = o.alpha;
+    surface.metallic = o.metallic;
+    surface.smoothness = o.smoothness;
+    surface.occlusion = o.occlusion;
+    surface.emission = o.emission;
+    surface.normalTS = half3(0, 0, 1);
+
+    half4 color = UniversalFragmentPBR(inputData, surface);
+    if (o.translucency > 0.0)
+    {
+        Light light = GetMainLight(inputData.shadowCoord);
+        half back = saturate(dot(-o.normalWS, light.direction));
+        color.rgb += o.albedo * o.translucency * back * light.color * light.shadowAttenuation;
+    }
+
+    color.rgb = lerp(color.rgb, color.rgb * 0.08, _SW_XRay);
+    color.a = o.alpha;
+    return color;
+}
+
+float3 _LightDirection;
+float3 _LightPosition;
+
+Varyings SWShadowVertex(Attributes input)
+{
+    Varyings output = SWBuildVaryings(input);
+    #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
+        float3 lightDirectionWS = normalize(_LightPosition - output.positionWS);
+    #else
+        float3 lightDirectionWS = _LightDirection;
+    #endif
+    float4 positionCS = TransformWorldToHClip(ApplyShadowBias(output.positionWS, output.normalWS, lightDirectionWS));
+    #if UNITY_REVERSED_Z
+        positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+    #else
+        positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+    #endif
+    output.positionCS = positionCS;
+    return output;
+}
+
+half4 SWShadowFragment(Varyings input) : SV_Target
+{
+    return 0;
+}
+
+half SWDepthFragment(Varyings input) : SV_Target
+{
+    return input.positionCS.z;
+}
+
+half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
+{
+    float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
+    return half4(PackNormalWSToTexture(normalWS), 0.0);
+}
+
+#endif

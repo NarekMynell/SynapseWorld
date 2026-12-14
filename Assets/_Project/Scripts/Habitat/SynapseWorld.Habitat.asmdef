@@ -1,0 +1,12 @@
+{
+    "name": "SynapseWorld.Habitat",
+    "rootNamespace": "SynapseWorld.Habitat",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Simulation",
+        "VContainer",
+        "UniTask",
+        "MessagePipe"
+    ],
+    "autoReferenced": false
+}
