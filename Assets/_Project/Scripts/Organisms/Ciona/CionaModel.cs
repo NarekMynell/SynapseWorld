@@ -154,6 +154,22 @@ namespace SynapseWorld.Organisms.Ciona
             else _touchTail = Mathf.Max(_touchTail, force);
         }
 
+        public float Girth => BodyRadius;
+
+        // Trunk, and the tail behind it.
+        public int Outline(Vector3[] points)
+        {
+            var back = _body.Rotation * Vector3.back;
+            points[0] = _body.Position;
+            points[1] = _body.Position + back * 0.4f;
+            points[2] = _body.Position + back * 0.8f;
+            return 3;
+        }
+
+        public void GiveWay(Vector3 offset)
+        {
+        }
+
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => false;
 
         public void Dispose()

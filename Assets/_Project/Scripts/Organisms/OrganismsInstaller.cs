@@ -21,6 +21,7 @@ namespace SynapseWorld.Organisms
             builder.Register(r => new OrganismViewFactory(r.Resolve<IOrganismMaterials>(), _organismRoot), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismFactory>(Lifetime.Singleton).As<IOrganismFactory>();
             builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<OrganismContact>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismSensing>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismNeural>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismMotion>(Lifetime.Singleton).AsImplementedInterfaces();

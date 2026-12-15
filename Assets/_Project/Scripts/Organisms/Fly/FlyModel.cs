@@ -126,6 +126,24 @@ namespace SynapseWorld.Organisms.Fly
             _readings[9] = new SensorReading("Arousal (hunger, daylight)", _arousal * 100f, "%", _arousal);
         }
 
+        public float Girth => FlyAnatomy.BodyGirth;
+
+        // Head and thorax, and the abdomen behind them.
+        public int Outline(Vector3[] points)
+        {
+            var forward = _rotation * Vector3.forward;
+            points[0] = _position + forward * 0.55f;
+            points[1] = _position - forward * 0.55f;
+            return 2;
+        }
+
+        // A walking fly steps aside along the surface it stands on; in the air there is room enough.
+        public void GiveWay(Vector3 offset)
+        {
+            if (_state == FlyState.Flying) return;
+            _position += Vector3.ProjectOnPlane(offset, _rotation * Vector3.up);
+        }
+
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => false;
 
         public void Dispose()

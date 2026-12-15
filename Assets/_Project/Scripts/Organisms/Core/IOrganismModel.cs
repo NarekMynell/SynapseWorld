@@ -33,6 +33,16 @@ namespace SynapseWorld.Organisms.Core
 
         void Touch(Vector3 point, float force);
 
+        // The body as a chain of spheres of one radius, for contact with other animals. Fills the buffer and returns
+        // how many points it wrote.
+        int Outline(Vector3[] points);
+
+        // Radius of those spheres, mm.
+        float Girth { get; }
+
+        // Another body is in the way by this much. Animals that crawl over each other ignore it.
+        void GiveWay(Vector3 offset);
+
         bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count);
 
         Matrix4x4 BodyToWorld { get; }

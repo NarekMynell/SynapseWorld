@@ -34,13 +34,18 @@ namespace SynapseWorld.Organisms.Fly
         private const float BodyRadius = 0.9f;
         // Legs slip on a water film: a fly on water moves at a fraction of its walking speed.
         private const float WaterTraction = 0.3f;
+        // A footing that turns this many degrees within a couple of millimetres of walking is a stem or a blade
+        // thinner than the fly's stance: there is room to walk along it, not round it.
+        private const float ThinFootingTurn = 100f;
+        private const float ThinFootingLength = 2f;
 
         private readonly bool[] _swing = new bool[6];
         private readonly Vector3[] _swingFrom = new Vector3[6];
         private readonly Vector3[] _swingTo = new Vector3[6];
         private int[] _forwardCruise, _forwardPursuit, _backwardDn, _steerHighLeft, _steerHighRight, _steerLowLeft, _steerLowRight, _giantFibre, _groomingDn, _proboscisMn;
         private float _forward, _backward, _turnDemand, _steerBaseline, _escape, _groom, _feed;
-        private float _walkSpeed, _turn, _gaitPhase, _airTime;
+        private float _walkSpeed, _turn, _gaitPhase, _airTime, _footingTurned;
+        private Vector3 _footingNormal = Vector3.up;
         private bool _stepping, _feeding, _grooming;
 
         private void SetUpMotor(IConnectome c)
@@ -158,6 +163,7 @@ namespace SynapseWorld.Organisms.Fly
             var from = _position;
             var facing = _rotation;
             if (!Advance(dt)) return false;
+            StayAfloat();
             if (Inside(_position)) return true;
             // A step that would leave the tank is a step into the seam between two panes: the fly stays where it was
             // and feels the bump.
@@ -166,6 +172,21 @@ namespace SynapseWorld.Organisms.Fly
             _walkSpeed = 0f;
             _bristleTouch = Mathf.Max(_bristleTouch, 0.3f);
             return true;
+        }
+
+        // Surface tension carries a fly. Its feet rest on the film and cannot be walked down through it, whatever the
+        // bank, the stone or the glass it was on does below the waterline.
+        private void StayAfloat()
+        {
+            var up = _rotation * Vector3.up;
+            var feet = _position - up * FlyAnatomy.StandHeight;
+            if (!_layout.IsSubmerged(feet)) return;
+            var heading = Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up);
+            if (heading.sqrMagnitude < 1e-4f) heading = Vector3.ProjectOnPlane(up, Vector3.up);
+            if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
+            _rotation = Quaternion.LookRotation(heading.normalized, Vector3.up);
+            _position = new Vector3(feet.x, _layout.WaterLevel + FlyAnatomy.StandHeight, feet.z);
+            _underfoot = SurfaceMedium.Water;
         }
 
         private bool Inside(Vector3 point)
@@ -193,11 +214,13 @@ namespace SynapseWorld.Organisms.Fly
                 _rotation = Quaternion.LookRotation(along.normalized, wall.Normal);
                 _position = wall.Point + wall.Normal * reach;
                 _underfoot = wall.Medium;
+                NewFooting(wall.Normal);
                 return true;
             }
 
             if (_surface.Cast(_position + step + up * 0.5f, -up, reach + 1.6f, true, out var ground))
             {
+                if (AlongThinFooting(ground, forward, step.magnitude, reach)) return true;
                 var targetUp = Vector3.Slerp(up, ground.Normal, 1f - Mathf.Exp(-dt / 0.06f)).normalized;
                 _rotation = Quaternion.FromToRotation(up, targetUp) * _rotation;
                 _position = ground.Point + targetUp * reach;
@@ -212,11 +235,40 @@ namespace SynapseWorld.Organisms.Fly
                 _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(-up, side.Normal).normalized, side.Normal);
                 _position = side.Point + side.Normal * reach;
                 _underfoot = side.Medium;
+                NewFooting(side.Normal);
                 return true;
             }
 
             TakeOff(false);
             return false;
+        }
+
+        private void NewFooting(Vector3 normal)
+        {
+            _footingNormal = normal;
+            _footingTurned = 0f;
+        }
+
+        // Walking round a grass blade would take the fly in circles on the spot. Its legs span more than the blade is
+        // wide, so it turns to walk along it: the way it was already heading, or upward when it was heading across,
+        // as flies climb.
+        private bool AlongThinFooting(SurfaceContact ground, Vector3 forward, float walked, float reach)
+        {
+            var axis = Vector3.Cross(_footingNormal, ground.Normal);
+            _footingTurned = _footingTurned * Mathf.Exp(-walked / ThinFootingLength) + Vector3.Angle(_footingNormal, ground.Normal);
+            _footingNormal = ground.Normal;
+            if (_footingTurned < ThinFootingTurn || axis.sqrMagnitude < 1e-8f) return false;
+            axis.Normalize();
+            var heading = Vector3.Dot(forward, axis);
+            if (Mathf.Abs(heading) < 0.2f) heading = axis.y;
+            if (heading < 0f) axis = -axis;
+            var along = Vector3.ProjectOnPlane(axis, ground.Normal);
+            if (along.sqrMagnitude < 1e-6f) return false;
+            _rotation = Quaternion.LookRotation(along.normalized, ground.Normal);
+            _position = ground.Point + ground.Normal * reach;
+            _underfoot = ground.Medium;
+            _footingTurned = 0f;
+            return true;
         }
 
         // Tripod gait. A foot on the ground stays where it was put; the body travels over it.
@@ -353,6 +405,7 @@ namespace SynapseWorld.Organisms.Fly
             _position = point + normal * FlyAnatomy.StandHeight;
             _velocity = Vector3.zero;
             _underfoot = medium;
+            NewFooting(normal);
             ForgetView();
             _state = FlyState.Standing;
             Behaviour = "Standing";

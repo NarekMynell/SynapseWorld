@@ -335,6 +335,20 @@ namespace SynapseWorld.Organisms.Worm
             else _touchPosteriorLevel = Mathf.Max(_touchPosteriorLevel, gentle);
         }
 
+        public float Girth => BodyRadius;
+
+        public int Outline(Vector3[] points)
+        {
+            var count = Mathf.Min(points.Length, Segments / 2 + 1);
+            for (var i = 0; i < count; i++) points[i] = _nodes[Mathf.Min(Segments, i * 2)];
+            return count;
+        }
+
+        // Worms crawl over one another.
+        public void GiveWay(Vector3 offset)
+        {
+        }
+
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count)
         {
             var frame = _network.Connectome.Metadata.Frame;

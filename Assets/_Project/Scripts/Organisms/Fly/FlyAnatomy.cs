@@ -11,6 +11,9 @@ namespace SynapseWorld.Organisms.Fly
         public const float TibiaLength = 0.62f;
         public const float TarsusLength = 0.58f;
 
+        // Half the width of thorax and abdomen, mm.
+        public const float BodyGirth = 0.5f;
+
         // Thorax centre above the substrate in the standing posture.
         public const float StandHeight = 0.85f;
 

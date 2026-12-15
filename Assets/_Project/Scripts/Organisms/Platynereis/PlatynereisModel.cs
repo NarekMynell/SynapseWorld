@@ -128,6 +128,18 @@ namespace SynapseWorld.Organisms.Platynereis
 
         public void Touch(Vector3 point, float force) => _touch = Mathf.Max(_touch, force);
 
+        public float Girth => BodyRadius;
+
+        public int Outline(Vector3[] points)
+        {
+            points[0] = _body.Position;
+            return 1;
+        }
+
+        public void GiveWay(Vector3 offset)
+        {
+        }
+
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => false;
 
         public void Dispose()
