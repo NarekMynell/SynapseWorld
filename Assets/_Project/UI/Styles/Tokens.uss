@@ -1,0 +1,30 @@
+/* Design tokens: colours, the radius scale (2/4 px), the type scale and the faces. Every other sheet uses these. */
+:root {
+    --ink: #E7E9EC;
+    --ink-2: #A3A9B1;
+    --ink-3: #6B727B;
+    --panel: rgba(12, 13, 15, 0.9);
+    --panel-raised: rgba(22, 24, 27, 0.96);
+    --line: rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --accent: #FF8A3D;
+    --accent-soft: rgba(255, 138, 61, 0.14);
+    --signal: #7CF29A;
+    --cool: #7CC6FF;
+    --warn: #FFB08A;
+    --radius-s: 2px;
+    --radius-m: 4px;
+
+    --text-xs: 10px;
+    --text-s: 11px;
+    --text-m: 12px;
+    --text-l: 13px;
+    --text-xl: 15px;
+    --text-xxl: 18px;
+
+    --font-sans: url("project://database/Assets/_Project/UI/Fonts/IBMPlexSans-Regular.ttf");
+    --font-sans-medium: url("project://database/Assets/_Project/UI/Fonts/IBMPlexSans-Medium.ttf");
+    --font-sans-italic: url("project://database/Assets/_Project/UI/Fonts/IBMPlexSans-Italic.ttf");
+    --font-mono: url("project://database/Assets/_Project/UI/Fonts/IBMPlexMono-Regular.ttf");
+    --font-mono-medium: url("project://database/Assets/_Project/UI/Fonts/IBMPlexMono-Medium.ttf");
+}
