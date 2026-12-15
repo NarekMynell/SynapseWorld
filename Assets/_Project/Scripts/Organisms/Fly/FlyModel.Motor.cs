@@ -38,14 +38,17 @@ namespace SynapseWorld.Organisms.Fly
         // thinner than the fly's stance: there is room to walk along it, not round it.
         private const float ThinFootingTurn = 100f;
         private const float ThinFootingLength = 2f;
+        // How far in from the glass a fly sets its feet when it steps off a pane onto the ground.
+        private const float SeamStep = 1.2f;
 
         private readonly bool[] _swing = new bool[6];
         private readonly Vector3[] _swingFrom = new Vector3[6];
         private readonly Vector3[] _swingTo = new Vector3[6];
         private int[] _forwardCruise, _forwardPursuit, _backwardDn, _steerHighLeft, _steerHighRight, _steerLowLeft, _steerLowRight, _giantFibre, _groomingDn, _proboscisMn;
         private float _forward, _backward, _turnDemand, _steerBaseline, _escape, _groom, _feed;
-        private float _walkSpeed, _turn, _gaitPhase, _airTime, _footingTurned;
+        private float _walkSpeed, _turn, _gaitPhase, _airTime;
         private Vector3 _footingNormal = Vector3.up;
+        private Vector3 _footingRotation;
         private bool _stepping, _feeding, _grooming;
 
         private void SetUpMotor(IConnectome c)
@@ -164,6 +167,7 @@ namespace SynapseWorld.Organisms.Fly
             var facing = _rotation;
             if (!Advance(dt)) return false;
             StayAfloat();
+            StayOnTheSoil();
             if (Inside(_position)) return true;
             // A step that would leave the tank is a step into the seam between two panes: the fly stays where it was
             // and feels the bump.
@@ -180,13 +184,40 @@ namespace SynapseWorld.Organisms.Fly
         {
             var up = _rotation * Vector3.up;
             var feet = _position - up * FlyAnatomy.StandHeight;
-            if (!_layout.IsSubmerged(feet)) return;
+            // Hanging under a leaf or a stone the body is lower than the feet, so both are looked at.
+            if (_layout.IsSubmerged(_position)) feet = _position;
+            else if (!_layout.IsSubmerged(feet)) return;
             var heading = Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up);
             if (heading.sqrMagnitude < 1e-4f) heading = Vector3.ProjectOnPlane(up, Vector3.up);
             if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
             _rotation = Quaternion.LookRotation(heading.normalized, Vector3.up);
             _position = new Vector3(feet.x, _layout.WaterLevel + FlyAnatomy.StandHeight, feet.z);
             _underfoot = SurfaceMedium.Water;
+        }
+
+        // The soil is solid all the way to the glass, whatever seam the meshes leave there: a fly that walks down a pane
+        // steps onto the ground where the pane meets it instead of going on down between the two.
+        private void StayOnTheSoil()
+        {
+            if (_position.y >= _layout.GroundHeight(_position.x, _position.z)) return;
+            var inward = Vector3.ProjectOnPlane(_layout.Interior.center - _position, Vector3.up);
+            var at = _position + (inward.sqrMagnitude > 1e-4f ? inward.normalized * SeamStep : Vector3.zero);
+            at.y = _layout.GroundHeight(at.x, at.z);
+            var heading = Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up);
+            if (heading.sqrMagnitude < 1e-4f) heading = inward.sqrMagnitude > 1e-4f ? inward : Vector3.forward;
+            if (_layout.IsSubmerged(at))
+            {
+                at.y = _layout.WaterLevel;
+                _underfoot = SurfaceMedium.Water;
+            }
+            else
+            {
+                _underfoot = SurfaceMedium.Solid;
+            }
+
+            _rotation = Quaternion.LookRotation(heading.normalized, Vector3.up);
+            _position = at + Vector3.up * FlyAnatomy.StandHeight;
+            NewFooting(Vector3.up);
         }
 
         private bool Inside(Vector3 point)
@@ -246,7 +277,7 @@ namespace SynapseWorld.Organisms.Fly
         private void NewFooting(Vector3 normal)
         {
             _footingNormal = normal;
-            _footingTurned = 0f;
+            _footingRotation = Vector3.zero;
         }
 
         // Walking round a grass blade would take the fly in circles on the spot. Its legs span more than the blade is
@@ -255,10 +286,14 @@ namespace SynapseWorld.Organisms.Fly
         private bool AlongThinFooting(SurfaceContact ground, Vector3 forward, float walked, float reach)
         {
             var axis = Vector3.Cross(_footingNormal, ground.Normal);
-            _footingTurned = _footingTurned * Mathf.Exp(-walked / ThinFootingLength) + Vector3.Angle(_footingNormal, ground.Normal);
+            var turned = Vector3.Angle(_footingNormal, ground.Normal);
             _footingNormal = ground.Normal;
-            if (_footingTurned < ThinFootingTurn || axis.sqrMagnitude < 1e-8f) return false;
-            axis.Normalize();
+            // Turns add up only when they go the same way round. Over a grain or a pebble the footing tilts forth and
+            // back about opposite axes, and cancels.
+            _footingRotation *= Mathf.Exp(-walked / ThinFootingLength);
+            if (axis.sqrMagnitude > 1e-10f) _footingRotation += axis.normalized * turned;
+            if (_footingRotation.magnitude < ThinFootingTurn) return false;
+            axis = _footingRotation.normalized;
             var heading = Vector3.Dot(forward, axis);
             if (Mathf.Abs(heading) < 0.2f) heading = axis.y;
             if (heading < 0f) axis = -axis;
@@ -267,7 +302,7 @@ namespace SynapseWorld.Organisms.Fly
             _rotation = Quaternion.LookRotation(along.normalized, ground.Normal);
             _position = ground.Point + ground.Normal * reach;
             _underfoot = ground.Medium;
-            _footingTurned = 0f;
+            _footingRotation = Vector3.zero;
             return true;
         }
 
@@ -379,6 +414,13 @@ namespace SynapseWorld.Organisms.Fly
             if (next.y - FlyAnatomy.StandHeight < _layout.WaterLevel && _layout.IsInPool(next.x, next.z))
             {
                 Land(new Vector3(next.x, _layout.WaterLevel, next.z), Vector3.up, forward, SurfaceMedium.Water);
+                return;
+            }
+
+            var soil = _layout.GroundHeight(next.x, next.z);
+            if (next.y - BodyRadius < soil)
+            {
+                Land(new Vector3(next.x, soil, next.z), Vector3.up, forward, SurfaceMedium.Solid);
                 return;
             }
 
