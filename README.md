@@ -6,7 +6,7 @@ paludarium and behave according to their published synaptic wiring diagrams.
 **Open it:** [synapseworld.netlify.app](https://synapseworld.netlify.app) — needs a browser with WebGPU (current Chrome or
 Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` folder with any static web server.
 
-![SynapseWorld](docs/screenshot.jpg)
+![SynapseWorld](docs/screenshot.png)
 
 ## The animals
 
