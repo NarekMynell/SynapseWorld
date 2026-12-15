@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "sources": [
     {
       "file": "celegans/herm_full_edgelist.csv",
@@ -85,8 +85,8 @@
   "species": {
     "celegans": {
       "file": "celegans.cnx",
-      "bytes": 213484,
-      "sha256": "813bef75becd30f5ea3e921d7f5151241815e921923ccaaebdb33c813c97b801",
+      "bytes": 213878,
+      "sha256": "d84946000b7ec1bbce8778ba20aae51bf6112566c736ac70495b97445258b6be",
       "neurons": 397,
       "chemicalEdges": 4562,
       "gapEntries": 2358
@@ -109,8 +109,8 @@
     },
     "drosophila": {
       "file": "drosophila.cnx",
-      "bytes": 46404002,
-      "sha256": "a10bc864c8ec1019ea04f93a55ef8029f5d8ba506bbd97a71f7df6d44cf8ae5f",
+      "bytes": 46405219,
+      "sha256": "e09f52c00c5b8bdd2a604de8ef1162b6b85f6ee2b1bc8351c899d7ba541701c0",
       "neurons": 138639,
       "chemicalEdges": 15091983,
       "gapEntries": 0

@@ -16,7 +16,7 @@ namespace SynapseWorld.Interaction
     {
         private static readonly int ColourId = Shader.PropertyToID("_Color");
         private static readonly int RimId = Shader.PropertyToID("_Rim");
-        private static readonly Color Selected = new Color(1f, 0.56f, 0.24f, 0.9f);
+        private static readonly Color Selected = new Color(0.95f, 0.64f, 0.24f, 0.85f);
         private static readonly Color Hovered = new Color(0.92f, 0.94f, 0.96f, 0.45f);
         private static readonly Color Valid = new Color(0.45f, 0.95f, 0.62f, 0.55f);
         private static readonly Color Invalid = new Color(1f, 0.3f, 0.3f, 0.5f);
@@ -39,7 +39,7 @@ namespace SynapseWorld.Interaction
             _stimuli = stimuli;
             _material = Own(new Material(config.OverlayShader) { name = "Overlay" });
             _material.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always);
-            _ring = Own(Ring(1f, 0.92f, 96));
+            _ring = Own(Ring(1f, 0.96f, 96));
             _sphere = Own(MeshKit.Ellipsoid(Vector3.one, 24, 16));
         }
 
