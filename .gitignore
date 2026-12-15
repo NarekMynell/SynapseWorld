@@ -116,3 +116,6 @@ InitTestScene*.unity*
 # Connectome pipeline: downloaded datasets and dependencies
 tools/connectome/.cache/
 tools/connectome/node_modules/
+
+# Player build byproducts
+/Data/
