@@ -19,5 +19,8 @@ namespace SynapseWorld.Habitat.Building
         Bark,
         Algae,
         Bench,
+        MushroomCap,
+        MushroomStem,
+        Silicone,
     }
 }

@@ -102,17 +102,22 @@ Shader "SynapseWorld/Nature"
                     float footprint = length(fwidth(p)) * _GrainScale;
                     float detail = saturate(1.6 - footprint * 2.2);
                     float n = SWFbm(p * _NoiseScale + seed * 13.1, 4);
-                    float cell = SWCells(p * _GrainScale + seed * 7.3);
-                    float crumb = 1.0 - smoothstep(0.15, 0.75, cell);
+                    // Crumbs of uneven size and outline: the cell lattice is bent by noise, and each crumb is rough.
+                    float3 bent = p * _GrainScale + (SWFbm(p * _GrainScale * 0.6 + 3.7, 3) - 0.5) * 1.4;
+                    float cell = SWCells(bent + seed * 7.3);
+                    float crumb = 1.0 - smoothstep(0.1, 0.85, cell);
                     float fineDetail = saturate(1.6 - footprint * 6.0);
                     float fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0));
-                    float grains = lerp(0.5, crumb, detail) * 0.75 + lerp(0.5, fine, fineDetail) * 0.25;
+                    float microDetail = saturate(1.6 - footprint * 18.0);
+                    float micro = SWFbm(p * _GrainScale * 9.0 + 5.0, 3);
+                    float grains = lerp(0.5, crumb, detail) * 0.55 + lerp(0.5, fine, fineDetail) * 0.25 + lerp(0.5, micro, microDetail) * 0.2;
                     float height = n * 0.45 + grains * 0.55;
                     float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate((n - 0.5) * _Contrast + 0.5));
                     col = lerp(col, _ThirdColor.rgb, smoothstep(0.8, 0.97, SWValueNoise(p * _GrainScale * 0.41 + 3.3)) * 0.55 * detail);
                     col *= tint * lerp(1.0, 0.55, wet);
                     o.albedo = col;
-                    o.smoothness = lerp(_Smoothness, 0.72, wet * 0.85);
+                    // Wet soil glistens in its hollows, where water sits, not on the crumb tops.
+                    o.smoothness = lerp(_Smoothness, 0.6, wet * 0.85 * (1.0 - 0.55 * saturate(grains * 1.4 - 0.2)));
                     o.normalWS = SWBumpNormal(p, o.normalWS, height, _BumpStrength * 0.35);
                     o.occlusion = lerp(0.55, 1.0, saturate(grains * 1.3));
                 }
@@ -120,14 +125,35 @@ Shader "SynapseWorld/Nature"
                 {
                     float2 uv = input.uv;
                     float across = abs(uv.x - 0.5) * 2.0;
-                    float midrib = 1.0 - smoothstep(0.0, 0.06, across);
                     float veinFade = saturate(1.5 - length(fwidth(uv)) * 40.0);
-                    float lateral = 1.0 - smoothstep(0.0, 0.09, abs(frac(uv.y * 7.0 - across * 0.9) - 0.5) * 2.0 - 0.82);
-                    float parallel = 1.0 - smoothstep(0.0, 0.25, abs(frac(uv.x * 9.0) - 0.5) * 2.0 - 0.6);
-                    float veins = saturate(midrib + lerp(parallel * 0.35, lateral * 0.55 * (1.0 - across), saturate(_Contrast))) * veinFade;
-                    float mottle = SWFbm(float3(uv * 9.0, seed * 5.0), 3);
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate(uv.y * 0.9 + (mottle - 0.5) * 0.5));
-                    col = lerp(col, _ThirdColor.rgb, veins * 0.45);
+                    // Mottling in millimetres of leaf, so it has the same grain on a long blade as on a round leaflet.
+                    float mottle = SWFbm(input.positionOS * 0.32 + seed * 17.0, 3);
+                    float veins;
+                    float3 col;
+                    if (_Contrast < 0.5)
+                    {
+                        // Grasses: fine parallel veins that wander a little along the blade, and a midrib.
+                        float wander = (SWValueNoise(float3(input.positionOS.y * 0.2, seed * 31.0, 0.5)) - 0.5) * 0.45;
+                        float ridge = abs(frac(uv.x * 7.0 + wander) - 0.5) * 2.0;
+                        // The veins are hairlines, barely darker than the blade: seen as texture, not as stripes.
+                        float fine = (1.0 - smoothstep(0.0, 0.2, ridge)) * veinFade;
+                        float midrib = 1.0 - smoothstep(0.0, 0.1, across);
+                        veins = saturate(fine * 0.08 + midrib * 0.5);
+                        col = lerp(_BaseColor.rgb, _SecondColor.rgb, smoothstep(0.0, 1.0, saturate(uv.y + (mottle - 0.5) * 0.4)));
+                        col *= 1.0 - fine * 0.045;
+                        col = lerp(col, _ThirdColor.rgb, midrib * 0.22);
+                        col *= 1.0 + smoothstep(0.6, 1.0, across) * 0.15;
+                    }
+                    else
+                    {
+                        // Broad leaves: a midrib with side veins branching toward the margin.
+                        float midrib = 1.0 - smoothstep(0.0, 0.06, across);
+                        float lateral = 1.0 - smoothstep(0.0, 0.09, abs(frac(uv.y * 7.0 - across * 0.9) - 0.5) * 2.0 - 0.82);
+                        veins = saturate(midrib + lateral * 0.55 * (1.0 - across)) * veinFade;
+                        col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate(uv.y * 0.9 + (mottle - 0.5) * 0.5));
+                        col = lerp(col, _ThirdColor.rgb, veins * 0.45);
+                    }
+
                     col = lerp(col, col * float3(0.75, 0.62, 0.35), _Decay * smoothstep(0.35, 0.65, mottle));
                     o.albedo = col * tint;
                     o.smoothness = _Smoothness;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SynapseWorld.Habitat.Items
 {
-    internal sealed class HabitatItem : IOwnedHabitatItem
+    internal sealed class HabitatItem : IOwnedHabitatItem, IHabitatProp
     {
         public HabitatItem(int id, SubstanceDefinition substance, Vector3 position, Vector3 normal, IHabitatItemView view)
         {
@@ -18,15 +18,28 @@ namespace SynapseWorld.Habitat.Items
 
         public SubstanceDefinition Substance { get; }
 
-        public Vector3 Position { get; }
+        public Vector3 Position { get; private set; }
 
-        public Vector3 Normal { get; }
+        public Vector3 Normal { get; private set; }
+
+        public string Label => Substance.DisplayName;
+
+        public float Radius => Substance.Radius;
 
         public float Amount { get; private set; } = 1f;
 
         public IHabitatItemView View { get; }
 
         public void Dispose() => View.Dispose();
+
+        public void SetCarried(bool carried) => View.SetCarried(carried);
+
+        public void MoveTo(Vector3 point, Vector3 normal)
+        {
+            Position = point;
+            Normal = normal;
+            View.Place(point, normal);
+        }
 
         public void Consume(float fraction)
         {

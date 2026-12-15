@@ -4,11 +4,13 @@ using UnityEngine.Rendering;
 namespace SynapseWorld.Habitat.Building
 {
     // One instanced draw: up to MaxInstances copies of a mesh with a per-instance tint and seed.
-    internal sealed class ScatterBatch
+    internal sealed class ScatterBatch : IScatterInstances
     {
         public const int MaxInstances = 500;
 
-        public ScatterBatch(Mesh mesh, Material material, Matrix4x4[] matrices, Vector4[] colours, Vector4[] parameters, ShadowCastingMode shadows)
+        // A batch whose instances can be moved is given bounds it can never leave.
+        public ScatterBatch(Mesh mesh, Material material, Matrix4x4[] matrices, Vector4[] colours, Vector4[] parameters, ShadowCastingMode shadows,
+            Bounds? fixedBounds = null)
         {
             Mesh = mesh;
             Matrices = matrices;
@@ -18,16 +20,18 @@ namespace SynapseWorld.Habitat.Building
             var bounds = new Bounds(matrices[0].GetColumn(3), Vector3.zero);
             for (var i = 1; i < matrices.Length; i++) bounds.Encapsulate((Vector3)matrices[i].GetColumn(3));
             bounds.Expand(mesh.bounds.size.magnitude * 3f);
-            Bounds = bounds;
+            Bounds = fixedBounds ?? bounds;
             Parameters = new RenderParams(material)
             {
                 matProps = Properties,
                 shadowCastingMode = shadows,
                 receiveShadows = true,
                 layer = LayerMask.NameToLayer(HabitatLayers.Habitat),
-                worldBounds = bounds,
+                worldBounds = Bounds,
             };
         }
+
+        public void SetMatrix(int index, Matrix4x4 matrix) => Matrices[index] = matrix;
 
         private static readonly int InstanceColourId = Shader.PropertyToID("_InstanceColor");
         private static readonly int InstanceParamsId = Shader.PropertyToID("_InstanceParams");

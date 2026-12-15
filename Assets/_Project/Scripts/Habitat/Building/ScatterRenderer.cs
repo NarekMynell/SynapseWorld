@@ -17,9 +17,11 @@ namespace SynapseWorld.Habitat.Building
 
         public ScatterRenderer(Camera camera) => _camera = camera;
 
-        public void Add(Mesh mesh, Material material, List<Matrix4x4> matrices, List<Vector4> colours, List<Vector4> parameters, ShadowCastingMode shadows)
+        public ScatterSlot[] Add(Mesh mesh, Material material, List<Matrix4x4> matrices, List<Vector4> colours, List<Vector4> parameters,
+            ShadowCastingMode shadows, Bounds? movableWithin = null)
         {
-            if (matrices.Count == 0) return;
+            var slots = new ScatterSlot[matrices.Count];
+            if (matrices.Count == 0) return slots;
             var order = new int[matrices.Count];
             for (var i = 0; i < order.Length; i++) order[i] = i;
             Array.Sort(order, (a, b) => CellKey(matrices[a]).CompareTo(CellKey(matrices[b])));
@@ -38,8 +40,12 @@ namespace SynapseWorld.Habitat.Building
                     p[k] = parameters[source];
                 }
 
-                _batches.Add(new ScatterBatch(mesh, material, m, c, p, shadows));
+                var batch = new ScatterBatch(mesh, material, m, c, p, shadows, movableWithin);
+                _batches.Add(batch);
+                for (var k = 0; k < count; k++) slots[order[start + k]] = new ScatterSlot(batch, k);
             }
+
+            return slots;
         }
 
         public void LateTick()

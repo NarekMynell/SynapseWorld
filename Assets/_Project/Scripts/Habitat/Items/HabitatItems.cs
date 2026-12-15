@@ -12,13 +12,15 @@ namespace SynapseWorld.Habitat.Items
         private readonly List<IOwnedHabitatItem> _items = new List<IOwnedHabitatItem>();
         private readonly IHabitatItemFactory _factory;
         private readonly IPublisher<ItemPlaced> _placed;
+        private readonly IPropRegistry _props;
         private readonly SubstanceDefinition[] _catalog;
         private int _nextId = 1;
 
-        public HabitatItems(HabitatConfig config, IHabitatItemFactory factory, IPublisher<ItemPlaced> placed)
+        public HabitatItems(HabitatConfig config, IHabitatItemFactory factory, IPublisher<ItemPlaced> placed, IPropRegistry props)
         {
             _factory = factory;
             _placed = placed;
+            _props = props;
             _catalog = config.Catalog;
         }
 
@@ -31,6 +33,7 @@ namespace SynapseWorld.Habitat.Items
             if (substance == null) throw new ArgumentNullException(nameof(substance));
             var item = _factory.Create(_nextId++, substance, position, normal);
             _items.Add(item);
+            if (item is IHabitatProp prop) foreach (var collider in item.View.Colliders) _props.Register(collider, prop);
             _placed.Publish(new ItemPlaced(item));
             return item;
         }
@@ -38,6 +41,7 @@ namespace SynapseWorld.Habitat.Items
         public void Remove(IHabitatItem item)
         {
             if (!(item is IOwnedHabitatItem owned) || !_items.Remove(owned)) return;
+            foreach (var collider in owned.View.Colliders) _props.Unregister(collider);
             owned.Dispose();
         }
 

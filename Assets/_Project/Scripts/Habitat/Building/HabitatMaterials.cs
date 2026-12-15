@@ -57,14 +57,17 @@ namespace SynapseWorld.Habitat.Building
                 SurfaceKind.Grain => Nature("Grain", 0, Hex(0x5C4634), Hex(0x3A2B1F), Hex(0x8A7358), 1.2f, 4f, 1.3f, 0.15f, 0.35f, 1f, 0f, 0f, 2),
                 SurfaceKind.Litter => Leaf("Leaf litter", Hex(0x5C412A), Hex(0x3E2C1C), Hex(0x7A6147), 0.25f, 0.35f, 0f, 0.85f),
                 SurfaceKind.Moss => Leaf("Moss", Hex(0x2F5A1E), Hex(0x6E9A33), Hex(0x86B04A), 0.2f, 0.9f, 0.35f, 0f, 0f),
-                SurfaceKind.Grass => Leaf("Grass", Hex(0x2B5A20), Hex(0x6E9A36), Hex(0x8DB552), 0.35f, 0.8f, 2.4f, 0f, 0f),
+                SurfaceKind.Grass => Leaf("Grass", Hex(0x2F6424), Hex(0x6F9E38), Hex(0x9CC062), 0.3f, 0.8f, 1.2f, 0f, 0f),
                 SurfaceKind.Fern => Leaf("Fern", Hex(0x255A22), Hex(0x4E8C2E), Hex(0x7DB24F), 0.4f, 0.9f, 1.6f, 0f),
                 SurfaceKind.Clover => Leaf("Clover", Hex(0x2C5E24), Hex(0x3F7A2E), Hex(0xA9C98A), 0.45f, 0.7f, 0.8f, 0f),
                 SurfaceKind.Petal => Leaf("Petal", Hex(0xF3F1EA), Hex(0xFFFFFF), Hex(0xE9C7D6), 0.3f, 1.1f, 0.6f, 0f),
                 SurfaceKind.FlowerDisc => Nature("Flower disc", 0, Hex(0xE8B21C), Hex(0xC98A0E), Hex(0xF6D65A), 3f, 14f, 1.4f, 0.25f, 1.2f, 0f, 0.3f, 0.6f, 2),
-                SurfaceKind.Stem => Leaf("Stem", Hex(0x3B6B2A), Hex(0x5A8A3A), Hex(0x6E9A4A), 0.3f, 0.5f, 0.8f, 0f, 0f),
+                SurfaceKind.Stem => Stalk("Stem", Hex(0x3B6B2A), Hex(0x5A8A3A), Hex(0x6E9A4A)),
                 SurfaceKind.Bark => Nature("Bark", 2, Hex(0x5A4636), Hex(0x3A2C22), Hex(0x1E1712), 0.5f, 2f, 1f, 0.12f, 1.2f, 0.7f, 0f, 0f, 2),
                 SurfaceKind.Algae => Leaf("Sea lettuce", Hex(0x2F6B2A), Hex(0x4C8F3C), Hex(0x6AA857), 0.5f, 1.2f, 0f, 0f, 0.15f),
+                SurfaceKind.MushroomCap => Nature("Mushroom cap", 0, Hex(0x8A5A34), Hex(0x6A4226), Hex(0xB98A5A), 0.35f, 2.4f, 1.1f, 0.45f, 0.35f, 0.5f, 0.25f, 0f, 2),
+                SurfaceKind.MushroomStem => Nature("Mushroom stem", 2, Hex(0xD9CDB8), Hex(0xBFAF96), Hex(0x8E7E68), 0.5f, 2f, 1f, 0.25f, 0.5f, 0.3f, 0.35f, 0f, 2),
+                SurfaceKind.Silicone => Nature("Silicone", 0, Hex(0x1B1D20), Hex(0x141618), Hex(0x26292D), 0.05f, 0.4f, 0.6f, 0.6f, 0.05f, 0f, 0f, 0f, 2),
                 SurfaceKind.Bench => Nature("Bench", 0, Hex(0x1E1915), Hex(0x15110E), Hex(0x2A231D), 0.012f, 0.02f, 0.8f, 0.3f, 0.05f, 0f, 0f, 0f, 2),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind)),
             };
@@ -95,6 +98,14 @@ namespace SynapseWorld.Habitat.Building
         {
             foreach (var material in _owned) material.SafeDestroy();
             _owned.Clear();
+        }
+
+        // Stems are closed tubes, so only their outside is drawn; a leaf is a sheet and shows both sides.
+        private Material Stalk(string name, Color baseColour, Color tip, Color veins)
+        {
+            var material = Nature(name, 1, baseColour, tip, veins, 0.4f, 2f, 0f, 0.3f, 0.6f, 0.3f, 0.5f, 0f, 2);
+            material.SetFloat(WindId, 0.8f);
+            return material;
         }
 
         private Material Leaf(string name, Color baseColour, Color tip, Color veins, float smoothness, float translucency, float wind, float decay, float pinnate = 1f)

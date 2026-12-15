@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SynapseWorld.Habitat.Items
 {
     public interface IHabitatItemView
@@ -7,6 +9,12 @@ namespace SynapseWorld.Habitat.Items
         void Bind(IHabitatItem item);
 
         void ShowAmount(float amount);
+
+        Collider[] Colliders { get; }
+
+        void Place(Vector3 position, Vector3 normal);
+
+        void SetCarried(bool carried);
 
         void Dispose();
     }

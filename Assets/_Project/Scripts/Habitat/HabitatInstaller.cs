@@ -38,10 +38,12 @@ namespace SynapseWorld.Habitat
             builder.Register<EnvironmentProbe>(Lifetime.Singleton).As<IEnvironmentProbe>();
             builder.Register<HabitatMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<IHabitatItemFactory>(r => new HabitatItemFactory(r.Resolve<IHabitatMaterials>(), _itemRoot), Lifetime.Singleton);
+            builder.Register<HabitatProps>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<HabitatItems>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new ScatterRenderer(_camera), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new TerrariumFactory(_config, r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatMaterials>(),
-                r.Resolve<IInstancedScatter>(), r.Resolve<IHabitatItems>(), _terrariumRoot), Lifetime.Singleton).AsImplementedInterfaces();
+                r.Resolve<IInstancedScatter>(), r.Resolve<IHabitatItems>(), r.Resolve<IReliefMap>(), r.Resolve<IPropRegistry>(), _terrariumRoot),
+                Lifetime.Singleton).AsImplementedInterfaces();
         }
 
         private void Require(Object value, string field)
