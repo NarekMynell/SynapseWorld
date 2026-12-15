@@ -15,6 +15,7 @@ namespace SynapseWorld.UI
             builder.RegisterEntryPoint<HelpPresenter>().As<IHelpView>();
             builder.RegisterEntryPoint<MarkerPresenter>().As<IMarkers>();
             builder.RegisterEntryPoint<PinPresenter>();
+            builder.RegisterEntryPoint<CompactPresenter>();
             builder.RegisterEntryPoint<TopBarPresenter>();
             builder.RegisterEntryPoint<RosterPresenter>();
             builder.RegisterEntryPoint<StatusBarPresenter>();

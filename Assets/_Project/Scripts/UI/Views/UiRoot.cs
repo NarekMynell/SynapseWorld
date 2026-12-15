@@ -10,6 +10,12 @@ namespace SynapseWorld.UI.Views
     {
         [SerializeField] private UIDocument _document;
 
+        // A finger needs targets about twice as large as a pointer does: on a phone the interface is drawn at that scale.
+        private void Awake()
+        {
+            if (Application.isMobilePlatform && _document != null && _document.panelSettings != null) _document.panelSettings.referenceResolution = new Vector2Int(900, 506);
+        }
+
         public VisualElement Root => _document.rootVisualElement;
 
         // Anything pickable other than the transparent full-screen root blocks the scene underneath.

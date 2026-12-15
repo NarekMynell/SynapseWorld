@@ -14,7 +14,7 @@ namespace SynapseWorld.Habitat.Views
         private Vector3 _fullScale = Vector3.one;
         private Quaternion _spin = Quaternion.identity;
         private int _layer;
-        private RigidProp _rigid;
+        private IRigidProp _rigid;
         private float _holdHeight;
 
         public IHabitatItem Item { get; private set; }
@@ -32,9 +32,9 @@ namespace SynapseWorld.Habitat.Views
 
         public Vector3 Position => transform.position;
 
-        public void MakeRigid(IPropRegistry registry)
+        public void MakeRigid(IRigidPropFactory factory)
         {
-            _rigid = new RigidProp(gameObject, registry);
+            _rigid = factory.Attach(gameObject);
             _holdHeight = 0.6f + Item.Substance.Radius * 0.3f;
         }
 

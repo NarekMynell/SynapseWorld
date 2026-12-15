@@ -16,7 +16,7 @@ namespace SynapseWorld.Habitat.Items
         Vector3 Position { get; }
 
         // Gives the item weight: from now on, put down, it falls and rolls.
-        void MakeRigid(IPropRegistry registry);
+        void MakeRigid(IRigidPropFactory factory);
 
         void Place(Vector3 position, Vector3 normal);
 

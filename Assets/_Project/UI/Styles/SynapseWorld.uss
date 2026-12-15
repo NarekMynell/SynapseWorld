@@ -173,3 +173,10 @@
 .sw-pin > .sw-key { margin-right: 4px; padding: 1px 5px; border-width: 1px; border-color: var(--line); border-radius: var(--radius-s); font-size: var(--text-xs); color: var(--ink-3); -unity-font-definition: var(--font-mono); }
 .sw-layers { margin: 8px 0 6px 0; }
 .sw-layers .sw-button { flex-grow: 1; }
+
+/* Narrow screens: icons only in the bar, no hint line */
+.sw-compact .sw-bar .sw-label { display: none; }
+.sw-compact .sw-rtf, .sw-compact .sw-clock { display: none; }
+.sw-compact .sw-status-hint { display: none; }
+.sw-compact .sw-bar .sw-segment .sw-label { display: flex; }
+.sw-compact .sw-pin > .sw-faint, .sw-compact .sw-pin > .sw-key { display: none; }

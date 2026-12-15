@@ -38,7 +38,7 @@ namespace SynapseWorld.UI.Presenters
         public void Start()
         {
             var status = _layout.Status;
-            _hint = Widgets.Text(string.Empty);
+            _hint = Widgets.Text(string.Empty, "sw-status-hint");
             status.Add(_hint);
             var right = Widgets.Box("sw-status-group");
             _field = Widgets.Text(string.Empty, "sw-mono", "sw-status-item");

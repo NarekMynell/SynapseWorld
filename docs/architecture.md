@@ -41,8 +41,11 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
 | Habitat | A loose thing that can be carried to a new place | `IHabitatProp` | `HabitatItem`, `BodyProp` | interaction |
-| Habitat | Finding the loose thing behind a collider | `IHabitatProps` | `HabitatProps` | interaction |
-| Habitat | Registering loose things | `IPropRegistry` | `HabitatProps` | items, terrarium builder |
+| Habitat | Finding the loose thing behind a collider, or listing them | `IHabitatProps` | `HabitatProps` | interaction |
+| Habitat | Registering loose things, and following the ones in motion | `IPropRegistry` | `HabitatProps` | items, terrarium builder |
+| Habitat | Following a loose thing under gravity until it rests | `IMovingProp` | `RigidProp` | prop registry |
+| Habitat | Giving a loose thing weight: hold, place, release | `IRigidProp` | `RigidProp` | props, items |
+| Habitat | Attaching a rigid body to a loose thing | `IRigidPropFactory` | `RigidPropFactory` | terrarium builder, item factory |
 | Habitat | Moving one instance of a scattered draw | `IScatterInstances` | `ScatterBatch` | `BodyProp` |
 | Habitat | One placed substance | `IHabitatItem` | `HabitatItem` | organisms, fields |
 | Habitat | An item its registry owns and releases | `IOwnedHabitatItem` | `HabitatItem` | `HabitatItems` |

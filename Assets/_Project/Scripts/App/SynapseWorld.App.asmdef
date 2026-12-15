@@ -13,7 +13,8 @@
         "UniTask",
         "MessagePipe",
         "MessagePipe.VContainer",
-        "SynapseWorld.Audio"
+        "SynapseWorld.Audio",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "autoReferenced": false
 }

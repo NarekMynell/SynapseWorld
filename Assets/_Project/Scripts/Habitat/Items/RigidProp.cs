@@ -8,7 +8,7 @@ namespace SynapseWorld.Habitat.Items
     // whatever is below, rolls, and is parked again once it has come to rest.
     //
     // One unit is a millimetre, so gravity and the limits on speed are scaled to it.
-    internal sealed class RigidProp : IMovingProp
+    internal sealed class RigidProp : IRigidProp, IMovingProp
     {
         public const float Gravity = 9810f;
         private const float DensityMgPerMm3 = 0.0024f;
@@ -19,20 +19,11 @@ namespace SynapseWorld.Habitat.Items
         private readonly Action _moved;
         private float _active;
 
-        // `moved` carries the drawing along when it is not on the body itself.
-        public RigidProp(GameObject owner, IPropRegistry registry, Action moved = null)
+        public RigidProp(Rigidbody body, IPropRegistry registry, float volume, Action moved)
         {
             _registry = registry;
             _moved = moved;
-            _body = owner.AddComponent<Rigidbody>();
-            var volume = 0f;
-            foreach (var collider in owner.GetComponents<Collider>())
-            {
-                collider.sharedMaterial = registry.Grip;
-                var size = collider.bounds.size;
-                volume += size.x * size.y * size.z * 0.5f;
-            }
-
+            _body = body;
             _body.mass = Mathf.Clamp(volume * DensityMgPerMm3, 0.02f, 40f);
             _body.linearDamping = 0.05f;
             _body.angularDamping = 1.2f;

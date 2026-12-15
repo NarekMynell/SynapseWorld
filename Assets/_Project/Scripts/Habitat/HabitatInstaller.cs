@@ -37,12 +37,13 @@ namespace SynapseWorld.Habitat
             builder.Register<LightModel>(Lifetime.Singleton).As<ILightModel>();
             builder.Register<EnvironmentProbe>(Lifetime.Singleton).As<IEnvironmentProbe>();
             builder.Register<HabitatMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register<IHabitatItemFactory>(r => new HabitatItemFactory(r.Resolve<IHabitatMaterials>(), _itemRoot, r.Resolve<IPropRegistry>()), Lifetime.Singleton);
+            builder.Register<IHabitatItemFactory>(r => new HabitatItemFactory(r.Resolve<IHabitatMaterials>(), _itemRoot, r.Resolve<IRigidPropFactory>()), Lifetime.Singleton);
+            builder.Register<RigidPropFactory>(Lifetime.Singleton).As<IRigidPropFactory>();
             builder.RegisterEntryPoint<HabitatProps>().As<IHabitatProps>().As<IPropRegistry>();
             builder.Register<HabitatItems>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new ScatterRenderer(_camera), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new TerrariumFactory(_config, r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatMaterials>(),
-                r.Resolve<IInstancedScatter>(), r.Resolve<IHabitatItems>(), r.Resolve<IReliefMap>(), r.Resolve<IPropRegistry>(), _terrariumRoot),
+                r.Resolve<IInstancedScatter>(), r.Resolve<IHabitatItems>(), r.Resolve<IReliefMap>(), r.Resolve<IPropRegistry>(), r.Resolve<IRigidPropFactory>(), _terrariumRoot),
                 Lifetime.Singleton).AsImplementedInterfaces();
         }
 

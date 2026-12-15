@@ -16,6 +16,7 @@ namespace SynapseWorld.App
             if (_config == null) throw new MissingReferenceException($"{name}: app config is not assigned.");
             builder.RegisterMessagePipe();
             builder.RegisterInstance(_config);
+            builder.RegisterEntryPoint<DeviceProfile>();
             builder.RegisterEntryPoint<AppEntryPoint>();
         }
     }

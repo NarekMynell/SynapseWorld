@@ -15,10 +15,10 @@ namespace SynapseWorld.Habitat.Items
         private readonly Quaternion _lie;
         private readonly float _lift;
         private readonly int _layer;
-        private readonly RigidProp _rigid;
+        private readonly IRigidProp _rigid;
 
         // `lift` is how far the body's origin rests above the surface it lies on.
-        public BodyProp(string label, float radius, Transform body, float lift, IPropRegistry registry, IScatterInstances batch = null, int instance = -1)
+        public BodyProp(string label, float radius, Transform body, float lift, IRigidPropFactory rigid, IScatterInstances batch = null, int instance = -1)
         {
             Label = label;
             Radius = radius;
@@ -28,7 +28,7 @@ namespace SynapseWorld.Habitat.Items
             _instance = instance;
             _lie = body.rotation;
             _layer = body.gameObject.layer;
-            _rigid = new RigidProp(body.gameObject, registry, Draw);
+            _rigid = rigid.Attach(body.gameObject, Draw);
         }
 
         public string Label { get; }

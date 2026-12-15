@@ -30,6 +30,7 @@ namespace SynapseWorld.Habitat.Building
         private readonly IHabitatItems _items;
         private readonly IReliefMap _relief;
         private readonly IPropRegistry _props;
+        private readonly IRigidPropFactory _rigid;
         private readonly Transform _root;
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly List<Vector3> _reserved = new List<Vector3>();
@@ -39,7 +40,7 @@ namespace SynapseWorld.Habitat.Building
         private Random _random;
 
         public TerrariumFactory(HabitatConfig config, IHabitatLayout layout, IHabitatMaterials materials, IInstancedScatter scatter,
-            IHabitatItems items, IReliefMap relief, IPropRegistry props, Transform root)
+            IHabitatItems items, IReliefMap relief, IPropRegistry props, IRigidPropFactory rigid, Transform root)
         {
             _config = config;
             _layout = layout;
@@ -48,6 +49,7 @@ namespace SynapseWorld.Habitat.Building
             _items = items;
             _relief = relief;
             _props = props;
+            _rigid = rigid;
             _root = root;
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
             _waterLayer = LayerMask.NameToLayer(HabitatLayers.Water);
@@ -670,7 +672,7 @@ namespace SynapseWorld.Habitat.Building
                 var collider = go.AddComponent<MeshCollider>();
                 collider.sharedMesh = mesh;
                 collider.convex = true;
-                _props.Register(collider, new BodyProp("Twig", length * 0.5f, go.transform, radius, _props));
+                _props.Register(collider, new BodyProp("Twig", length * 0.5f, go.transform, radius, _rigid));
             }
         }
 
@@ -686,7 +688,7 @@ namespace SynapseWorld.Habitat.Building
             collider.convex = true;
             var position = go.transform.position;
             var lift = position.y - _layout.GroundHeight(position.x, position.z);
-            _props.Register(collider, new BodyProp(label, radius, go.transform, lift, _props, slot.Batch, slot.Index));
+            _props.Register(collider, new BodyProp(label, radius, go.transform, lift, _rigid, slot.Batch, slot.Index));
         }
 
         // Loose things may be carried anywhere in the tank, so their batches are never culled by position.
