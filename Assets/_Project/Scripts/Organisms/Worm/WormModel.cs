@@ -36,8 +36,23 @@ namespace SynapseWorld.Organisms.Worm
         private const float BodySubstep = 1f / 120f;
         private const float SteeringGain = 22f;
         private const float HeadMuscleGain = 14f;
-        // Command balance (forward minus reversal activity) at which a reversal ends; it starts at zero.
-        private const float ForwardAgain = 0.03f;
+        // Command balance (forward minus reversal activity) at which a reversal ends; it starts at zero. The margin
+        // stands in for the plateau that keeps the backward command neurons active for a second or two.
+        private const float ForwardAgain = 0.02f;
+        // Receptor current of a fully stimulated mechanoreceptor or nociceptor: enough to depolarise the cell by about
+        // 30 mV in this network, the size of a saturating receptor potential.
+        private const float ReceptorCurrent = 40f;
+        // Stretch current into the motor neurons that carry the wave: it rises and falls with the bend beside the cell.
+        private const float StretchCurrent = 8f;
+        // Steady part of that current in the B-type neurons while the wave runs forward. Through their gap junctions
+        // with AVB it holds the forward command up, by 0.028 of the command balance per pA.
+        private const float ForwardHoldCurrent = 0.27f;
+        // Current of the dopaminergic neurons that feel the texture of a bacterial lawn, on a full lawn.
+        private const float LawnTextureCurrent = 6f;
+        // How strongly the end of the body that runs into something feels it, as a share of a saturating touch.
+        private const float ObstacleTouch = 0.8f;
+        // A gentle touch already saturates the touch receptors; half of the full answer at this share of the tool's force.
+        private const float GentleHalfForce = 0.1f;
         private const float GroundRefreshSeconds = 0.1f;
         // A rise this steep within one body width is a wall, not a slope.
         private const float WallRise = 0.3f;
@@ -51,6 +66,7 @@ namespace SynapseWorld.Organisms.Worm
         private readonly float _length;
         private readonly float _segment;
         private readonly Vector3[] _nodes = new Vector3[Segments + 1];
+        private readonly Vector3[] _previous = new Vector3[Segments + 1];
         private readonly Vector2[] _shape = new Vector2[Segments + 1];
         private readonly Vector2[] _aligned = new Vector2[Segments + 1];
         private readonly float[] _curvature = new float[Segments + 1];
@@ -58,8 +74,10 @@ namespace SynapseWorld.Organisms.Worm
         private readonly float[] _groundOffset = new float[Segments + 1];
         private readonly SensorReading[] _readings = new SensorReading[8];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
-        private readonly int[] _forward, _reverse, _steerDorsal, _steerVentral, _touchAnterior, _touchPosterior, _harsh, _nose;
-        private readonly int[] _saltOn, _saltOff, _awa, _awb, _awc, _noci, _afd, _oxygen, _co2, _light, _foodMechano, _foodChemo, _pharynx;
+        private readonly int[] _forward, _reverse, _steerDorsal, _steerVentral, _touchAnterior, _touchPosterior;
+        // ASH and FLP answer more than one kind of stimulus, so each receptor class is driven once, by its strongest.
+        private readonly int[] _ash, _adl, _flp, _pvd, _noseTip;
+        private readonly int[] _saltOn, _saltOff, _awa, _awb, _awc, _afd, _oxygen, _co2, _light, _foodMechano, _foodChemo, _pharynx;
         private readonly int[] _dorsalB, _ventralB, _dorsalA, _ventralA, _headDorsal, _headVentral;
         private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _lightFilter;
         private float _phase;
@@ -98,14 +116,19 @@ namespace SynapseWorld.Organisms.Worm
             _steerVentral = CellGroups.Named(c, "SMDVL", "SMDVR", "RMDVL", "RMDVR", "RMDR");
             _touchAnterior = CellGroups.OrEmpty(c, "touch.anterior");
             _touchPosterior = CellGroups.OrEmpty(c, "touch.posterior");
-            _harsh = CellGroups.OrEmpty(c, "touch.harsh");
-            _nose = CellGroups.OrEmpty(c, "touch.nose");
+            var harshCells = CellGroups.OrEmpty(c, "touch.harsh");
+            var noseCells = CellGroups.OrEmpty(c, "touch.nose");
+            var noxiousCells = CellGroups.OrEmpty(c, "nociception");
+            _ash = Shared(noxiousCells, noseCells);
+            _adl = Without(noxiousCells, noseCells);
+            _flp = Shared(noseCells, harshCells);
+            _pvd = Without(harshCells, noseCells);
+            _noseTip = Without(Without(noseCells, noxiousCells), harshCells);
             _saltOn = CellGroups.OrEmpty(c, "salt.on");
             _saltOff = CellGroups.OrEmpty(c, "salt.off");
             _awa = CellGroups.OrEmpty(c, "odor.awa");
             _awb = CellGroups.OrEmpty(c, "odor.awb");
             _awc = CellGroups.OrEmpty(c, "odor.awc");
-            _noci = CellGroups.OrEmpty(c, "nociception");
             _afd = CellGroups.OrEmpty(c, "thermo.afd");
             _oxygen = CellGroups.OrEmpty(c, "oxygen");
             _co2 = CellGroups.OrEmpty(c, "co2");
@@ -123,7 +146,7 @@ namespace SynapseWorld.Organisms.Worm
 
             _channels.Add(new NeuralChannel("Touch receptors", "ALM, AVM, PLM, PVM", NeuralChannelKind.Sensory, Concat(_touchAnterior, _touchPosterior)));
             _channels.Add(new NeuralChannel("Chemosensory", "ASE, AWA, AWC", NeuralChannelKind.Sensory, Concat(_saltOn, _saltOff, _awa, _awc)));
-            _channels.Add(new NeuralChannel("Nociceptors", "ASH, ADL", NeuralChannelKind.Sensory, _noci));
+            _channels.Add(new NeuralChannel("Nociceptors", "ASH, ADL", NeuralChannelKind.Sensory, Concat(_ash, _adl)));
             _channels.Add(new NeuralChannel("Thermosensory", "AFD", NeuralChannelKind.Sensory, _afd));
             _channels.Add(new NeuralChannel("Forward command", "AVB, PVC", NeuralChannelKind.Central, _forward));
             _channels.Add(new NeuralChannel("Reversal command", "AVA, AVD, AVE", NeuralChannelKind.Central, _reverse));
@@ -216,7 +239,8 @@ namespace SynapseWorld.Organisms.Worm
             var noxious = Mathf.Clamp01(Mathf.Max(0f, taste.Salt - 400f) / 600f + taste.Bitter / 5f + taste.Acid / 50f);
             var lightLevel = env.Light.Weighted(1f, 0.3f, 0.02f, 0f);
             var light = Mathf.Max(0f, _lightFilter.LogContrast(lightLevel, 0.5f, 20f, dt)) + Mathf.Clamp01(lightLevel / 40f);
-            CellGroups.Drive(_network, _noci, gain * (35f * noxious + 20f * _noseLevel));
+            CellGroups.Drive(_network, _ash, gain * ReceptorCurrent * Mathf.Max(noxious, _noseLevel));
+            CellGroups.Drive(_network, _adl, gain * ReceptorCurrent * noxious);
             CellGroups.Drive(_network, _light, gain * 12f * light);
 
             // AFD: responds to warming above T* = cultivation temperature - 2 C (Clark et al. 2006).
@@ -230,16 +254,17 @@ namespace SynapseWorld.Organisms.Worm
             CellGroups.Drive(_network, _co2, gain * 25f * Mathf.Max(0f, co2));
 
             // Food: dopaminergic mechanosensory neurons and ASI/ADF/ASG sense bacteria.
-            CellGroups.Drive(_network, _foodMechano, gain * 15f * _bacteria);
+            CellGroups.Drive(_network, _foodMechano, gain * LawnTextureCurrent * _bacteria);
             CellGroups.Drive(_network, _foodChemo, gain * 10f * _bacteria);
 
             // Mechanoreceptors: tool touches decay over ~0.4 s; plate taps reach every touch receptor.
             _vibration = env.Vibration;
             var tap = Mathf.Clamp01(_vibration / 5f);
-            CellGroups.Drive(_network, _touchAnterior, gain * 30f * Mathf.Max(_touchAnteriorLevel, tap));
-            CellGroups.Drive(_network, _touchPosterior, gain * 30f * Mathf.Max(_touchPosteriorLevel, tap));
-            CellGroups.Drive(_network, _harsh, gain * 35f * _harshLevel);
-            CellGroups.Drive(_network, _nose, gain * 20f * _noseLevel);
+            CellGroups.Drive(_network, _touchAnterior, gain * ReceptorCurrent * Mathf.Max(_touchAnteriorLevel, tap));
+            CellGroups.Drive(_network, _touchPosterior, gain * ReceptorCurrent * Mathf.Max(_touchPosteriorLevel, tap));
+            CellGroups.Drive(_network, _flp, gain * ReceptorCurrent * Mathf.Max(_noseLevel, _harshLevel));
+            CellGroups.Drive(_network, _pvd, gain * ReceptorCurrent * _harshLevel);
+            CellGroups.Drive(_network, _noseTip, gain * ReceptorCurrent * _noseLevel);
             var decay = Mathf.Exp(-dt / 0.4f);
             _touchAnteriorLevel *= decay;
             _touchPosteriorLevel *= decay;
@@ -248,10 +273,10 @@ namespace SynapseWorld.Organisms.Worm
 
             // Proprioception: the motor neurons that carry the running rhythm sense the bending of the body beside them.
             var forwards = _direction > 0f;
-            Proprioception(_dorsalB, 0.2f, 0.65f, forwards ? 1f : 0f, 1f);
-            Proprioception(_ventralB, 0.12f, 0.75f, forwards ? 1f : 0f, -1f);
-            Proprioception(_dorsalA, 0.15f, 0.7f, forwards ? 0f : 1f, 1f);
-            Proprioception(_ventralA, 0.1f, 0.8f, forwards ? 0f : 1f, -1f);
+            Proprioception(_dorsalB, 0.2f, 0.65f, forwards ? 1f : 0f, 1f, ForwardHoldCurrent);
+            Proprioception(_ventralB, 0.12f, 0.75f, forwards ? 1f : 0f, -1f, ForwardHoldCurrent);
+            Proprioception(_dorsalA, 0.15f, 0.7f, forwards ? 0f : 1f, 1f, 0f);
+            Proprioception(_ventralA, 0.1f, 0.8f, forwards ? 0f : 1f, -1f, 0f);
 
             // Metabolic rate, and with it the tempo of muscle, roughly doubles for every 10 C (Q10 about 2).
             _tempo = Mathf.Pow(2f, (Mathf.Clamp(env.Temperature, 8f, 32f) - 20f) / 10f);
@@ -303,10 +328,11 @@ namespace SynapseWorld.Organisms.Worm
             }
 
             var s = (float)best / Segments;
-            if (force > 0.55f) _harshLevel = Mathf.Max(_harshLevel, force);
-            if (s < 0.08f) _noseLevel = Mathf.Max(_noseLevel, force);
-            else if (s < 0.55f) _touchAnteriorLevel = Mathf.Max(_touchAnteriorLevel, force);
-            else _touchPosteriorLevel = Mathf.Max(_touchPosteriorLevel, force);
+            var gentle = force / (force + GentleHalfForce);
+            _harshLevel = Mathf.Max(_harshLevel, Mathf.InverseLerp(0.4f, 0.7f, force));
+            if (s < 0.08f) _noseLevel = Mathf.Max(_noseLevel, gentle);
+            else if (s < 0.55f) _touchAnteriorLevel = Mathf.Max(_touchAnteriorLevel, gentle);
+            else _touchPosteriorLevel = Mathf.Max(_touchPosteriorLevel, gentle);
         }
 
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count)
@@ -393,6 +419,7 @@ namespace SynapseWorld.Organisms.Worm
             var cos = Mathf.Cos(rotation);
             var sin = Mathf.Sin(rotation);
             var before = _nodes[0];
+            Array.Copy(_nodes, _previous, _nodes.Length);
             for (var i = 0; i <= Segments; i++)
             {
                 var r = _aligned[i] - centre;
@@ -401,7 +428,7 @@ namespace SynapseWorld.Organisms.Worm
                 _nodes[i] = new Vector3(p.x, _nodes[i].y, p.y);
             }
 
-            StopAtWalls(before);
+            StopAtWalls();
             KeepInside();
             _speed = Mathf.Lerp(_speed, Vector3.Distance(before, _nodes[0]) / dt, 0.05f);
         }
@@ -491,31 +518,42 @@ namespace SynapseWorld.Organisms.Worm
             return (new Vector2((float)vx, (float)vy), (float)om, centre);
         }
 
-        // The worm climbs slopes but not walls: a stone or a stem in front of its nose stops it, and the nose feels it.
-        private void StopAtWalls(Vector3 before)
+        // The worm climbs slopes but not walls: a stone or a stem in the way of its leading end stops it there, and
+        // that end feels it, the nose when it crawls forward and the tail when it backs.
+        private void StopAtWalls()
         {
-            var head = _nodes[0];
-            var moved = new Vector3(head.x - before.x, 0f, head.z - before.z);
+            var lead = _direction > 0f ? 0 : Segments;
+            var was = _previous[lead];
+            var moved = new Vector3(_nodes[lead].x - was.x, 0f, _nodes[lead].z - was.z);
             if (moved.sqrMagnitude < 1e-10f) return;
-            var ahead = head + moved.normalized * (BodyRadius * 2f);
-            var rise = _surface.Ground(new Vector3(ahead.x, before.y, ahead.z), 1.2f) - (before.y - _radii[0]);
+            var ahead = _nodes[lead] + moved.normalized * (BodyRadius * 2f);
+            var rise = _surface.Ground(new Vector3(ahead.x, was.y, ahead.z), 1.2f) - (was.y - _radii[lead]);
             if (rise < WallRise) return;
-            for (var i = 0; i <= Segments; i++) _nodes[i] -= moved;
-            _noseLevel = Mathf.Max(_noseLevel, 0.8f);
+            Array.Copy(_previous, _nodes, _nodes.Length);
+            Bump(lead, ObstacleTouch);
+        }
+
+        private void Bump(int end, float level)
+        {
+            if (end == 0) _noseLevel = Mathf.Max(_noseLevel, level);
+            else _touchPosteriorLevel = Mathf.Max(_touchPosteriorLevel, level);
         }
 
         private void KeepInside()
         {
             var bounds = _layout.Interior;
             var margin = 0.5f;
-            var push = Vector3.zero;
-            if (_nodes[0].x < bounds.min.x + margin) push.x = bounds.min.x + margin - _nodes[0].x;
-            if (_nodes[0].x > bounds.max.x - margin) push.x = bounds.max.x - margin - _nodes[0].x;
-            if (_nodes[0].z < bounds.min.z + margin) push.z = bounds.min.z + margin - _nodes[0].z;
-            if (_nodes[0].z > bounds.max.z - margin) push.z = bounds.max.z - margin - _nodes[0].z;
-            if (push == Vector3.zero) return;
-            for (var i = 0; i <= Segments; i++) _nodes[i] += push;
-            _noseLevel = Mathf.Max(_noseLevel, 0.5f);
+            for (var end = 0; end <= Segments; end += Segments)
+            {
+                var push = Vector3.zero;
+                if (_nodes[end].x < bounds.min.x + margin) push.x = bounds.min.x + margin - _nodes[end].x;
+                if (_nodes[end].x > bounds.max.x - margin) push.x = bounds.max.x - margin - _nodes[end].x;
+                if (_nodes[end].z < bounds.min.z + margin) push.z = bounds.min.z + margin - _nodes[end].z;
+                if (_nodes[end].z > bounds.max.z - margin) push.z = bounds.max.z - margin - _nodes[end].z;
+                if (push == Vector3.zero) continue;
+                for (var i = 0; i <= Segments; i++) _nodes[i] += push;
+                Bump(end, ObstacleTouch);
+            }
         }
 
         private void RefreshGround()
@@ -536,12 +574,12 @@ namespace SynapseWorld.Organisms.Worm
             }
         }
 
-        private void Proprioception(int[] cells, float from, float span, float gate, float sign)
+        private void Proprioception(int[] cells, float from, float span, float gate, float sign, float steady)
         {
             for (var i = 0; i < cells.Length; i++)
             {
                 var bend = sign * Curvature(from + span * i / Mathf.Max(1, cells.Length - 1));
-                _network.SetDrive(cells[i], gate * 18f * Mathf.Max(0f, bend));
+                _network.SetDrive(cells[i], gate * (steady + StretchCurrent * Mathf.Clamp(bend, -1f, 1f)));
             }
         }
 
@@ -561,6 +599,20 @@ namespace SynapseWorld.Organisms.Worm
         {
             if (_bacteria < 0.1f) return;
             if (_items.TryFind(_nodes[0], 0.5f, out var item) && item.Substance.Bacteria > 0f) item.Consume(dt * 0.00002f * PharynxActivity);
+        }
+
+        private static int[] Shared(int[] a, int[] b)
+        {
+            var list = new List<int>();
+            foreach (var cell in a) if (Array.IndexOf(b, cell) >= 0) list.Add(cell);
+            return list.ToArray();
+        }
+
+        private static int[] Without(int[] a, int[] b)
+        {
+            var list = new List<int>();
+            foreach (var cell in a) if (Array.IndexOf(b, cell) < 0) list.Add(cell);
+            return list.ToArray();
         }
 
         private static int[] Concat(params int[][] groups)
