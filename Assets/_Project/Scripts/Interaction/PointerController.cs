@@ -215,16 +215,22 @@ namespace SynapseWorld.Interaction
             var camera = _rig.Camera;
             var perPixel = 2f * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, camera.pixelHeight);
             IHabitatProp best = null;
-            var bestMiss = float.MaxValue;
+            var bestScore = float.MaxValue;
+            var bestCentre = float.MaxValue;
             var props = _props.All;
             for (var i = 0; i < props.Count; i++)
             {
                 var toProp = props[i].Position - ray.origin;
                 var depth = Vector3.Dot(toProp, ray.direction);
                 if (depth <= 0f) continue;
-                var miss = Vector3.Cross(ray.direction, toProp).magnitude - props[i].Radius * 0.7f - PropPickPixels * perPixel * depth;
-                if (miss >= 0f || miss >= bestMiss) continue;
-                bestMiss = miss;
+                // In pixels: how far the pointer is from the thing's centre, and from its edge. Inside the edge, the
+                // nearer centre wins; outside, the nearer edge.
+                var pixel = perPixel * depth;
+                var centre = Vector3.Cross(ray.direction, toProp).magnitude / pixel;
+                var score = Mathf.Max(0f, centre - props[i].Radius * 0.7f / pixel);
+                if (score >= PropPickPixels || score > bestScore || score == bestScore && centre >= bestCentre) continue;
+                bestScore = score;
+                bestCentre = centre;
                 best = props[i];
             }
 

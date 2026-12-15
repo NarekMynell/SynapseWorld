@@ -9,7 +9,6 @@ namespace SynapseWorld.Habitat.Items
         {
             Id = id;
             Substance = substance;
-            _placed = position;
             Normal = normal;
             View = view;
         }
@@ -17,8 +16,6 @@ namespace SynapseWorld.Habitat.Items
         public int Id { get; }
 
         public SubstanceDefinition Substance { get; }
-
-        private Vector3 _placed;
 
         public Vector3 Position => View.Position;
 
@@ -38,7 +35,6 @@ namespace SynapseWorld.Habitat.Items
 
         public void MoveTo(Vector3 point, Vector3 normal)
         {
-            _placed = point;
             Normal = normal;
             View.Place(point, normal);
         }

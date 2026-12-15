@@ -71,7 +71,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Neuro | GPU brain pool | `IGpuBrainCluster` | `GpuBrainCluster` | `NeuralNetworkFactory` |
 | Neuro | One animal on the GPU brain | `IGpuBrainInstance` | `GpuBrainInstance` | `GpuBrainCluster` |
 | Neuro | GPU brain services for an animal | `IGpuBrainHost` | `GpuBrainCluster` | `GpuBrainInstance` |
-| Neuro | Drawing a nervous system | `INervousSystemRenderer` | `NervousSystemRenderer` | UI |
+| Neuro | Drawing the cell bodies and nerve fibres of a nervous system | `INervousSystemRenderer` | `NervousSystemRenderer` | UI |
 | Neuro | Something whose nervous system can be drawn | `INeuralDisplaySubject` | `Organism` | `NervousSystemRenderer` |
 | Organisms | An animal | `IOrganism` | `Organism` | interaction, UI, audio |
 | Organisms | An animal with its brain, body and view | `ILivingOrganism` | `Organism` | spawner, organism phases |
@@ -103,7 +103,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | UI | Screen regions | `IUiLayout` | `UiLayout` | presenters |
 | UI | Nervous-system view switch | `INeuralView` | `NeuralViewPresenter` | presenters |
 | UI | Help screen | `IHelpView` | `HelpPresenter` | presenters |
-| UI | Marks that show where each animal is | `IMarkers` | `MarkerPresenter` | top bar |
+| UI | A mark that shows where one animal is, when it is picked from the list | `IMarkers` | `MarkerPresenter` | roster |
 | UI | Environment controls | `IEnvironmentPanel` | `EnvironmentPanel` | `InspectorPresenter` |
 
 ## Data

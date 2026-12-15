@@ -142,8 +142,15 @@ inverse-kinematic legs, driven only by descending and motor neurons read from th
 The role of DNg100 as a forward-walking cell follows Sapkal et al. 2024 and is provisional. Flies walk on any surface,
 glass included; a footing that turns more than 100° within 2 mm of walking is thinner than the fly's stance, and the
 fly walks along it (upward if it was heading across). The water film carries a fly at 0.3 of its traction. A flight is
-a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no gravity sense and no flight
-steering.
+a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no flight steering.
+
+A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the velocity
+it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells it to
+take off; what it feels does. The antennae report the air relative to the fly, so its own fall (up to about 1 m/s
+after a 50 mm drop) deflects both of them, and the same Johnston's-organ neurons carry gravity (Kamikouchi et al.
+2009): a small tonic drive that grows as the body leans away from upright and vanishes in free fall. The giant fibre
+opens the wings if it fires during the fall. In a test, a fly on a pebble that was carried away fell a few millimetres in 17 ms, was
+startled by the sight of the moving pebble and flew off by its own giant fibre (0.05 s).
 
 **Ciona.** Left and right motor neurons drive the tail; a half-centre oscillator (22 Hz) represents the motor ganglion's
 rhythm while its output is high; left-right imbalance steers; the larva rolls while swimming and sinks at rest.
@@ -162,8 +169,12 @@ Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/
 ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
 moist substrate spread as Gaussian profiles around each item; standing in or on the pool tastes of its salinity. Taps
 decay over 45 mm and 0.12 s; sound pressure is converted to particle velocity (v = p/ρc). Everything that looks solid
-is solid for every animal; grains, sand and moss are a relief map of rounded bumps; pebbles, leaves, twigs and food can
-be picked up and put down.
+is solid for every animal; grains, sand and moss are a relief map of rounded bumps. Pebbles (260), leaves (110), twigs (12),
+and slices of fruit and crystals are rigid bodies (convex hulls, density 2.4 mg/mm³, friction 0.7, bounce 0.05, gravity
+9810 mm/s² as one unit is a millimetre). They lie parked where they are until picked up; carried they are out of the
+world; let go they fall, land, roll and are parked again once at rest. Drops, pastes and films of bacteria stay where they
+are put. Whatever an animal stands on is whatever is there when it looks, so a thing carried from under an animal leaves
+it without footing. Moving things do not carry animals along: an animal stays where it was until its footing changes.
 
 ## Measured in the running simulator
 
@@ -212,8 +223,17 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 - Smell reaches each antenna separately and raises the fly's drive to walk, but turning toward the stronger side did
   not come out of the brain model: odour on either antenna biased turning the same way (−73 and −49 °/s; one trial
   each). Flies find food by walking onto it and tasting it, not by tracking its smell.
-- A fly standing on seawater tastes its salt on its feet and does not leave. Flies have no sense of gravity here and
-  see nothing but looming.
+- A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
+  reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
+  measured separately.
+- No animal mates, because the data in the project do not allow it honestly. The fly brain is the female FlyWire
+  connectome, so a male cannot be driven by a real male brain; the worm is a self-fertilising hermaphrodite; the two
+  larvae are far from maturity. A fly that courts or accepts a mate would need a male central-nervous-system connectome
+  and the circuits of courtship and receptivity, which are not in this model.
+- Worm cells are fitted inside the simulated body: the reconstruction is wider than the body drawn, so cross-body
+  positions are scaled to the local radius (82 %).
+- On phones the page draws at 0.7 of the resolution and without multisampling, and the interface is enlarged. It has not
+  been tried on a real device.
 - A third of the worm's chemical connections have no predicted sign and default to excitatory; the touch circuit's
   polarity is adopted from a model fit; the worm's tap response is ambiguous.
 - Background activity, adaptation and the worm's noise and steady stretch current are set against behaviour, as

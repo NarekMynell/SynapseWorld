@@ -250,7 +250,9 @@ namespace SynapseWorld.Interaction
                 if (middlePressed) BeginOrbit(position);
                 if (left.Pressed)
                 {
-                    var free = _tools.Active == ToolKind.Select && _placement.Armed == null && _selection.Hovered == null && _grab.Hovered == null;
+                    // Pinned, the animal under the pointer is the one being turned about: dragging from it turns the view.
+                    var onPinned = _followed != null && _selection.Hovered == _followed;
+                    var free = _tools.Active == ToolKind.Select && _placement.Armed == null && (_selection.Hovered == null || onPinned) && _grab.Hovered == null;
                     if (shift) BeginPan(position);
                     else if (alt || free)
                     {

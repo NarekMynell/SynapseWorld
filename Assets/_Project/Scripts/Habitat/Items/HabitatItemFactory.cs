@@ -47,15 +47,17 @@ namespace SynapseWorld.Habitat.Items
                     var skin = MeshKit.Tube(new[] { new Vector3(0f, -0.05f, 0f), new Vector3(0f, r * 0.35f - 0.1f, 0f) }, new[] { r * 1.06f, r * 1.06f }, 40, false);
                     AddPart(go, view, flesh, _materials.ForSubstance(substance, false));
                     AddPart(go, view, skin, _materials.ForSubstance(substance, true));
-                    var cylinder = go.AddComponent<CapsuleCollider>();
-                    cylinder.radius = r;
-                    cylinder.height = r * 0.35f;
-                    cylinder.center = new Vector3(0f, r * 0.175f, 0f);
-                    cylinder.direction = 1;
+                    // The slice's own shape, so it lies flat when dropped instead of rolling like a ball.
+                    var cylinder = go.AddComponent<MeshCollider>();
+                    cylinder.sharedMesh = flesh;
+                    cylinder.convex = true;
                     break;
                 case SubstanceShape.Crystal:
-                    AddPart(go, view, MeshKit.Rock(r, Random.Range(0, 999), 0.08f, 0, new Vector3(1f, 0.8f, 1f)), _materials.ForSubstance(substance, false));
-                    go.AddComponent<SphereCollider>().radius = r * 0.9f;
+                    var crystal = MeshKit.Rock(r, Random.Range(0, 999), 0.08f, 0, new Vector3(1f, 0.8f, 1f));
+                    AddPart(go, view, crystal, _materials.ForSubstance(substance, false));
+                    var facets = go.AddComponent<MeshCollider>();
+                    facets.sharedMesh = crystal;
+                    facets.convex = true;
                     break;
                 case SubstanceShape.Lawn:
                     AddPart(go, view, MeshKit.Disc(r, 48, 0.25f), _materials.ForSubstance(substance, false));
