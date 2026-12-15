@@ -7,12 +7,12 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // The experimenter's tools with their settings shown above the dock.
+    // The experimenter's tools on a rail at the edge of the view, with the settings of the one in hand beside it.
     internal sealed class ToolDockPresenter : IStartable
     {
         private readonly (ToolKind Tool, Glyph Glyph, string Key, string Tip)[] _catalogue =
         {
-            (ToolKind.Select, Glyph.Select, "V", "Select and inspect. Double-click an animal to follow it."),
+            (ToolKind.Select, Glyph.Select, "V", "Pointer: select an animal, drag a pebble, twig, leaf or food to move it."),
             (ToolKind.Touch, Glyph.Touch, "T", "Touch an animal with a hair (gentle) or a probe (harsh)."),
             (ToolKind.Pipette, Glyph.Pipette, "P", "Place a substance on the substrate."),
             (ToolKind.Heat, Glyph.Heat, "H", "Hold to warm or cool a spot with a thermal probe."),
@@ -42,11 +42,12 @@ namespace SynapseWorld.UI.Presenters
                 var button = Widgets.Button(glyph, null, $"{tip} ({key})", () => _tools.Use(tool), "sw-tool");
                 button.Add(Widgets.Text(key, "sw-key", "sw-mono"));
                 _buttons[tool] = button;
-                _layout.Dock.Add(button);
+                // The pointer stands apart from the tools that do something to the tank.
+                if (tool == ToolKind.Touch || tool == ToolKind.Remove) _layout.ToolRail.Add(Widgets.Box("sw-tool-gap"));
+                _layout.ToolRail.Add(button);
             }
 
-            _options = Widgets.Box("sw-options", "sw-panel");
-            _layout.Dock.parent.Add(_options);
+            _options = _layout.Options;
             _tools.Changed += Refresh;
             Refresh();
         }

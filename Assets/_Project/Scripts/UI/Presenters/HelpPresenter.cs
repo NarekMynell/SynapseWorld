@@ -7,9 +7,13 @@ namespace SynapseWorld.UI.Presenters
     {
         private readonly (string Key, string Action)[] _controls =
         {
-            ("Right drag", "Orbit"), ("Middle drag", "Pan"), ("Wheel", "Zoom to the pointer"), ("W A S D Q E", "Glide"),
-            ("Double-click", "Follow an animal"), ("F / Home", "Follow selection / whole habitat"), ("Space", "Pause"), ("1 – 5", "Speed"),
-            ("V T P H L K G X", "Tools"), ("N", "Nervous-system view"), ("M", "Bio-acoustic monitor"), ("Esc", "Cancel placement"),
+            ("Drag", "Turn the view about the point under the pointer"), ("Right drag", "Move the view"),
+            ("Wheel", "Zoom toward the pointer"), ("W A S D Q E", "Glide"),
+            ("Click", "Select an animal"), ("Double-click", "Follow an animal, or fly to a spot"),
+            ("Drag a thing", "Move a pebble, twig, leaf or food"), ("Delete", "Remove the selected animal"),
+            ("F / Home", "Follow selection / whole tank"), ("Esc", "Let go, cancel"),
+            ("Space, 1 – 5", "Pause, speed"), ("V T P H L K G X", "Tools"),
+            ("N", "Natural or nervous-system view"), ("M / Tab", "Bio-acoustics / side panels"),
         };
 
         private readonly IUiLayout _layout;
@@ -34,13 +38,14 @@ namespace SynapseWorld.UI.Presenters
             panel.Add(grid);
             panel.Add(Widgets.Text("HOW IT WORKS", "sw-caps"));
             panel.Add(Widgets.Text(
-                "Each animal's behaviour is computed from its published synaptic wiring diagram. Sensory organs convert the habitat's light, odours, " +
-                "tastes, temperature, humidity, vibration, sound and gravity into the activity of identified sensory neurons; motor output is read from " +
-                "the identified neurons that drive muscles or leave the brain. Where a part of the nervous system was never mapped (the fly's nerve cord), " +
-                "a documented motor model stands in for it.", "sw-hint"));
+                "Each animal's behaviour is computed from its published synaptic wiring diagram. Its sense organs turn the light, odours, tastes, " +
+                "temperature, humidity, vibration, sound and touch at the place where they are into the activity of the sensory neurons the wiring " +
+                "diagram names; its movements are read from the neurons that drive muscles or leave the brain. Nothing tells an animal what to do with " +
+                "a stone or a drop of sugar: the thing has properties, and the nervous system does the rest. Where a part of the nervous system was " +
+                "never mapped (the fly's nerve cord) or cannot spike (its eyes), a documented stand-in is used.", "sw-hint"));
             _help.Add(panel);
             _help.RegisterCallback<PointerDownEvent>(_ => Toggle());
-            _layout.Overlay.Add(_help);
+            _layout.Root.Add(_help);
         }
 
         public void Toggle()

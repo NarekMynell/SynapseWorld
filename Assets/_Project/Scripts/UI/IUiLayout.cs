@@ -9,14 +9,27 @@ namespace SynapseWorld.UI
 
         VisualElement TopBar { get; }
 
-        VisualElement Rail { get; }
+        // Left panel: the animals in the tank.
+        VisualElement Side { get; }
 
         VisualElement Inspector { get; }
 
-        VisualElement Dock { get; }
+        // The part of the screen the tank is seen through, between the panels.
+        VisualElement Viewport { get; }
+
+        VisualElement ToolRail { get; }
+
+        VisualElement Options { get; }
 
         VisualElement Toasts { get; }
 
+        // Marks drawn over the view; never takes the pointer.
         VisualElement Overlay { get; }
+
+        VisualElement Status { get; }
+
+        bool PanelsShown { get; }
+
+        void ShowPanels(bool shown);
     }
 }

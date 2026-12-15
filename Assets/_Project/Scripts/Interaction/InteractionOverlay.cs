@@ -4,6 +4,7 @@ using SynapseWorld.Core.Extensions;
 using SynapseWorld.Core.Meshes;
 using SynapseWorld.Habitat;
 using SynapseWorld.Interaction.Configs;
+using SynapseWorld.Organisms;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -44,8 +45,8 @@ namespace SynapseWorld.Interaction
 
         public void LateTick()
         {
-            if (_selection.Selected != null) DrawRing(_selection.Selected.Bounds, Selected);
-            if (_selection.Hovered != null && _selection.Hovered != _selection.Selected) DrawRing(_selection.Hovered.Bounds, Hovered);
+            if (_selection.Selected != null) DrawRing(_selection.Selected, Selected);
+            if (_selection.Hovered != null && _selection.Hovered != _selection.Selected) DrawRing(_selection.Hovered, Hovered);
             var loose = _grab.Held ?? _grab.Hovered;
             if (loose != null)
             {
@@ -74,10 +75,11 @@ namespace SynapseWorld.Interaction
             _owned.Clear();
         }
 
-        private void DrawRing(Bounds bounds, Color colour)
+        // A ring round the animal, lying in the plane it stands or swims in.
+        private void DrawRing(IOrganism organism, Color colour)
         {
-            var size = Mathf.Max(bounds.extents.x, bounds.extents.z) * 1.4f;
-            Draw(_ring, Matrix4x4.TRS(new Vector3(bounds.center.x, bounds.min.y + 0.02f, bounds.center.z), Quaternion.identity, Vector3.one * size), colour, 0f);
+            var size = Mathf.Max(0.12f, organism.Species.BodyLength * 0.85f);
+            Draw(_ring, Matrix4x4.TRS(organism.Position, organism.Rotation, Vector3.one * size), colour, 0f);
         }
 
         private void Draw(Mesh mesh, Matrix4x4 matrix, Color colour, float rim)

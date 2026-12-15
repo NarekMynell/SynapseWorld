@@ -13,8 +13,11 @@ namespace SynapseWorld.UI
             builder.Register<EnvironmentPanel>(Lifetime.Singleton).As<IEnvironmentPanel>();
             builder.RegisterEntryPoint<NeuralViewPresenter>().As<INeuralView>();
             builder.RegisterEntryPoint<HelpPresenter>().As<IHelpView>();
+            builder.RegisterEntryPoint<MarkerPresenter>().As<IMarkers>();
             builder.RegisterEntryPoint<TopBarPresenter>();
-            builder.RegisterEntryPoint<SpeciesPresenter>();
+            builder.RegisterEntryPoint<RosterPresenter>();
+            builder.RegisterEntryPoint<StatusBarPresenter>();
+            builder.RegisterEntryPoint<TooltipPresenter>();
             builder.RegisterEntryPoint<ToolDockPresenter>();
             builder.RegisterEntryPoint<InspectorPresenter>();
             builder.RegisterEntryPoint<NoticePresenter>();

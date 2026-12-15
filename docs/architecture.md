@@ -86,6 +86,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Organisms | Building their views | `IOrganismViewFactory` | `OrganismViewFactory` | `OrganismFactory` |
 | Organisms | Animal materials | `IOrganismMaterials` | `OrganismMaterials` | `OrganismViewFactory` |
 | Interaction | Camera | `ICameraRig` | `CameraRig` | UI |
+| Interaction | The part of the screen the camera draws into | `IViewport` | `CameraRig` | UI status bar |
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
 | Interaction | The loose thing under the pointer and the one being carried | `IPropGrab` | `PropGrab` | camera rig, overlay |
 | Interaction | Setting what is hovered and carried | `IPropGrabControl` | `PropGrab` | pointer controller |
@@ -99,6 +100,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | UI | Screen regions | `IUiLayout` | `UiLayout` | presenters |
 | UI | Nervous-system view switch | `INeuralView` | `NeuralViewPresenter` | presenters |
 | UI | Help screen | `IHelpView` | `HelpPresenter` | presenters |
+| UI | Marks that show where each animal is | `IMarkers` | `MarkerPresenter` | top bar |
 | UI | Environment controls | `IEnvironmentPanel` | `EnvironmentPanel` | `InspectorPresenter` |
 
 ## Data

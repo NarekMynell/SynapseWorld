@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MessagePipe;
 using SynapseWorld.Interaction;
 using SynapseWorld.Interaction.Messages;
@@ -10,23 +11,25 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // The nervous-system view: the world dims, the selected animal's cells and neurites light up with activity.
+    // The nervous-system view: the tank dims and every animal's cells and neurites light up with their activity. In the
+    // natural view nothing of this is drawn and the animals look as they do in life.
     internal sealed class NeuralViewPresenter : INeuralView, IStartable, ITickable, IDisposable
     {
         private static readonly int XRayId = Shader.PropertyToID("_SW_XRay");
 
         private readonly IUiLayout _layout;
-        private readonly ISelection _selection;
+        private readonly IOrganismRegistry _registry;
         private readonly INervousSystemRenderer _renderer;
+        private readonly List<INeuralDisplaySubject> _shown = new List<INeuralDisplaySubject>();
+        private readonly List<INeuralDisplaySubject> _wanted = new List<INeuralDisplaySubject>();
         private readonly IPublisher<NoticeRaised> _notices;
-        private INeuralDisplaySubject _shown;
         private VisualElement _legend;
         private float _fade;
 
-        public NeuralViewPresenter(IUiLayout layout, ISelection selection, INervousSystemRenderer renderer, IPublisher<NoticeRaised> notices)
+        public NeuralViewPresenter(IUiLayout layout, IOrganismRegistry registry, INervousSystemRenderer renderer, IPublisher<NoticeRaised> notices)
         {
             _layout = layout;
-            _selection = selection;
+            _registry = registry;
             _renderer = renderer;
             _notices = notices;
         }
@@ -35,7 +38,7 @@ namespace SynapseWorld.UI.Presenters
 
         public void Start()
         {
-            _legend = Widgets.Box("sw-legend", "sw-panel", "sw-hidden");
+            _legend = Widgets.Box("sw-legend", "sw-hidden");
             _legend.Add(Widgets.Text("NERVOUS SYSTEM", "sw-caps"));
             Row("Active cell", new Color(0.45f, 0.95f, 0.55f));
             Row("Sensory neuron", new Color(1f, 0.62f, 0.22f));
@@ -49,27 +52,41 @@ namespace SynapseWorld.UI.Presenters
         public void Toggle()
         {
             IsOn = !IsOn;
-            if (IsOn && _selection.Selected == null) _notices.Publish(new NoticeRaised("Select an animal to see its nervous system", false));
+            if (IsOn && _registry.Organisms.Count == 0) _notices.Publish(new NoticeRaised("Put an animal in the tank to see its nervous system", false));
         }
 
         public void Tick()
         {
-            var subject = IsOn ? (_selection.Selected as INeuralSubject)?.Display : null;
-            if (subject != _shown)
+            _wanted.Clear();
+            if (IsOn)
             {
-                if (_shown != null) _renderer.Hide(_shown);
-                if (subject != null) _renderer.Show(subject);
-                _shown = subject;
+                var organisms = _registry.Organisms;
+                for (var i = 0; i < organisms.Count; i++) if (organisms[i] is INeuralSubject subject) _wanted.Add(subject.Display);
             }
 
-            _fade = Mathf.MoveTowards(_fade, _shown != null ? 1f : 0f, Time.unscaledDeltaTime * 3f);
+            for (var i = _shown.Count - 1; i >= 0; i--)
+            {
+                if (_wanted.Contains(_shown[i])) continue;
+                _renderer.Hide(_shown[i]);
+                _shown.RemoveAt(i);
+            }
+
+            foreach (var subject in _wanted)
+            {
+                if (_shown.Contains(subject)) continue;
+                _renderer.Show(subject);
+                _shown.Add(subject);
+            }
+
+            _fade = Mathf.MoveTowards(_fade, IsOn ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             Shader.SetGlobalFloat(XRayId, _fade);
-            _legend.EnableInClassList("sw-hidden", _shown == null);
+            _legend.EnableInClassList("sw-hidden", !IsOn);
         }
 
         public void Dispose()
         {
-            if (_shown != null) _renderer.Hide(_shown);
+            foreach (var subject in _shown) _renderer.Hide(subject);
+            _shown.Clear();
             Shader.SetGlobalFloat(XRayId, 0f);
         }
 

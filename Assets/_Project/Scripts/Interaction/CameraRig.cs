@@ -17,7 +17,7 @@ namespace SynapseWorld.Interaction
     // The lens behaves like a macro lens with the aperture chosen for the subject: whatever was last pointed at, or
     // the followed animal, is kept sharp, and the depth that stays sharp is a fixed fraction of the distance at any
     // magnification, so the subject is never lost in the blur. At overview distance everything is sharp.
-    internal sealed class CameraRig : ICameraRig, ILateTickable
+    internal sealed class CameraRig : ICameraRig, IViewport, ILateTickable
     {
         private const float PickRadiusPixels = 26f;
         private const float DragThresholdPixels = 4f;
@@ -76,6 +76,12 @@ namespace SynapseWorld.Interaction
         public float Distance => _distance;
 
         public bool IsFollowing => _followed != null;
+
+        public void SetArea(Rect pixels)
+        {
+            if (Screen.width <= 0 || Screen.height <= 0 || pixels.width < 16f || pixels.height < 16f) return;
+            Camera.rect = new Rect(pixels.x / Screen.width, pixels.y / Screen.height, pixels.width / Screen.width, pixels.height / Screen.height);
+        }
 
         public void Focus(Vector3 point, float distance)
         {
@@ -195,7 +201,7 @@ namespace SynapseWorld.Interaction
             }
             else if (_panning)
             {
-                var scale = _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f / Screen.height;
+                var scale = _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f / Camera.pixelHeight;
                 _pivotTarget -= (Camera.transform.right * delta.x + Camera.transform.up * delta.y) * scale;
             }
 

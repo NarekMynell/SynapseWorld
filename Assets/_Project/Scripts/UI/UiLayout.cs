@@ -3,11 +3,12 @@ using UnityEngine.UIElements;
 
 namespace SynapseWorld.UI
 {
+    // The frame: a bar across the top, a panel down each side, a status line below, and the view between them.
     internal sealed class UiLayout : IUiLayout
     {
         private readonly IUiRoot _root;
         private readonly UiConfig _config;
-        private VisualElement _shell, _topBar, _rail, _inspector, _dock, _toasts, _overlay;
+        private VisualElement _shell, _topBar, _side, _inspector, _viewport, _toolRail, _options, _toasts, _overlay, _status;
 
         public UiLayout(IUiRoot root, UiConfig config)
         {
@@ -19,15 +20,31 @@ namespace SynapseWorld.UI
 
         public VisualElement TopBar => Built() ? _topBar : null;
 
-        public VisualElement Rail => Built() ? _rail : null;
+        public VisualElement Side => Built() ? _side : null;
 
         public VisualElement Inspector => Built() ? _inspector : null;
 
-        public VisualElement Dock => Built() ? _dock : null;
+        public VisualElement Viewport => Built() ? _viewport : null;
+
+        public VisualElement ToolRail => Built() ? _toolRail : null;
+
+        public VisualElement Options => Built() ? _options : null;
 
         public VisualElement Toasts => Built() ? _toasts : null;
 
         public VisualElement Overlay => Built() ? _overlay : null;
+
+        public VisualElement Status => Built() ? _status : null;
+
+        public bool PanelsShown { get; private set; } = true;
+
+        public void ShowPanels(bool shown)
+        {
+            if (!Built()) return;
+            PanelsShown = shown;
+            _side.EnableInClassList("sw-hidden", !shown);
+            _inspector.EnableInClassList("sw-hidden", !shown);
+        }
 
         private bool Built() => Shell() != null;
 
@@ -37,28 +54,38 @@ namespace SynapseWorld.UI
             var document = _root.Root;
             document.styleSheets.Add(_config.Styles);
             document.pickingMode = PickingMode.Ignore;
-            _shell = Widgets.Box("sw-root", "sw-layer");
-            _shell.pickingMode = PickingMode.Ignore;
+
+            _shell = Passive(Widgets.Box("sw-root", "sw-layer"));
             document.Add(_shell);
-            _topBar = Widgets.Box("sw-topbar");
-            _topBar.pickingMode = PickingMode.Ignore;
-            _rail = Widgets.Box("sw-rail", "sw-panel");
-            _inspector = Widgets.Box("sw-inspector", "sw-panel");
-            var dockRow = Widgets.Box("sw-dock-row");
-            dockRow.pickingMode = PickingMode.Ignore;
-            _dock = Widgets.Box("sw-dock", "sw-panel");
-            dockRow.Add(_dock);
-            _toasts = Widgets.Box("sw-toasts");
-            _toasts.pickingMode = PickingMode.Ignore;
-            _overlay = Widgets.Box("sw-layer");
-            _overlay.pickingMode = PickingMode.Ignore;
+            _topBar = Widgets.Box("sw-bar");
+            var middle = Passive(Widgets.Box("sw-middle"));
+            _side = Widgets.Box("sw-side", "sw-side-left");
+            _viewport = Passive(Widgets.Box("sw-viewport"));
+            _inspector = Widgets.Box("sw-side", "sw-side-right");
+            _status = Widgets.Box("sw-status");
+
+            _overlay = Passive(Widgets.Box("sw-layer"));
+            _toolRail = Widgets.Box("sw-toolrail");
+            _options = Widgets.Box("sw-options", "sw-hidden");
+            _toasts = Passive(Widgets.Box("sw-toasts"));
+            _viewport.Add(_overlay);
+            _viewport.Add(_toolRail);
+            _viewport.Add(_options);
+            _viewport.Add(_toasts);
+
+            middle.Add(_side);
+            middle.Add(_viewport);
+            middle.Add(_inspector);
             _shell.Add(_topBar);
-            _shell.Add(_rail);
-            _shell.Add(_inspector);
-            _shell.Add(dockRow);
-            _shell.Add(_toasts);
-            _shell.Add(_overlay);
+            _shell.Add(middle);
+            _shell.Add(_status);
             return _shell;
+        }
+
+        private static VisualElement Passive(VisualElement element)
+        {
+            element.pickingMode = PickingMode.Ignore;
+            return element;
         }
     }
 }

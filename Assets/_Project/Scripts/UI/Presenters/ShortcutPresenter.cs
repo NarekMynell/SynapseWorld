@@ -17,11 +17,10 @@ namespace SynapseWorld.UI.Presenters
         private readonly INeuralView _neural;
         private readonly ISoundscape _sound;
         private readonly IHelpView _help;
-        private readonly ISelection _selection;
-        private readonly IOrganismSpawner _spawner;
+        private readonly IUiLayout _layout;
 
         public ShortcutPresenter(IToolbox tools, ISimulationClock clock, ISimulationControl control, INeuralView neural, ISoundscape sound, IHelpView help,
-            ISelection selection, IOrganismSpawner spawner)
+            IUiLayout layout)
         {
             _tools = tools;
             _clock = clock;
@@ -29,8 +28,7 @@ namespace SynapseWorld.UI.Presenters
             _neural = neural;
             _sound = sound;
             _help = help;
-            _selection = selection;
-            _spawner = spawner;
+            _layout = layout;
         }
 
         public void Tick()
@@ -49,7 +47,7 @@ namespace SynapseWorld.UI.Presenters
             if (k.nKey.wasPressedThisFrame) _neural.Toggle();
             if (k.mKey.wasPressedThisFrame) _sound.BioacousticMonitor = !_sound.BioacousticMonitor;
             if (k.slashKey.wasPressedThisFrame) _help.Toggle();
-            if (k.deleteKey.wasPressedThisFrame && _selection.Selected != null) _spawner.Despawn(_selection.Selected);
+            if (k.tabKey.wasPressedThisFrame) _layout.ShowPanels(!_layout.PanelsShown);
             if (k.digit1Key.wasPressedThisFrame) _control.SetSpeed(_speeds[0]);
             if (k.digit2Key.wasPressedThisFrame) _control.SetSpeed(_speeds[1]);
             if (k.digit3Key.wasPressedThisFrame) _control.SetSpeed(_speeds[2]);
