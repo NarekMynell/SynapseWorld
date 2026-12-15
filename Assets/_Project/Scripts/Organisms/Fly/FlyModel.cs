@@ -4,69 +4,64 @@ using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
 using UnityEngine;
-using Random = System.Random;
 
 namespace SynapseWorld.Organisms.Fly
 {
     // Adult Drosophila melanogaster. The whole FlyWire brain runs as a spiking network; sensory organs write Poisson
     // rates into the identified sensory neurons, and the body reads the descending neurons that leave the brain for the
-    // ventral nerve cord. The nerve cord itself is not part of the brain connectome, so its motor programs are modelled
-    // after NeuroMechFly v2 (Wang-Chen et al. 2024): a tripod-gait generator steered by left/right descending drive,
-    // backward walking by MDN (Bidaye et al. 2014), steering by DNa01/DNa02 (Rayshubskiy et al. 2020), escape take-off by
-    // the giant fibre DNp01, antennal grooming by aDN (Hampel et al. 2015), proboscis extension by MN9 (Shiu et al. 2024).
-    // Spontaneous walking bouts, which arise in the nerve cord and from neuromodulation, are a stochastic process whose
-    // rates the descending drive biases.
+    // ventral nerve cord. Nothing here chooses a behaviour: every movement is a fixed function of descending or motor
+    // neuron firing, and what looks spontaneous comes from the brain's own background activity.
+    // The nerve cord is not part of the brain connectome, so its motor programs are stand-ins with fixed gains:
+    // a tripod-gait generator (after NeuroMechFly v2, Wang-Chen et al. 2024) whose speed follows the forward-walking
+    // descending neurons and whose turning follows the left-right difference of the steering neurons DNa02 and DNa01
+    // (Rayshubskiy et al. 2024), backward walking by MDN (Bidaye et al. 2014), escape take-off by the giant fibre
+    // DNp01, antennal grooming by aDN (Hampel et al. 2015) and proboscis extension by MN9 (Shiu et al. 2024).
+    //
+    // One internal state is modelled. Arousal is not in a wiring diagram: amines set how excitable the whole brain
+    // is. Here it rises with daylight (flies are day-active) and with hunger (starved flies are restless, Lee & Park
+    // 2004; Yu et al. 2016), falls after a meal, and is expressed as the level of background synaptic activity. A
+    // well-fed fly in the dark falls still because its brain does.
     internal sealed partial class FlyModel : IOrganismModel, IFlyPose
     {
-        private const float StandHeight = 0.55f;
-        private const float WalkSpeedMax = 18f;
-        private const float TurnRateMax = 4.5f;
-        private const float FlightSpeed = 120f;
         private const float WingbeatHz = 218f;
+        private const float QuietBackground = 0.6f;
+        private const float HungerSeconds = 900f;
+        private const float MealSeconds = 45f;
+        private const float Daylight = 40f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
+        private readonly ISurface _surface;
         private readonly SpeciesDefinition _species;
-        private readonly Random _random;
-        private readonly int _surfaceMask;
-        private readonly SensorReading[] _readings = new SensorReading[8];
+        private readonly SensorReading[] _readings = new SensorReading[10];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly Vector3[] _feet = new Vector3[6];
-        private readonly bool[] _swing = new bool[6];
-        private readonly Vector3[] _swingFrom = new Vector3[6];
-        private readonly float[] _groundTaste = new float[4];
 
         private Vector3 _position;
         private Quaternion _rotation;
         private Vector3 _velocity;
         private FlyState _state = FlyState.Standing;
-        private float _stateTime;
-        private float _gaitPhase;
-        private float _arousal;
-        private float _walkDrive;
-        private float _turn;
-        private float _flightTime;
-        private float _bristleTouch;
         private float _speed;
+        private float _hunger = 0.6f;
+        private float _arousal;
 
-        public FlyModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, SpeciesDefinition species,
-            Vector3 position, int seed)
+        public FlyModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface,
+            SpeciesDefinition species, Vector3 position, int seed)
         {
             _network = network;
             _probe = probe;
             _layout = layout;
             _items = items;
+            _surface = surface;
             _species = species;
-            _random = new Random(seed);
-            _surfaceMask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Glass);
-            _position = position + Vector3.up * StandHeight;
-            _rotation = Quaternion.Euler(0f, (float)_random.NextDouble() * 360f, 0f);
-            _arousal = (float)_random.NextDouble();
+            // Placement only: which way the animal happens to face when it is set down.
+            _rotation = Quaternion.Euler(0f, (float)(new System.Random(seed).NextDouble() * 360.0), 0f);
+            _position = position + Vector3.up * FlyAnatomy.StandHeight;
             SetUpSenses(network.Connectome);
             SetUpMotor(network.Connectome);
-            for (var leg = 0; leg < 6; leg++) _feet[leg] = HipWorld(leg) + _rotation * (Vector3.down * StandHeight);
+            Settle();
         }
 
         public Vector3 Position => _position;
@@ -77,7 +72,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public string Behaviour { get; private set; } = "Standing";
 
-        public Bounds Bounds => new Bounds(_position, Vector3.one * 3.2f);
+        public Bounds Bounds => new Bounds(_position, Vector3.one * 3.6f);
 
         public float WingbeatFrequency => _state == FlyState.Flying ? WingbeatHz : 0f;
 
@@ -87,7 +82,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public IReadOnlyList<NeuralChannel> Channels => _channels;
 
-        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_position + _rotation * HeadOffset, _rotation, Vector3.one);
+        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_position + _rotation * FlyAnatomy.BrainOffset, _rotation, Vector3.one);
 
         public IReadOnlyList<Vector3> Feet => _feet;
 
@@ -95,12 +90,9 @@ namespace SynapseWorld.Organisms.Fly
 
         public float Proboscis { get; private set; }
 
-        public float Grooming => _state == FlyState.Grooming ? 1f : 0f;
+        public float Grooming { get; private set; }
 
         public float Time { get; private set; }
-
-        // Brain sits in the head, about 1.05 mm ahead of the thorax centre.
-        private static Vector3 HeadOffset => new Vector3(0f, 0.12f, 1.05f);
 
         public void Sense(float dt)
         {
@@ -108,6 +100,7 @@ namespace SynapseWorld.Organisms.Fly
             SenseVision(dt);
             SenseChemistry(dt);
             SenseMechanics(dt);
+            UpdateArousal(dt);
         }
 
         public void Act(float dt)
@@ -115,37 +108,25 @@ namespace SynapseWorld.Organisms.Fly
             if (dt <= 0f) return;
             Time += dt;
             ReadDescendingDrive(dt);
-            switch (_state)
-            {
-                case FlyState.Flying:
-                    Fly(dt);
-                    break;
-                default:
-                    Walk(dt);
-                    break;
-            }
-
-            _stateTime += dt;
+            if (_state == FlyState.Flying) Fly(dt);
+            else Walk(dt);
         }
 
-        public void Touch(Vector3 point, float force)
+        public void Touch(Vector3 point, float force) => _bristleTouch = Mathf.Max(_bristleTouch, force);
+
+        private void UpdateArousal(float dt)
         {
-            _bristleTouch = Mathf.Max(_bristleTouch, force);
+            _hunger = Mathf.Clamp01(_hunger + dt / HungerSeconds);
+            var daylight = Mathf.Clamp01(_probe.Light(_position).Total / Daylight);
+            _arousal = Mathf.Clamp01(0.55f * _hunger + 0.55f * daylight);
+            _network.SetBackgroundLevel(Mathf.Lerp(QuietBackground, 1f, _arousal));
+            _readings[9] = new SensorReading("Arousal (hunger, daylight)", _arousal * 100f, "%", _arousal);
         }
 
         public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => false;
 
         public void Dispose()
         {
-        }
-
-        private Vector3 HipWorld(int leg) => _position + _rotation * FlyAnatomy.Hip(leg);
-
-        private void SetState(FlyState state)
-        {
-            if (_state == state) return;
-            _state = state;
-            _stateTime = 0f;
         }
     }
 }

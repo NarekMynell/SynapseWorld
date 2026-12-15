@@ -1,234 +1,343 @@
+using SynapseWorld.Habitat;
 using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Core;
 using UnityEngine;
 
 namespace SynapseWorld.Organisms.Fly
 {
+    // The nerve-cord stand-in: fixed gains from descending firing rates (Hz) to walking speed (mm/s), turning
+    // (degrees per second) and the stereotyped motor programs. No random numbers and no decisions.
     internal sealed partial class FlyModel
     {
-        private const float ArousalSeconds = 6f;
+        private const float WalkSpeedMax = 24f;
+        // Forward descending drive at which the stepping rhythm starts, stops and reaches full speed. Starting above
+        // where it stops is the bistability of a rhythm generator; it is what makes walking come in bouts.
+        private const float WalkOnHz = 14f;
+        private const float WalkOffHz = 9f;
+        private const float WalkFullHz = 45f;
+        // Rotation per unit of left-right firing difference: DNa02 is the high-gain steering cell, DNa01 the low-gain one.
+        private const float TurnHighGain = 5f;
+        private const float TurnLowGain = 2f;
+        private const float TurnMax = 320f;
+        private const float PivotThreshold = 120f;
+        private const float BackwardOnHz = 8f;
+        private const float BackwardSpeed = 9f;
+        private const float EscapeHz = 40f;
+        private const float FeedOnHz = 20f;
+        private const float FeedOffHz = 8f;
+        private const float GroomOnHz = 12f;
+        private const float GroomOffHz = 5f;
+        private const float BaselineSeconds = 30f;
+        private const float FlightSpeed = 180f;
+        private const float StrideLength = 1.9f;
         private const float SwingFraction = 0.42f;
-        private const float StrideLength = 0.9f;
+        private const float BodyRadius = 0.9f;
+        // Legs slip on a water film: a fly on water moves at a fraction of its walking speed.
+        private const float WaterTraction = 0.3f;
 
-        private int[] _forwardDn, _backwardDn, _turnLeftDn, _turnRightDn, _giantFibre, _loomingDn, _groomingDn, _proboscisMn;
-        private float _forwardRate, _backwardRate, _turnRate, _escapeRate, _groomRate, _feedRate;
-        private float _heading;
-        private float _altitude;
-        private float _landAfter;
+        private readonly bool[] _swing = new bool[6];
+        private readonly Vector3[] _swingFrom = new Vector3[6];
+        private readonly Vector3[] _swingTo = new Vector3[6];
+        private int[] _forwardCruise, _forwardPursuit, _backwardDn, _steerHighLeft, _steerHighRight, _steerLowLeft, _steerLowRight, _giantFibre, _groomingDn, _proboscisMn;
+        private float _forward, _backward, _turnDemand, _steerBaseline, _escape, _groom, _feed;
+        private float _walkSpeed, _turn, _gaitPhase, _airTime;
+        private bool _stepping, _feeding, _grooming;
 
         private void SetUpMotor(IConnectome c)
         {
-            _forwardDn = Concat(CellGroups.OrEmpty(c, "dn.DNp09.L"), CellGroups.OrEmpty(c, "dn.DNp09.R"), CellGroups.OrEmpty(c, "dn.DNg100.L"), CellGroups.OrEmpty(c, "dn.DNg100.R"));
+            _forwardPursuit = Concat(CellGroups.OrEmpty(c, "dn.DNp09.L"), CellGroups.OrEmpty(c, "dn.DNp09.R"));
+            _forwardCruise = Concat(CellGroups.OrEmpty(c, "dn.DNg100.L"), CellGroups.OrEmpty(c, "dn.DNg100.R"));
             _backwardDn = Concat(CellGroups.OrEmpty(c, "dn.MDN.L"), CellGroups.OrEmpty(c, "dn.MDN.R"));
-            _turnLeftDn = Concat(CellGroups.OrEmpty(c, "dn.DNa02.L"), CellGroups.OrEmpty(c, "dn.DNa01.L"), CellGroups.OrEmpty(c, "dn.DNg13.R"));
-            _turnRightDn = Concat(CellGroups.OrEmpty(c, "dn.DNa02.R"), CellGroups.OrEmpty(c, "dn.DNa01.R"), CellGroups.OrEmpty(c, "dn.DNg13.L"));
+            _steerHighLeft = CellGroups.OrEmpty(c, "dn.DNa02.L");
+            _steerHighRight = CellGroups.OrEmpty(c, "dn.DNa02.R");
+            _steerLowLeft = CellGroups.OrEmpty(c, "dn.DNa01.L");
+            _steerLowRight = CellGroups.OrEmpty(c, "dn.DNa01.R");
             _giantFibre = Concat(CellGroups.OrEmpty(c, "dn.DNp01.L"), CellGroups.OrEmpty(c, "dn.DNp01.R"));
-            _loomingDn = Concat(CellGroups.OrEmpty(c, "dn.DNp02.L"), CellGroups.OrEmpty(c, "dn.DNp02.R"), CellGroups.OrEmpty(c, "dn.DNp04.L"), CellGroups.OrEmpty(c, "dn.DNp04.R"), CellGroups.OrEmpty(c, "dn.DNp11.L"), CellGroups.OrEmpty(c, "dn.DNp11.R"));
             _groomingDn = CellGroups.OrEmpty(c, "dn.antennalGrooming");
             _proboscisMn = CellGroups.OrEmpty(c, "motor.MN9");
 
-            _channels.Add(new NeuralChannel("Forward DNs", "DNp09, DNg100 (BDN2)", NeuralChannelKind.Motor, _forwardDn));
+            _channels.Add(new NeuralChannel("Forward DNs", "DNp09, DNg100", NeuralChannelKind.Motor, Concat(_forwardPursuit, _forwardCruise)));
             _channels.Add(new NeuralChannel("Moonwalker DNs", "MDN, backward walking", NeuralChannelKind.Motor, _backwardDn));
-            _channels.Add(new NeuralChannel("Steering DNs left", "DNa01, DNa02 L", NeuralChannelKind.Motor, _turnLeftDn));
-            _channels.Add(new NeuralChannel("Steering DNs right", "DNa01, DNa02 R", NeuralChannelKind.Motor, _turnRightDn));
+            _channels.Add(new NeuralChannel("Steering DNs left", "DNa02, DNa01", NeuralChannelKind.Motor, Concat(_steerHighLeft, _steerLowLeft)));
+            _channels.Add(new NeuralChannel("Steering DNs right", "DNa02, DNa01", NeuralChannelKind.Motor, Concat(_steerHighRight, _steerLowRight)));
             _channels.Add(new NeuralChannel("Giant fibre", "DNp01, escape take-off", NeuralChannelKind.Motor, _giantFibre));
             _channels.Add(new NeuralChannel("Antennal grooming DNs", "aDN", NeuralChannelKind.Motor, _groomingDn));
             _channels.Add(new NeuralChannel("MN9", "proboscis extension", NeuralChannelKind.Motor, _proboscisMn));
-            _heading = _rotation.eulerAngles.y;
         }
 
         private void ReadDescendingDrive(float dt)
         {
-            _forwardRate = CellGroups.MeanOutput(_network, _forwardDn);
-            _backwardRate = CellGroups.MeanOutput(_network, _backwardDn);
-            _turnRate = CellGroups.MeanOutput(_network, _turnLeftDn) - CellGroups.MeanOutput(_network, _turnRightDn);
-            _escapeRate = Mathf.Max(CellGroups.MeanOutput(_network, _giantFibre) * 4f, CellGroups.MeanOutput(_network, _loomingDn));
-            _groomRate = CellGroups.MeanOutput(_network, _groomingDn);
-            _feedRate = CellGroups.MeanOutput(_network, _proboscisMn);
+            _forward = CellGroups.MeanOutput(_network, _forwardPursuit) + CellGroups.MeanOutput(_network, _forwardCruise);
+            _backward = CellGroups.MeanOutput(_network, _backwardDn);
+            _escape = CellGroups.MeanOutput(_network, _giantFibre);
+            _groom = CellGroups.MeanOutput(_network, _groomingDn);
+            _feed = CellGroups.MeanOutput(_network, _proboscisMn);
 
-            // Nerve-cord arousal: an Ornstein-Uhlenbeck process biased by forward descending drive.
-            var noise = (float)(_random.NextDouble() * 2.0 - 1.0) * Mathf.Sqrt(dt / ArousalSeconds) * 1.6f;
-            _arousal += (-(_arousal - 0.35f) / ArousalSeconds + _forwardRate * 0.02f) * dt + noise;
-            _arousal = Mathf.Clamp(_arousal, -1f, 2f);
+            // Positive is a turn to the right: each steering cell turns the fly toward its own side.
+            var steer = TurnHighGain * (CellGroups.MeanOutput(_network, _steerHighRight) - CellGroups.MeanOutput(_network, _steerHighLeft))
+                        + TurnLowGain * (CellGroups.MeanOutput(_network, _steerLowRight) - CellGroups.MeanOutput(_network, _steerLowLeft));
+            // The two hemispheres of the reconstruction are not equally complete, which leaves a constant left-right
+            // offset. Steering is read against its own slow average, so only changes turn the fly.
+            _steerBaseline += (steer - _steerBaseline) * (1f - Mathf.Exp(-dt / BaselineSeconds));
+            _turnDemand = Mathf.Clamp(steer - _steerBaseline, -TurnMax, TurnMax);
         }
 
         private void Walk(float dt)
         {
-            var feeding = _feedRate > 12f;
-            Proboscis = Mathf.MoveTowards(Proboscis, feeding ? 1f : 0f, dt * 6f);
-
-            if (_escapeRate > 25f || _bristleTouch > 0.75f)
+            if (_escape > EscapeHz)
             {
-                TakeOff();
+                TakeOff(true);
                 return;
             }
 
-            if (_groomRate > 15f && _state != FlyState.Grooming) SetState(FlyState.Grooming);
-            if (_state == FlyState.Grooming)
+            _feeding = _feed > FeedOnHz || _feeding && _feed > FeedOffHz;
+            _grooming = !_feeding && (_groom > GroomOnHz || _grooming && _groom > GroomOffHz);
+            Proboscis = Mathf.MoveTowards(Proboscis, _feeding ? 1f : 0f, dt * 6f);
+            Grooming = Mathf.MoveTowards(Grooming, _grooming ? 1f : 0f, dt * 5f);
+
+            // A fly with its proboscis on the food or its front legs at its antennae is not walking.
+            var held = Proboscis > 0.4f || Grooming > 0.4f;
+            var speed = 0f;
+            if (held)
             {
-                Behaviour = "Grooming antennae";
-                _speed = 0f;
-                if (_groomRate < 6f && _stateTime > 1.5f) SetState(FlyState.Standing);
-                FollowSurface(dt, 0f);
-                return;
+                _stepping = false;
             }
-
-            if (feeding)
+            else if (_backward > BackwardOnHz)
             {
-                SetState(FlyState.Feeding);
-                Behaviour = _groundTaste[0] > 5f ? "Feeding, proboscis extended" : "Proboscis extended";
-                if (_groundTaste[0] > 5f && _items.TryFind(_position, 1.5f, out var food)) food.Consume(dt * 0.0005f);
-                _speed = 0f;
-                FollowSurface(dt, 0f);
-                return;
-            }
-
-            var backward = Mathf.Clamp01(_backwardRate / 15f);
-            var drive = Mathf.Clamp01(_arousal + _forwardRate / 20f);
-            _walkDrive = Mathf.MoveTowards(_walkDrive, backward > 0.2f ? -backward : drive > 0.45f ? drive : 0f, dt * 3f);
-            var turnNoise = (float)(_random.NextDouble() * 2.0 - 1.0) * 1.4f;
-            var turn = Mathf.Clamp(_turnRate / 10f, -1f, 1f) + turnNoise * Mathf.Abs(_walkDrive);
-            _turn = Mathf.Lerp(_turn, turn, 1f - Mathf.Exp(-dt / 0.25f));
-
-            if (Mathf.Abs(_walkDrive) < 0.05f)
-            {
-                SetState(FlyState.Standing);
-                Behaviour = "Standing";
-                _speed = Mathf.MoveTowards(_speed, 0f, dt * 40f);
+                speed = -BackwardSpeed * Mathf.Clamp01(_backward / 40f);
             }
             else
             {
-                SetState(FlyState.Walking);
-                Behaviour = _walkDrive < 0f ? "Walking backward" : Mathf.Abs(_turn) > 0.6f ? "Turning" : "Walking";
-                _speed = WalkSpeedMax * Mathf.Abs(_walkDrive);
+                _stepping = _forward > WalkOnHz || _stepping && _forward > WalkOffHz;
+                if (_stepping) speed = WalkSpeedMax * Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(WalkOffHz, WalkFullHz, _forward));
             }
 
-            FollowSurface(dt, _speed * Mathf.Sign(_walkDrive));
-            StepLegs(dt);
+            var pivot = !held && (Mathf.Abs(speed) > 0f || Mathf.Abs(_turnDemand) > PivotThreshold);
+            var traction = _underfoot == SurfaceMedium.Water ? WaterTraction : 1f;
+            _walkSpeed = Mathf.MoveTowards(_walkSpeed, speed * traction, dt * 120f);
+            _turn = Mathf.Lerp(_turn, pivot ? _turnDemand * traction : 0f, 1f - Mathf.Exp(-dt / 0.08f));
+            var moving = Mathf.Abs(_walkSpeed) > 0.3f || Mathf.Abs(_turn) > 8f;
+
+            if (!FollowSurface(dt)) return;
+            if (moving) StepLegs(dt);
+            else PlantLegs(dt);
+            _speed = Mathf.Abs(_walkSpeed);
+
+            if (_feeding)
+            {
+                _state = FlyState.Feeding;
+                Behaviour = _contactSugar > 5f ? "Feeding" : "Proboscis extended";
+                var labellum = _position + _rotation * FlyAnatomy.Labellum(Proboscis);
+                if (Proboscis > 0.8f && _contactSugar > 5f && _items.TryFind(labellum, 0.8f, out var food))
+                {
+                    food.Consume(dt * 0.0005f);
+                    _hunger = Mathf.Max(0f, _hunger - dt / MealSeconds);
+                }
+            }
+            else if (_grooming)
+            {
+                _state = FlyState.Grooming;
+                Behaviour = "Grooming antennae";
+            }
+            else if (moving)
+            {
+                _state = FlyState.Walking;
+                Behaviour = _walkSpeed < -0.3f ? "Walking backward" : Mathf.Abs(_walkSpeed) < 0.3f ? "Turning on the spot" : Mathf.Abs(_turn) > 90f ? "Walking, turning" : "Walking";
+                if (_underfoot == SurfaceMedium.Water) Behaviour = "On the water surface";
+            }
+            else
+            {
+                _state = FlyState.Standing;
+                Behaviour = _underfoot == SurfaceMedium.Water ? "Standing on the water surface" : "Standing";
+            }
         }
 
-        private void FollowSurface(float dt, float speed)
+        // Moves the body over whatever it stands on, at any orientation. False when the fly lost its footing.
+        private bool FollowSurface(float dt)
         {
             var up = _rotation * Vector3.up;
-            _rotation = Quaternion.AngleAxis(_turn * TurnRateMax * Mathf.Rad2Deg * dt, up) * _rotation;
+            _rotation = Quaternion.AngleAxis(_turn * dt, up) * _rotation;
             var forward = _rotation * Vector3.forward;
-            var step = forward * speed * dt;
+            var step = forward * (_walkSpeed * dt);
+            var reach = FlyAnatomy.StandHeight;
 
-            // Climb onto a surface ahead (stone, glass, food): the fly re-orients its body to the new surface.
-            if (speed > 0f && Physics.Raycast(_position, forward, out var wall, 0.9f + step.magnitude, _surfaceMask, QueryTriggerInteraction.Ignore))
+            // Something upright ahead (a stone, a stem, the glass): step onto it.
+            if (_walkSpeed > 0f && _surface.Cast(_position - up * (reach * 0.4f), forward, 1.4f + step.magnitude, false, out var wall)
+                && Vector3.Dot(wall.Normal, up) < 0.6f)
             {
-                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, wall.normal).normalized + wall.normal * 0.01f, wall.normal);
-                up = wall.normal;
+                var along = Vector3.ProjectOnPlane(up, wall.Normal);
+                if (along.sqrMagnitude < 1e-4f) along = Vector3.ProjectOnPlane(forward, wall.Normal);
+                _rotation = Quaternion.LookRotation(along.normalized, wall.Normal);
+                _position = wall.Point + wall.Normal * reach;
+                _underfoot = wall.Medium;
+                return true;
             }
 
-            var probe = _position + step + up * 1.2f;
-            if (Physics.Raycast(probe, -up, out var ground, 3f, _surfaceMask, QueryTriggerInteraction.Ignore))
+            if (_surface.Cast(_position + step + up * 0.5f, -up, reach + 1.6f, true, out var ground))
             {
-                var targetUp = Vector3.Slerp(up, ground.normal, 1f - Mathf.Exp(-dt / 0.05f));
+                var targetUp = Vector3.Slerp(up, ground.Normal, 1f - Mathf.Exp(-dt / 0.06f)).normalized;
                 _rotation = Quaternion.FromToRotation(up, targetUp) * _rotation;
-                _position = ground.point + targetUp * StandHeight;
-            }
-            else
-            {
-                // Over an edge with nothing underfoot: drop off and fly.
-                TakeOff();
-                return;
+                _position = ground.Point + targetUp * reach;
+                _underfoot = ground.Medium;
+                return true;
             }
 
-            var floor = _layout.GroundHeight(_position.x, _position.z);
-            if (_position.y < floor + StandHeight * 0.5f)
+            // Past an edge: the surface continues round the corner, under where the fly was heading.
+            var under = _position + step + forward * 0.4f - up * (reach + 0.6f);
+            if (_surface.Cast(under, -forward, 1.8f, false, out var side))
             {
-                _position = new Vector3(_position.x, floor + StandHeight, _position.z);
-                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up).normalized + new Vector3(0f, 0f, 1e-4f), Vector3.up);
+                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(-up, side.Normal).normalized, side.Normal);
+                _position = side.Point + side.Normal * reach;
+                _underfoot = side.Medium;
+                return true;
             }
 
-            KeepInsideTank();
+            TakeOff(false);
+            return false;
         }
 
+        // Tripod gait. A foot on the ground stays where it was put; the body travels over it.
         private void StepLegs(float dt)
         {
-            var frequency = 4f + 9f * Mathf.Abs(_walkDrive);
+            var pivoting = Mathf.Abs(_walkSpeed) < 2f;
+            var frequency = Mathf.Max(Mathf.Abs(_walkSpeed) / StrideLength, pivoting ? Mathf.Abs(_turn) / 30f : 0f);
+            frequency = Mathf.Clamp(frequency, 3f, 16f);
             _gaitPhase = (_gaitPhase + frequency * dt) % 1f;
             var up = _rotation * Vector3.up;
-            var direction = Mathf.Sign(_walkDrive);
+            var velocity = _rotation * Vector3.forward * _walkSpeed;
+            var spin = up * (_turn * Mathf.Deg2Rad);
+            var lead = (1f - SwingFraction) / frequency * 0.5f;
             for (var leg = 0; leg < 6; leg++)
             {
                 var phase = (_gaitPhase + FlyAnatomy.GaitOffset(leg)) % 1f;
                 var swinging = phase < SwingFraction;
-                var rest = _position + _rotation * FlyAnatomy.FootRest(leg, StandHeight);
-                var target = rest + _rotation * Vector3.forward * (StrideLength * 0.5f * direction);
-                if (swinging && !_swing[leg]) _swingFrom[leg] = _feet[leg];
+                var rest = _position + _rotation * FlyAnatomy.FootRest(leg);
+                if (swinging && !_swing[leg])
+                {
+                    _swingFrom[leg] = _feet[leg];
+                    var ahead = rest + (velocity + Vector3.Cross(spin, rest - _position)) * (lead + SwingFraction / frequency);
+                    _swingTo[leg] = OnSurface(ahead, up);
+                }
+
                 if (swinging)
                 {
                     var t = phase / SwingFraction;
-                    _feet[leg] = Vector3.Lerp(_swingFrom[leg], target, t) + up * (Mathf.Sin(t * Mathf.PI) * 0.25f);
+                    _feet[leg] = Vector3.Lerp(_swingFrom[leg], _swingTo[leg], Mathf.SmoothStep(0f, 1f, t)) + up * (Mathf.Sin(t * Mathf.PI) * 0.28f);
                 }
                 else if (_swing[leg])
                 {
-                    _feet[leg] = target;
+                    _feet[leg] = _swingTo[leg];
                 }
 
                 _swing[leg] = swinging;
-                if ((_feet[leg] - rest).sqrMagnitude > 2.5f) _feet[leg] = rest;
+                // A foot left far behind (a sudden turn, a climb onto a stone) is put down again rather than dragged.
+                if (!swinging && (_feet[leg] - rest).sqrMagnitude > 1.7f * 1.7f) _feet[leg] = OnSurface(rest, up);
             }
         }
 
-        private void TakeOff()
+        // Standing: feet drift to their resting places without the body moving.
+        private void PlantLegs(float dt)
         {
-            SetState(FlyState.Flying);
-            Behaviour = _escapeRate > 25f ? "Escape take-off" : "Flying";
-            _velocity = (_rotation * Vector3.up) * 60f + (_rotation * Vector3.forward) * 40f;
-            _heading = Quaternion.LookRotation(Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up).normalized + new Vector3(0f, 0f, 1e-4f)).eulerAngles.y;
-            _altitude = 15f + (float)_random.NextDouble() * 30f;
-            _landAfter = 2f + (float)_random.NextDouble() * 5f;
-            _flightTime = 0f;
-            Proboscis = 0f;
+            var up = _rotation * Vector3.up;
+            for (var leg = 0; leg < 6; leg++)
+            {
+                _swing[leg] = false;
+                var rest = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), up);
+                if ((_feet[leg] - rest).sqrMagnitude > 0.45f * 0.45f) _feet[leg] = Vector3.MoveTowards(_feet[leg], rest, dt * 8f);
+            }
         }
 
+        private Vector3 OnSurface(Vector3 point, Vector3 up) =>
+            _surface.Cast(point + up * 0.9f, -up, 2.4f, true, out var contact) ? contact.Point : point;
+
+        private void Settle()
+        {
+            if (_surface.Cast(_position + Vector3.up * 2f, Vector3.down, 40f, true, out var ground))
+            {
+                _rotation = Quaternion.FromToRotation(Vector3.up, ground.Normal) * _rotation;
+                _position = ground.Point + ground.Normal * FlyAnatomy.StandHeight;
+                _underfoot = ground.Medium;
+            }
+
+            var up = _rotation * Vector3.up;
+            for (var leg = 0; leg < 6; leg++) _feet[leg] = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), up);
+        }
+
+        // The jump: the middle legs throw the fly off the surface and the wings start (Card & Dickinson 2008).
+        private void TakeOff(bool escape)
+        {
+            _state = FlyState.Flying;
+            Behaviour = escape ? "Escape take-off" : "Flying";
+            _velocity = _rotation * Vector3.up * 260f + _rotation * Vector3.forward * (escape ? 140f : 60f);
+            _airTime = 0f;
+            _walkSpeed = 0f;
+            _turn = 0f;
+            _stepping = false;
+            _feeding = false;
+            _grooming = false;
+            Proboscis = 0f;
+            Grooming = 0f;
+        }
+
+        // Flight carries the fly forward, level, turning with the same steering command as walking, until its legs
+        // meet something to land on.
         private void Fly(float dt)
         {
-            _flightTime += dt;
-            var bounds = _layout.Interior;
-            var forward = Quaternion.Euler(0f, _heading, 0f) * Vector3.forward;
-            var steering = Mathf.Clamp(_turnRate / 8f, -1f, 1f) + (float)(_random.NextDouble() * 2.0 - 1.0) * 0.8f;
-            if (Physics.Raycast(_position, forward, 30f, _surfaceMask, QueryTriggerInteraction.Ignore) || !bounds.Contains(_position + forward * 25f)) steering = 2.5f;
-            _heading += steering * 140f * dt;
-            forward = Quaternion.Euler(0f, _heading, 0f) * Vector3.forward;
+            _airTime += dt;
+            var forward = Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up);
+            if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(_rotation * Vector3.up, Vector3.up);
+            forward = Quaternion.AngleAxis(_turnDemand * dt, Vector3.up) * forward.normalized;
 
-            var ground = _layout.GroundHeight(_position.x, _position.z);
-            var landing = _flightTime > _landAfter;
-            var targetHeight = landing ? ground : ground + _altitude;
-            var desired = forward * FlightSpeed * (landing ? 0.35f : 1f) + Vector3.up * Mathf.Clamp((targetHeight - _position.y) * 2.5f, -60f, 60f);
-            _velocity = Vector3.Lerp(_velocity, desired, 1f - Mathf.Exp(-dt / 0.15f));
-            _position += _velocity * dt;
-            var bodyForward = Vector3.Normalize(_velocity + forward * 5f);
-            _rotation = Quaternion.LookRotation(bodyForward, Vector3.up);
+            // After the jump the wings hold a slow descent: lift a little short of weight.
+            var cruise = forward * FlightSpeed + Vector3.down * 20f;
+            _velocity = Vector3.Lerp(_velocity, cruise, 1f - Mathf.Exp(-dt / 0.25f));
+            var next = _position + _velocity * dt;
             _speed = _velocity.magnitude;
-            Behaviour = landing ? "Landing" : "Flying";
-            KeepInsideTank();
+            Behaviour = _airTime < 0.15f ? Behaviour : "Flying";
 
-            if (landing && Physics.Raycast(_position + Vector3.up, Vector3.down, out var hit, 2f + StandHeight, _surfaceMask, QueryTriggerInteraction.Ignore))
+            if (_surface.Sweep(_position, next, BodyRadius, out _, out var contact))
             {
-                _position = hit.point + hit.normal * StandHeight;
-                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, hit.normal).normalized, hit.normal);
-                _velocity = Vector3.zero;
-                SetState(FlyState.Standing);
-                for (var leg = 0; leg < 6; leg++) _feet[leg] = _position + _rotation * FlyAnatomy.FootRest(leg, StandHeight);
+                Land(contact.Point, contact.Normal, forward, contact.Medium);
+                return;
             }
-            else
+
+            if (next.y - FlyAnatomy.StandHeight < _layout.WaterLevel && _layout.IsInPool(next.x, next.z))
             {
-                for (var leg = 0; leg < 6; leg++) _feet[leg] = _position + _rotation * (FlyAnatomy.FootRest(leg, StandHeight) * 0.6f + new Vector3(0f, 0.15f, -0.2f));
+                Land(new Vector3(next.x, _layout.WaterLevel, next.z), Vector3.up, forward, SurfaceMedium.Water);
+                return;
             }
+
+            var interior = _layout.Interior;
+            if (!interior.Contains(next))
+            {
+                // The open top of the tank is covered: treat the cover as the surface it is.
+                var clamped = interior.ClosestPoint(next);
+                var normal = (interior.center - clamped).normalized;
+                Land(clamped, Mathf.Abs(next.y - clamped.y) > 0.01f ? Vector3.down : normal, forward, SurfaceMedium.Solid);
+                return;
+            }
+
+            _position = next;
+            _rotation = Quaternion.Slerp(_rotation, Quaternion.LookRotation(forward + Vector3.up * 0.15f, Vector3.up), 1f - Mathf.Exp(-dt / 0.08f));
+            for (var leg = 0; leg < 6; leg++) _feet[leg] = _position + _rotation * (FlyAnatomy.FootRest(leg) * 0.55f + new Vector3(0f, 0.2f, -0.15f));
         }
 
-        private void KeepInsideTank()
+        private void Land(Vector3 point, Vector3 normal, Vector3 forward, SurfaceMedium medium)
         {
-            var b = _layout.Interior;
-            var margin = 0.6f;
-            _position = new Vector3(
-                Mathf.Clamp(_position.x, b.min.x + margin, b.max.x - margin),
-                Mathf.Clamp(_position.y, b.min.y + margin, b.max.y - margin),
-                Mathf.Clamp(_position.z, b.min.z + margin, b.max.z - margin));
+            var along = Vector3.ProjectOnPlane(forward, normal);
+            if (along.sqrMagnitude < 1e-4f) along = Vector3.ProjectOnPlane(Vector3.up, normal);
+            _rotation = Quaternion.LookRotation(along.normalized, normal);
+            _position = point + normal * FlyAnatomy.StandHeight;
+            _velocity = Vector3.zero;
+            _underfoot = medium;
+            _state = FlyState.Standing;
+            Behaviour = "Standing";
+            _speed = 0f;
+            for (var leg = 0; leg < 6; leg++)
+            {
+                _swing[leg] = false;
+                _feet[leg] = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), normal);
+            }
         }
     }
 }

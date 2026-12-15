@@ -18,7 +18,7 @@ namespace SynapseWorld.Organisms.Configs
         [SerializeField] private Color _accent = Color.white;
 
         [Header("Neural model")]
-        [Tooltip("Graded networks: synaptic noise current, pA. Spiking networks: background event rate, Hz.")]
+        [Tooltip("Graded networks: synaptic noise current, pA. Spiking networks: background event rate, Hz. Whole-brain GPU network: size of one background synaptic event, mV.")]
         [SerializeField, Min(0f)] private float _neuralNoise = 2f;
         [Tooltip("Spiking networks: depolarisation per synapse unit, mV.")]
         [SerializeField, Min(0f)] private float _weightPerUnit = 0.275f;

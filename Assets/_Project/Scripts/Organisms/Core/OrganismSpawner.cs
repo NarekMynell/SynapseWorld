@@ -17,6 +17,8 @@ namespace SynapseWorld.Organisms.Core
         // Exact or exponential integration keeps these steps accurate for time constants of 5 ms (synapses) and above.
         private const float GradedStep = 0.0025f;
         private const float SpikingStep = 0.001f;
+        // Rate of background synaptic events of either sign in the whole-brain model; their size is the species' noise.
+        private const float FlyNoiseHertz = 250f;
 
         private readonly OrganismsConfig _config;
         private readonly IConnectomeLibrary _connectomes;
@@ -125,7 +127,7 @@ namespace SynapseWorld.Organisms.Core
                 case SpeciesKind.Nematode:
                     return _networks.CreateGraded(connectome, new GradedNetworkSettings { TimeStep = GradedStep, NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
                 case SpeciesKind.Fly:
-                    var shiu = new SpikingNetworkSettings();
+                    var shiu = new SpikingNetworkSettings { BackgroundRate = FlyNoiseHertz, BackgroundWeight = species.NeuralNoise };
                     if (_networks.TryCreateGpuSpiking(connectome, shiu, out var gpu)) return gpu;
                     throw new NotSupportedException("The whole-brain fly model needs WebGPU compute shaders, which this browser or device does not provide.");
                 default:

@@ -13,8 +13,10 @@ namespace SynapseWorld.Organisms.Fly
 
         bool Flying { get; }
 
+        // 0 folded under the head .. 1 extended onto the substrate.
         float Proboscis { get; }
 
+        // 0..1, how fully the front legs are rubbing the antennae.
         float Grooming { get; }
 
         float Time { get; }
