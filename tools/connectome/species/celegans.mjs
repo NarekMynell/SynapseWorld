@@ -1,5 +1,6 @@
 // Caenorhabditis elegans hermaphrodite: 302 neurons and 95 body-wall muscles.
-// Wiring: Cook et al. 2019. Synaptic signs: Fenyves et al. 2020 (NT + receptor expression, then NT-only).
+// Wiring: Cook et al. 2019. Synaptic signs: Fenyves et al. 2020 (NT + receptor expression, then NT-only),
+// except the touch receptors' chemical output inside the tap withdrawal circuit, which follows Wicks et al. 1996.
 // Positions and neurite morphology: OpenWorm c302 / CElegansNeuroML.
 import { readFileSync, readdirSync } from 'node:fs';
 import * as XLSX from 'xlsx';
@@ -16,6 +17,14 @@ function canonicalName(name) {
   if (motor) return `${motor[1]}${Number(motor[2])}`;
   return name;
 }
+
+// The gentle-touch receptors excite their own command pathway through gap junctions and act on the opposing one
+// through chemical synapses. Expression data alone predicts those chemical synapses as excitatory, which would
+// make a touch at the head drive the animal forward. Laser ablations show the anterior touch response running
+// through AVD and AVB (Chalfie et al. 1985), and the polarity search of Wicks, Roehrig & Rankin (1996) calls the
+// chemical synapses of ALM, AVM and PLM inhibitory within this circuit. Only those synapses are overridden.
+const TOUCH_RECEPTORS = /^(ALM[LR]|AVM|PLM[LR])$/;
+const TAP_CIRCUIT_TARGETS = /^(AVA[LR]|AVB[LR]|AVD[LR]|PVC[LR]|DVA|PVD[LR])$/;
 
 const TRANSMITTERS = {
   ACh: Transmitter.Acetylcholine, Glu: Transmitter.Glutamate, GABA: Transmitter.GABA, DA: Transmitter.Dopamine,
@@ -85,6 +94,8 @@ export function buildCelegans(cache) {
     credits: [
       'Cook SJ et al. (2019) Whole-animal connectomes of both Caenorhabditis elegans sexes. Nature 571:63-71',
       'Fenyves BG et al. (2020) Synaptic polarity and sign-balance prediction using gene expression data in the C. elegans chemical synapse neuronal connectome network. PLoS Comput Biol 16:e1007974',
+      'Wicks SR, Roehrig CJ, Rankin CH (1996) A dynamic network simulation of the nematode tap withdrawal circuit: predictions concerning synaptic function using behavioral criteria. J Neurosci 16:4017-4031',
+      'Chalfie M et al. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964',
       'Gleeson P et al. (2018) c302: a multiscale framework for modelling the nervous system of C. elegans. Phil Trans R Soc B 373:20170379',
     ],
   });
@@ -116,6 +127,7 @@ export function buildCelegans(cache) {
   }
 
   let unsigned = 0;
+  let touchCircuitEdges = 0, touchCircuitSynapses = 0;
   const edges = readFileSync(`${cache}/celegans/herm_full_edgelist.csv`, 'utf8').split(/\r?\n/).slice(1).filter(Boolean);
   for (const line of edges) {
     const [rawPre, rawPost, rawWeight, type] = line.split(',').map(s => s.trim());
@@ -131,12 +143,16 @@ export function buildCelegans(cache) {
       sign = nt === Transmitter.GABA ? -1 : 1;
       unsigned++;
     }
+    if (TOUCH_RECEPTORS.test(pre) && TAP_CIRCUIT_TARGETS.test(post)) {
+      if (sign > 0) { touchCircuitEdges++; touchCircuitSynapses += weight; }
+      sign = -1;
+    }
     builder.addChemical(a, b, sign * weight);
   }
 
   builder.morphology = cells.map(cell => readMorphology(cache, cell.name, toBody));
   addGroups(builder);
-  builder.meta.notes = { chemicalWithoutPredictedSign: unsigned };
+  builder.meta.notes = { chemicalWithoutPredictedSign: unsigned, touchCircuitEdgesMadeInhibitory: touchCircuitEdges, touchCircuitSynapsesMadeInhibitory: touchCircuitSynapses };
   return builder;
 }
 
