@@ -28,7 +28,7 @@ namespace SynapseWorld.Organisms.Fly
         private const float GroomOnHz = 12f;
         private const float GroomOffHz = 5f;
         private const float BaselineSeconds = 30f;
-        private const float FlightSpeed = 180f;
+        private const float FlightSpeed = 110f;
         private const float StrideLength = 1.9f;
         private const float SwingFraction = 0.42f;
         private const float BodyRadius = 0.9f;
@@ -311,8 +311,8 @@ namespace SynapseWorld.Organisms.Fly
             if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(_rotation * Vector3.up, Vector3.up);
             forward = Quaternion.AngleAxis(_turnDemand * dt, Vector3.up) * forward.normalized;
 
-            // After the jump the wings hold a slow descent: lift a little short of weight.
-            var cruise = forward * FlightSpeed + Vector3.down * 20f;
+            // A hop, not a journey: in a space this small a fly glides down again within a second of the jump.
+            var cruise = forward * FlightSpeed + Vector3.down * 50f;
             _velocity = Vector3.Lerp(_velocity, cruise, 1f - Mathf.Exp(-dt / 0.25f));
             var next = _position + _velocity * dt;
             _speed = _velocity.magnitude;
@@ -353,6 +353,7 @@ namespace SynapseWorld.Organisms.Fly
             _position = point + normal * FlyAnatomy.StandHeight;
             _velocity = Vector3.zero;
             _underfoot = medium;
+            ForgetView();
             _state = FlyState.Standing;
             Behaviour = "Standing";
             _speed = 0f;

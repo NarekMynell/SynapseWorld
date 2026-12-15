@@ -23,10 +23,12 @@ namespace SynapseWorld.Organisms.Fly
         // Approach rates (speed over distance, 1/s) at which looming cells begin to respond and saturate.
         private const float LoomOnset = 12f;
         private const float LoomFull = 60f;
+        private const float NeverSampled = -1f;
 
         private readonly List<(string Glomerulus, int[] Left, int[] Right)> _glomeruli = new List<(string, int[], int[])>();
         private readonly Vector3[] _eyeDirections = new Vector3[2 * Columns * Rows];
         private readonly float[] _eyeDistance = new float[2 * Columns * Rows];
+        private readonly Collider[] _eyeObject = new Collider[2 * Columns * Rows];
         private readonly float[] _eyeApproach = new float[2 * Columns * Rows];
         private readonly float[] _eyeSampled = new float[2 * Columns * Rows];
         private int[] _loomLeft, _loomRight;
@@ -53,6 +55,7 @@ namespace SynapseWorld.Organisms.Fly
                         var index = (eye * Rows + r) * Columns + col;
                         _eyeDirections[index] = new Vector3(Mathf.Sin(azimuth) * side * Mathf.Cos(elevation), Mathf.Sin(elevation), Mathf.Cos(azimuth) * Mathf.Cos(elevation));
                         _eyeDistance[index] = EyeRange;
+                        _eyeSampled[index] = NeverSampled;
                     }
                 }
             }
@@ -102,12 +105,16 @@ namespace SynapseWorld.Organisms.Fly
                 var i = _visionCursor;
                 _visionCursor = (_visionCursor + 1) % _eyeDirections.Length;
                 var direction = _rotation * _eyeDirections[i];
-                var distance = Physics.Raycast(eyePosition + direction * 0.5f, direction, out var hit, EyeRange, _eyeMask, QueryTriggerInteraction.Collide)
-                    ? hit.distance + 0.5f
-                    : EyeRange;
+                var met = Physics.Raycast(eyePosition + direction * 0.5f, direction, out var hit, EyeRange, _eyeMask, QueryTriggerInteraction.Collide);
+                var distance = met ? hit.distance + 0.5f : EyeRange;
+                var seenObject = met ? hit.collider : null;
                 var elapsed = Time - _eyeSampled[i];
-                // The first look in a direction, or one after a jump in view, tells nothing about approach.
-                var closing = elapsed > 1e-4f && elapsed < 0.2f ? (_eyeDistance[i] - distance) / elapsed : 0f;
+                // The first look in a direction, or one after a jump in view, tells nothing about approach. Neither does
+                // a facet whose line of sight has moved onto another object: that is an edge passing through the view, as
+                // when the fly turns or walks past a stem, and looming cells answer expansion, not passing edges.
+                var seen = ReferenceEquals(seenObject, _eyeObject[i]) && _eyeSampled[i] > NeverSampled && elapsed > 1e-4f && elapsed < 0.2f;
+                _eyeObject[i] = seenObject;
+                var closing = seen ? (_eyeDistance[i] - distance) / elapsed : 0f;
                 _eyeApproach[i] = Mathf.Max(0f, closing) / Mathf.Max(distance, 0.5f);
                 _eyeDistance[i] = distance;
                 _eyeSampled[i] = Time;
@@ -129,6 +136,12 @@ namespace SynapseWorld.Organisms.Fly
             var light = _probe.Light(eyePosition);
             _readings[0] = new SensorReading("Light", light.Total, "W/m²", Mathf.Clamp01(light.Total / 200f));
             _readings[1] = new SensorReading("Looming", Mathf.Max(left, right) * 100f, "% of full", Mathf.Max(left, right));
+        }
+
+        // After the body is put somewhere else at once, the next look in each direction is a first look.
+        private void ForgetView()
+        {
+            for (var i = 0; i < _eyeSampled.Length; i++) _eyeSampled[i] = NeverSampled;
         }
 
         private void SenseChemistry(float dt)
@@ -175,7 +188,10 @@ namespace SynapseWorld.Organisms.Fly
             var taste = _probe.Taste(contactPoint + Vector3.down * 0.05f);
             var contact = !grounded ? 0f : extended ? 1f : 0.6f;
             var highSalt = Mathf.Max(0f, taste.Salt - 150f) / (taste.Salt + 300f);
-            CellGroups.Drive(_network, _sugar, contact * 160f * taste.Sugar / (taste.Sugar + 50f));
+            // Hunger sets the sensitivity of the sugar receptors themselves (Inagaki et al. 2012): a fed fly's sweet cells
+            // answer the same sugar with a fraction of the firing, which is what ends a meal.
+            var appetite = Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(_hunger * 2.5f));
+            CellGroups.Drive(_network, _sugar, contact * appetite * 160f * taste.Sugar / (taste.Sugar + 50f));
             // Bitter cells also report salt above ~150 mM (Zhang, Ni & Montell 2013), which is what makes brine aversive.
             CellGroups.Drive(_network, _bitter, contact * Mathf.Min(160f, 160f * taste.Bitter / (taste.Bitter + 1f) + 150f * highSalt));
             CellGroups.Drive(_network, _water, contact * 120f * Mathf.Clamp01(taste.Water - (taste.Sugar + taste.Salt) / 600f));

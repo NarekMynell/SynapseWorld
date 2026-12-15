@@ -28,6 +28,7 @@ namespace SynapseWorld.Organisms.Fly
         private const float HungerSeconds = 900f;
         private const float MealSeconds = 45f;
         private const float Daylight = 40f;
+        private const float ArousalSeconds = 8f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
@@ -118,7 +119,9 @@ namespace SynapseWorld.Organisms.Fly
         {
             _hunger = Mathf.Clamp01(_hunger + dt / HungerSeconds);
             var daylight = Mathf.Clamp01(_probe.Light(_position).Total / Daylight);
-            _arousal = Mathf.Clamp01(0.55f * _hunger + 0.55f * daylight);
+            // Arousal follows its drive over several seconds; a fly just set down starts calm.
+            var drive = Mathf.Clamp01(0.55f * _hunger + 0.55f * daylight);
+            _arousal += (drive - _arousal) * (1f - Mathf.Exp(-dt / ArousalSeconds));
             _network.SetBackgroundLevel(Mathf.Lerp(QuietBackground, 1f, _arousal));
             _readings[9] = new SensorReading("Arousal (hunger, daylight)", _arousal * 100f, "%", _arousal);
         }
