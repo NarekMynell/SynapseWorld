@@ -63,9 +63,9 @@ namespace SynapseWorld.Habitat.Items
 
         public bool Follow()
         {
+            if (_body == null) return true;
             _moved?.Invoke();
             _active += Time.unscaledDeltaTime;
-            if (_body == null) return true;
             if (!_body.IsSleeping() && _active < MaxActiveSeconds) return false;
             _body.isKinematic = true;
             return true;

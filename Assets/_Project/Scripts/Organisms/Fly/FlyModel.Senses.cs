@@ -155,7 +155,7 @@ namespace SynapseWorld.Organisms.Fly
             var own = _state == FlyState.Flying ? _velocity : Vector3.zero;
             var flow = Quaternion.Inverse(_rotation) * (env.Airflow - own);
             // Air meeting the head from the front or from below deflects both antennae.
-            var head_on = Mathf.Max(0f, -flow.z) + Mathf.Abs(flow.y);
+            var head_on = Mathf.Max(0f, -flow.z) + Mathf.Max(0f, flow.y);
             // The same neurons carry gravity: the antennae sag under their own weight, and the weight is what the neurons
             // read (Kamikouchi et al. 2009). It is gone in free fall, and grows as the body leans away from upright.
             var weight = _falling ? 0f : 1f - Vector3.Dot(_rotation * Vector3.up, Vector3.up);

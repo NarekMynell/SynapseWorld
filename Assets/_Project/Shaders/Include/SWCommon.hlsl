@@ -12,9 +12,11 @@ float4 _SW_Subject;       // xyz the pinned animal, w the radius kept clear of f
 
 // Whatever stands between the camera and the pinned animal dissolves in a narrow sight line round it, so a leaf, a
 // frond or a bank never hides the animal being watched. A dither rather than a fade, so it costs no blending.
-void SWCutaway(float3 positionWS, float4 positionCS)
+void SWCutaway(float3 positionWS, float3 normalWS, float4 positionCS)
 {
     if (_SW_Subject.w <= 0.0) return;
+    // The ground an animal walks on is never cut: only what rises above the animal, or stands to the side of it.
+    if (normalWS.y > 0.5 && positionWS.y < _SW_Subject.y + _SW_Subject.w * 0.5) return;
     float3 toSubject = _SW_Subject.xyz - _WorldSpaceCameraPos;
     float range = length(toSubject);
     float3 dir = toSubject / max(range, 1e-4);

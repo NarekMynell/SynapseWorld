@@ -30,7 +30,7 @@ namespace SynapseWorld.Interaction
         private const float MacroFullDistance = 25f;
         private const float MacroNoneDistance = 240f;
         private const float FocusSeconds = 0.16f;
-        private const int CastBuffer = 8;
+        private const int CastBuffer = 48;
         private static readonly int SubjectId = Shader.PropertyToID("_SW_Subject");
 
         private readonly InteractionConfig _config;
@@ -61,7 +61,7 @@ namespace SynapseWorld.Interaction
         // The zoom still to be made, as a log of the distance ratio, and the point it is made about.
         private float _zoomLeft;
         private Vector3 _zoomAnchor;
-        private bool _pinching;
+        private bool _pinching, _pinchOnView;
 
         public CameraRig(InteractionConfig config, Camera camera, Volume volume, IPointerBlocker blocker, ISelection selection, IToolbox tools,
             IPlacement placement, IPropGrab grab, IOrganismRegistry registry, IHabitatLayout layout)
@@ -209,7 +209,7 @@ namespace SynapseWorld.Interaction
             {
                 // The second finger left: the first must not jump the view.
                 _pinching = false;
-                _leftPending = _orbiting = _panning = false;
+                _leftPending = _orbiting = _panning = _pinchOnView = false;
             }
 
             Pointing left;
@@ -340,16 +340,22 @@ namespace SynapseWorld.Interaction
             {
                 _pinching = true;
                 _leftPending = _orbiting = false;
-                if (_blocker.IsOverInterface(mid)) return;
-                BeginPan(mid);
-                _panning = true;
+                _pinchOnView = !_blocker.IsOverInterface(mid);
+                // Pinned, a pinch only sets the distance; the animal stays pinned.
+                if (_pinchOnView && _followed == null)
+                {
+                    BeginPan(mid);
+                    _panning = true;
+                }
+
                 return;
             }
 
-            if (!_panning) return;
+            if (!_pinchOnView) return;
             var before = ((a - da) - (b - db)).magnitude;
             var now = (a - b).magnitude;
             if (before > 8f && now > 8f) ZoomBy(before / now, mid);
+            if (_followed != null) return;
             Pan((da + db) * 0.5f);
             ClampPivot();
         }
@@ -393,7 +399,14 @@ namespace SynapseWorld.Interaction
             var min = _followed != null ? MinFollowDistance(_followed) : _config.MinDistance;
             var wanted = Mathf.Clamp(current * ratio, min, _config.MaxDistance);
             _zoomLeft = Mathf.Log(wanted / _distanceTarget);
-            if (_followed != null) return;
+            // Moving closer also brings what is under the fingers closer: the drag scale follows.
+            if (_panning) _panDepth *= wanted / current;
+            if (_followed != null)
+            {
+                _zoomAnchor = _followed.Position;
+                return;
+            }
+
             _anchored = false;
             _zoomAnchor = Aim(screen);
         }

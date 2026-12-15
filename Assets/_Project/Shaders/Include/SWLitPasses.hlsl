@@ -78,7 +78,7 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
 {
     UNITY_SETUP_INSTANCE_ID(input);
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
     #endif
     float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
 
@@ -163,7 +163,7 @@ half4 SWShadowFragment(Varyings input) : SV_Target
 half SWDepthFragment(Varyings input) : SV_Target
 {
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
     #endif
     return input.positionCS.z;
 }
@@ -171,7 +171,7 @@ half SWDepthFragment(Varyings input) : SV_Target
 half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
     #endif
     float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
     return half4(PackNormalWSToTexture(normalWS), 0.0);

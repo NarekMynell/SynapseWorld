@@ -75,7 +75,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public Bounds Bounds => new Bounds(_position, Vector3.one * 3.6f);
 
-        public float WingbeatFrequency => _state == FlyState.Flying ? WingbeatHz : 0f;
+        public float WingbeatFrequency => _state == FlyState.Flying && !_falling ? WingbeatHz : 0f;
 
         public float Footfall => _state == FlyState.Walking ? Mathf.Clamp01(_speed / WalkSpeedMax) : 0f;
 
@@ -87,7 +87,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public IReadOnlyList<Vector3> Feet => _feet;
 
-        public bool Flying => _state == FlyState.Flying;
+        public bool Flying => _state == FlyState.Flying && !_falling;
 
         public float Proboscis { get; private set; }
 

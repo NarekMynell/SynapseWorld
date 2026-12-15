@@ -75,6 +75,14 @@ namespace SynapseWorld.Interaction
             var overInterface = _blocker.IsOverInterface(position);
             var ray = _rig.Camera.ScreenPointToRay(position);
 
+            // A second finger makes the first part of a pinch, not a click, a tool or a carry.
+            if (TouchCount() >= 2)
+            {
+                if (_grab.Held != null) Drop(_grab.Held);
+                _holding = false;
+                return;
+            }
+
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
             {
@@ -203,9 +211,7 @@ namespace SynapseWorld.Interaction
             if ((position - _carryPress).magnitude > 3f) _carryMoved = true;
             if (_carryMoved && Physics.Raycast(ray, out var hit, 5000f, _surfaceMask, QueryTriggerInteraction.Ignore)) held.MoveTo(hit.point, hit.normal);
             if (mouse.press.isPressed) return;
-            held.SetCarried(false);
-            _grabControl.Hold(null);
-            Physics.SyncTransforms();
+            Drop(held);
             if (_carryMoved) _notices.Publish(new NoticeRaised($"{held.Label} moved", false));
         }
 
@@ -241,6 +247,22 @@ namespace SynapseWorld.Interaction
                 && Vector3.Distance(block.point, target) > best.Radius * 1.2f + 0.3f
                 && !(_props.TryFind(block.collider, out var front) && front == best)) return null;
             return best;
+        }
+
+        private void Drop(IHabitatProp held)
+        {
+            held.SetCarried(false);
+            _grabControl.Hold(null);
+            Physics.SyncTransforms();
+        }
+
+        private static int TouchCount()
+        {
+            var touch = Touchscreen.current;
+            if (touch == null) return 0;
+            var count = 0;
+            for (var i = 0; i < touch.touches.Count; i++) if (touch.touches[i].isInProgress) count++;
+            return count;
         }
 
         // Animals are millimetres long; at overview distance a pick radius on screen makes them selectable.

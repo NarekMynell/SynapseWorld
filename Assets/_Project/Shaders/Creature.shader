@@ -20,6 +20,8 @@ Shader "SynapseWorld/Creature"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
 
         HLSLINCLUDE
+        // Every pass of an animal: it is the subject of the cutaway and the ghost, never what is cut.
+        #define SW_ORGANISM 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
@@ -59,7 +61,6 @@ Shader "SynapseWorld/Creature"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
-            #define SW_ORGANISM 1
             #include "Include/SWLitPasses.hlsl"
 
             void SWSurface(Varyings input, inout SWSurfaceOutput o)
