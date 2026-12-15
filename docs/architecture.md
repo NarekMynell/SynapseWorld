@@ -40,6 +40,10 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Irradiance with occlusion | `ILightModel` | `LightModel` | `EnvironmentProbe` |
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
+| Habitat | A loose thing that can be carried to a new place | `IHabitatProp` | `HabitatItem`, `BodyProp` | interaction |
+| Habitat | Finding the loose thing behind a collider | `IHabitatProps` | `HabitatProps` | interaction |
+| Habitat | Registering loose things | `IPropRegistry` | `HabitatProps` | items, terrarium builder |
+| Habitat | Moving one instance of a scattered draw | `IScatterInstances` | `ScatterBatch` | `BodyProp` |
 | Habitat | One placed substance | `IHabitatItem` | `HabitatItem` | organisms, fields |
 | Habitat | An item its registry owns and releases | `IOwnedHabitatItem` | `HabitatItem` | `HabitatItems` |
 | Habitat | Visible form of an item | `IHabitatItemView` | `HabitatItemView` | `HabitatItems` |
@@ -83,6 +87,8 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Organisms | Animal materials | `IOrganismMaterials` | `OrganismMaterials` | `OrganismViewFactory` |
 | Interaction | Camera | `ICameraRig` | `CameraRig` | UI |
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
+| Interaction | The loose thing under the pointer and the one being carried | `IPropGrab` | `PropGrab` | camera rig, overlay |
+| Interaction | Setting what is hovered and carried | `IPropGrabControl` | `PropGrab` | pointer controller |
 | Interaction | Tools and their settings | `IToolbox` | `Toolbox` | UI, pointer |
 | Interaction | Placing animals | `IPlacement` | `Placement` | UI, camera, overlay, pointer |
 | Interaction | Placement preview | `IPlacementPreview` | `Placement` | `PointerController` |

@@ -12,8 +12,9 @@ using VContainer.Unity;
 
 namespace SynapseWorld.Interaction
 {
-    // Turns pointer input over the scene into experiments: selecting and touching animals, placing substances, holding
-    // a heat probe or a light beam, tapping the substrate, puffing air, removing things, and dropping new animals in.
+    // Turns pointer input over the scene into experiments: selecting and touching animals, carrying loose things to
+    // a new place, placing substances, holding a heat probe or a light beam, tapping the substrate, puffing air,
+    // removing things, and dropping new animals in.
     internal sealed class PointerController : ITickable, IDisposable
     {
         private const float DoubleClickSeconds = 0.3f;
@@ -30,15 +31,21 @@ namespace SynapseWorld.Interaction
         private readonly IPublisher<NoticeRaised> _notices;
         private readonly IPlacement _placement;
         private readonly IPlacementPreview _preview;
+        private readonly IHabitatProps _props;
+        private readonly IPropGrab _grab;
+        private readonly IPropGrabControl _grabControl;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private readonly int _organismMask;
         private readonly int _sceneMask;
         private readonly int _surfaceMask;
         private float _lastClick;
         private bool _holding;
+        private Vector2 _carryPress;
+        private bool _carryMoved;
 
         public PointerController(ICameraRig rig, IPointerBlocker blocker, ISelection selection, IToolbox tools, IOrganismRegistry registry,
-            IOrganismSpawner spawner, IHabitatItems items, IStimulusControl stimuli, IPublisher<NoticeRaised> notices, IPlacement placement, IPlacementPreview preview)
+            IOrganismSpawner spawner, IHabitatItems items, IStimulusControl stimuli, IPublisher<NoticeRaised> notices, IPlacement placement, IPlacementPreview preview,
+            IHabitatProps props, IPropGrab grab, IPropGrabControl grabControl)
         {
             _rig = rig;
             _blocker = blocker;
@@ -51,6 +58,9 @@ namespace SynapseWorld.Interaction
             _notices = notices;
             _placement = placement;
             _preview = preview;
+            _props = props;
+            _grab = grab;
+            _grabControl = grabControl;
             _organismMask = LayerMask.GetMask(HabitatLayers.Organisms);
             _sceneMask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Water);
             _surfaceMask = LayerMask.GetMask(HabitatLayers.Habitat);
@@ -64,7 +74,24 @@ namespace SynapseWorld.Interaction
             var overInterface = _blocker.IsOverInterface(position);
             var ray = _rig.Camera.ScreenPointToRay(position);
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) _placement.Cancel();
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                _placement.Cancel();
+                _rig.StopFollowing();
+            }
+
+            if (keyboard != null && (keyboard.deleteKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame) && _selection.Selected != null)
+            {
+                Remove(_selection.Selected);
+            }
+
+            if (_grab.Held != null)
+            {
+                Carry(mouse, ray);
+                return;
+            }
+
             if (_placement.Armed != null)
             {
                 Place(mouse, ray, overInterface);
@@ -79,19 +106,43 @@ namespace SynapseWorld.Interaction
 
             var sceneHit = default(RaycastHit);
             var hasScene = !overInterface && Physics.Raycast(ray, out sceneHit, 5000f, _sceneMask, QueryTriggerInteraction.Collide);
+
+            // Loose things can be picked up with the pointer tool; the nearest solid surface decides what it is on.
+            IHabitatProp loose = null;
+            var grabbing = _tools.Active == ToolKind.Select || _tools.Active == ToolKind.Remove;
+            if (grabbing && hovered == null && !overInterface && Physics.Raycast(ray, out var solid, 5000f, _surfaceMask, QueryTriggerInteraction.Ignore))
+            {
+                _props.TryFind(solid.collider, out loose);
+            }
+
+            _grabControl.Hover(loose);
             if (_holding) Hold(mouse, ray, hasScene, sceneHit);
             if (overInterface || !mouse.leftButton.wasPressedThisFrame) return;
 
             switch (_tools.Active)
             {
                 case ToolKind.Select:
+                    var again = Time.unscaledTime - _lastClick < DoubleClickSeconds;
                     if (hovered != null)
                     {
-                        var doubleClick = Time.unscaledTime - _lastClick < DoubleClickSeconds && _selection.Selected == hovered;
+                        var doubleClick = again && _selection.Selected == hovered;
                         _selection.Select(hovered);
+                        _rig.Attend(hovered);
                         if (doubleClick) _rig.Follow(hovered);
                     }
-                    else if (Time.unscaledTime - _lastClick < DoubleClickSeconds) _selection.Select(null);
+                    else if (loose != null)
+                    {
+                        _grabControl.Hold(loose);
+                        loose.SetCarried(true);
+                        _carryPress = position;
+                        _carryMoved = false;
+                    }
+                    else if (again && hasScene)
+                    {
+                        // A double click on the ground flies there.
+                        _selection.Select(null);
+                        _rig.Focus(sceneHit.point, Mathf.Max(_rig.Distance * 0.4f, 2f));
+                    }
 
                     _lastClick = Time.unscaledTime;
                     break;
@@ -120,7 +171,8 @@ namespace SynapseWorld.Interaction
                     if (hasScene) _stimuli.AirPuff(sceneHit.point - ray.direction * 40f, ray.direction, 600f);
                     break;
                 case ToolKind.Remove:
-                    if (hovered != null) _spawner.Despawn(hovered);
+                    if (hovered != null) Remove(hovered);
+                    else if (loose is IHabitatItem looseItem) _items.Remove(looseItem);
                     else if (hasScene && _items.TryFind(sceneHit.point, 2f, out var item)) _items.Remove(item);
                     break;
             }
@@ -130,6 +182,27 @@ namespace SynapseWorld.Interaction
         {
             _lifetime.Cancel();
             _lifetime.Dispose();
+        }
+
+        private void Remove(IOrganism organism)
+        {
+            var label = organism.Label;
+            _spawner.Despawn(organism);
+            _notices.Publish(new NoticeRaised($"{label} removed", false));
+        }
+
+        // The carried thing rests on whatever solid surface is under the pointer; letting go leaves it there.
+        private void Carry(Mouse mouse, Ray ray)
+        {
+            var held = _grab.Held;
+            var position = mouse.position.ReadValue();
+            if ((position - _carryPress).magnitude > 3f) _carryMoved = true;
+            if (_carryMoved && Physics.Raycast(ray, out var hit, 5000f, _surfaceMask, QueryTriggerInteraction.Ignore)) held.MoveTo(hit.point, hit.normal);
+            if (mouse.leftButton.isPressed) return;
+            held.SetCarried(false);
+            _grabControl.Hold(null);
+            Physics.SyncTransforms();
+            if (_carryMoved) _notices.Publish(new NoticeRaised($"{held.Label} moved", false));
         }
 
         // Animals are millimetres long; at overview distance a pick radius on screen makes them selectable.

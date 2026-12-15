@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceda76722daf604180a35359c5e2aac, type: 3}
   m_Name: InteractionConfig
   m_EditorClassIdentifier: SynapseWorld.Interaction::SynapseWorld.Interaction.Configs.InteractionConfig
-  _minDistance: 0.5
+  _minDistance: 0.3
   _maxDistance: 650
   _orbitDegreesPerPixel: 0.22
   _zoomPerNotch: 0.15

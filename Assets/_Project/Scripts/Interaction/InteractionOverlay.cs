@@ -23,14 +23,16 @@ namespace SynapseWorld.Interaction
         private readonly ISelection _selection;
         private readonly IPlacement _placement;
         private readonly IStimulusReadout _stimuli;
+        private readonly IPropGrab _grab;
         private readonly Material _material;
         private readonly Mesh _ring;
         private readonly Mesh _sphere;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
 
-        public InteractionOverlay(InteractionConfig config, ISelection selection, IPlacement placement, IStimulusReadout stimuli)
+        public InteractionOverlay(InteractionConfig config, ISelection selection, IPlacement placement, IStimulusReadout stimuli, IPropGrab grab)
         {
+            _grab = grab;
             _selection = selection;
             _placement = placement;
             _stimuli = stimuli;
@@ -44,6 +46,13 @@ namespace SynapseWorld.Interaction
         {
             if (_selection.Selected != null) DrawRing(_selection.Selected.Bounds, Selected);
             if (_selection.Hovered != null && _selection.Hovered != _selection.Selected) DrawRing(_selection.Hovered.Bounds, Hovered);
+            var loose = _grab.Held ?? _grab.Hovered;
+            if (loose != null)
+            {
+                var size = Mathf.Max(1f, loose.Radius * 1.25f);
+                Draw(_ring, Matrix4x4.TRS(loose.Position, Quaternion.identity, Vector3.one * size), _grab.Held != null ? Selected : Hovered, 0f);
+            }
+
             if (_placement.Armed != null && _placement.HasPreview)
             {
                 var size = Mathf.Max(1f, _placement.Armed.BodyLength * 1.6f);
