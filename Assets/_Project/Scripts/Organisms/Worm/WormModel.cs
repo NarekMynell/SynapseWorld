@@ -138,7 +138,10 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i <= Segments; i++)
             {
                 var s = (float)i / Segments;
-                _radii[i] = BodyRadius * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Lerp(0.06f, 0.94f, s)), 0.55f) * (s > 0.8f ? Mathf.Lerp(1f, 0.35f, (s - 0.8f) / 0.2f) : 1f);
+                // Adult hermaphrodite: blunt nose, widest at mid-body, tail drawn out to a spike.
+                var nose = Mathf.SmoothStep(0.5f, 1f, Mathf.InverseLerp(0f, 0.14f, s));
+                var tail = s > 0.72f ? Mathf.Pow(1f - (s - 0.72f) / 0.28f, 1.3f) * 0.94f + 0.06f : 1f;
+                _radii[i] = BodyRadius * nose * tail * (1f + 0.08f * Mathf.Sin(Mathf.PI * s));
                 _nodes[i] = position - forward * (s * _length);
                 _groundOffset[i] = _surface.Ground(_nodes[i] + Vector3.up * 2f, 4f);
                 _nodes[i].y = _groundOffset[i] + _radii[i];

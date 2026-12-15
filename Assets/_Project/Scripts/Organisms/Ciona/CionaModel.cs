@@ -18,6 +18,7 @@ namespace SynapseWorld.Organisms.Ciona
         private const float TailBeatHz = 22f;
         private const float SwimSpeed = 4f;
         private const float BodyRadius = 0.2f;
+        private const float BodyReach = 0.45f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
@@ -43,7 +44,7 @@ namespace SynapseWorld.Organisms.Ciona
             _surface = surface;
             // Placement only: which way the larva happens to point when it is released.
             var placement = new Random(seed);
-            _body = new SwimmerBody(position, Quaternion.Euler((float)placement.NextDouble() * 60f - 30f, (float)placement.NextDouble() * 360f, 0f), BodyRadius);
+            _body = new SwimmerBody(position, Quaternion.Euler((float)placement.NextDouble() * 60f - 30f, (float)placement.NextDouble() * 360f, 0f), BodyRadius, BodyReach);
             var c = network.Connectome;
             _prI = CellGroups.OrEmpty(c, "photo.PR-I");
             _prII = CellGroups.OrEmpty(c, "photo.PR-II");

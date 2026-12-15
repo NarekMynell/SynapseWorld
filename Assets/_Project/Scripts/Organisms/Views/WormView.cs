@@ -6,7 +6,8 @@ using UnityEngine.Rendering;
 
 namespace SynapseWorld.Organisms.Views
 {
-    // A translucent tube skinned onto the simulated centreline every frame.
+    // A translucent body skinned onto the simulated centreline every frame: rounded at the nose, drawn out to a fine
+    // point at the tail.
     [DisallowMultipleComponent]
     public sealed class WormView : MonoBehaviour, IOrganismView
     {
@@ -29,10 +30,10 @@ namespace SynapseWorld.Organisms.Views
             _collider = hitbox;
             _collider.radius = 0.55f;
             var rings = pose.Nodes.Count;
-            _vertices = new Vector3[rings * (Sides + 1)];
+            _vertices = new Vector3[rings * (Sides + 1) + 2];
             _normals = new Vector3[_vertices.Length];
             var uvs = new Vector2[_vertices.Length];
-            var triangles = new int[(rings - 1) * Sides * 6];
+            var triangles = new int[(rings - 1) * Sides * 6 + Sides * 6];
             for (var r = 0; r < rings; r++)
             {
                 for (var s = 0; s <= Sides; s++) uvs[r * (Sides + 1) + s] = new Vector2((float)s / Sides, (float)r / (rings - 1));
@@ -45,12 +46,28 @@ namespace SynapseWorld.Organisms.Views
                 {
                     var i = r * (Sides + 1) + s;
                     triangles[t++] = i;
-                    triangles[t++] = i + 1;
                     triangles[t++] = i + Sides + 1;
                     triangles[t++] = i + 1;
+                    triangles[t++] = i + 1;
+                    triangles[t++] = i + Sides + 1;
                     triangles[t++] = i + Sides + 2;
-                    triangles[t++] = i + Sides + 1;
                 }
+            }
+
+            // The two tips close the body.
+            var nose = rings * (Sides + 1);
+            var tail = nose + 1;
+            uvs[nose] = new Vector2(0.5f, 0f);
+            uvs[tail] = new Vector2(0.5f, 1f);
+            var last = (rings - 1) * (Sides + 1);
+            for (var s = 0; s < Sides; s++)
+            {
+                triangles[t++] = nose;
+                triangles[t++] = s + 1;
+                triangles[t++] = s;
+                triangles[t++] = tail;
+                triangles[t++] = last + s;
+                triangles[t++] = last + s + 1;
             }
 
             _mesh = new Mesh { name = "Worm" };
@@ -84,6 +101,13 @@ namespace SynapseWorld.Organisms.Views
                 }
             }
 
+            var rings = nodes.Count;
+            var forward = (nodes[0] - nodes[1]).normalized;
+            var backward = (nodes[rings - 1] - nodes[rings - 2]).normalized;
+            _vertices[rings * (Sides + 1)] = nodes[0] - centre + forward * radii[0] * 0.9f;
+            _normals[rings * (Sides + 1)] = forward;
+            _vertices[rings * (Sides + 1) + 1] = nodes[rings - 1] - centre + backward * radii[rings - 1] * 4f;
+            _normals[rings * (Sides + 1) + 1] = backward;
             _mesh.vertices = _vertices;
             _mesh.normals = _normals;
             _mesh.RecalculateBounds();

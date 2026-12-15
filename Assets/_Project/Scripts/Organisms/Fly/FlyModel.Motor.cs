@@ -155,6 +155,29 @@ namespace SynapseWorld.Organisms.Fly
         // Moves the body over whatever it stands on, at any orientation. False when the fly lost its footing.
         private bool FollowSurface(float dt)
         {
+            var from = _position;
+            var facing = _rotation;
+            if (!Advance(dt)) return false;
+            if (Inside(_position)) return true;
+            // A step that would leave the tank is a step into the seam between two panes: the fly stays where it was
+            // and feels the bump.
+            _position = from;
+            _rotation = facing;
+            _walkSpeed = 0f;
+            _bristleTouch = Mathf.Max(_bristleTouch, 0.3f);
+            return true;
+        }
+
+        private bool Inside(Vector3 point)
+        {
+            var b = _layout.Interior;
+            const float slack = 0.3f;
+            return point.x > b.min.x - slack && point.x < b.max.x + slack && point.y > b.min.y - slack && point.y < b.max.y + slack
+                   && point.z > b.min.z - slack && point.z < b.max.z + slack;
+        }
+
+        private bool Advance(float dt)
+        {
             var up = _rotation * Vector3.up;
             _rotation = Quaternion.AngleAxis(_turn * dt, up) * _rotation;
             var forward = _rotation * Vector3.forward;

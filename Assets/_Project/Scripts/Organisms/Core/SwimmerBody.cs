@@ -9,12 +9,16 @@ namespace SynapseWorld.Organisms.Core
     internal sealed class SwimmerBody
     {
         private readonly float _radius;
+        private readonly float _reach;
 
-        public SwimmerBody(Vector3 position, Quaternion rotation, float radius)
+        // `radius` is the body's thickness for bumping into things; `reach` is how far it extends from its centre,
+        // which is how deep the centre has to stay for the whole animal to be under water.
+        public SwimmerBody(Vector3 position, Quaternion rotation, float radius, float reach)
         {
             Position = position;
             Rotation = rotation;
             _radius = radius;
+            _reach = reach;
         }
 
         public Vector3 Position { get; private set; }
@@ -41,7 +45,7 @@ namespace SynapseWorld.Organisms.Core
         private void Contain(IHabitatLayout layout)
         {
             var p = Position;
-            var top = layout.WaterLevel - _radius;
+            var top = layout.WaterLevel - _reach;
             if (p.y > top) p.y = top;
             var floor = layout.GroundHeight(p.x, p.z) + _radius;
             if (p.y < floor) p.y = floor;

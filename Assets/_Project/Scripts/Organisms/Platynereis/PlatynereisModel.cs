@@ -16,6 +16,7 @@ namespace SynapseWorld.Organisms.Platynereis
     {
         private const float SwimSpeed = 0.9f;
         private const float BodyRadius = 0.09f;
+        private const float BodyReach = 0.16f;
         private const float ArrestRate = 18f;
 
         private readonly INeuralNetwork _network;
@@ -38,7 +39,7 @@ namespace SynapseWorld.Organisms.Platynereis
             var random = new System.Random(seed);
             _layout = layout;
             _surface = surface;
-            _body = new SwimmerBody(position, Quaternion.Euler(-60f + (float)random.NextDouble() * 30f, (float)random.NextDouble() * 360f, 0f), BodyRadius);
+            _body = new SwimmerBody(position, Quaternion.Euler(-60f + (float)random.NextDouble() * 30f, (float)random.NextDouble() * 360f, 0f), BodyRadius, BodyReach);
             var c = network.Connectome;
             _adultEye = CellGroups.OrEmpty(c, "photo.adultEye");
             _eyespot = CellGroups.OrEmpty(c, "photo.eyespot");
