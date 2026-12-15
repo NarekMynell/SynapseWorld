@@ -1,0 +1,13 @@
+{
+    "name": "SynapseWorld.Audio",
+    "rootNamespace": "SynapseWorld.Audio",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Organisms",
+        "VContainer",
+        "MessagePipe",
+        "UniTask"
+    ],
+    "autoReferenced": false
+}

@@ -1,4 +1,6 @@
 using System.IO;
+using SynapseWorld.Audio;
+using SynapseWorld.Audio.Configs;
 using SynapseWorld.Core.DI;
 using SynapseWorld.Habitat;
 using SynapseWorld.Habitat.Configs;
@@ -56,13 +58,13 @@ namespace SynapseWorld.App.Editor
             var ui = Asset<UiConfig>(Configs + "/UI/UiConfig.asset");
             Set(ui, "_styles", AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Styles/SynapseWorld.uss"));
 
+            var audio = Asset<AudioConfig>(Configs + "/Audio/AudioConfig.asset");
             var app = Asset<AppConfig>(Configs + "/App/AppConfig.asset");
             app.Configure(new[]
             {
                 new StarterGroup(species[0], new Vector3(-78f, 0f, -26f), 10f, 4),
-                new StarterGroup(species[0], new Vector3(-48f, 0f, 20f), 12f, 2),
-                new StarterGroup(species[2], new Vector3(60f, 14f, -18f), 16f, 3),
-                new StarterGroup(species[3], new Vector3(60f, 14f, -18f), 20f, 5),
+                new StarterGroup(species[2], new Vector3(60f, 14f, -18f), 16f, 2),
+                new StarterGroup(species[3], new Vector3(60f, 14f, -18f), 20f, 3),
                 new StarterGroup(species[1], new Vector3(-40f, 0f, 10f), 30f, 2),
             });
             EditorUtility.SetDirty(app);
@@ -70,7 +72,7 @@ namespace SynapseWorld.App.Editor
             var profile = PostProcessing();
             ConfigurePipeline();
             ConfigurePlayer();
-            BuildScene(scene, simulation, habitat, neuro, organisms, interaction, ui, app, profile);
+            BuildScene(scene, simulation, habitat, neuro, organisms, interaction, ui, audio, app, profile);
             AssetDatabase.SaveAssets();
             Debug.Log("SynapseWorld project setup complete.");
         }
@@ -264,7 +266,7 @@ namespace SynapseWorld.App.Editor
         }
 
         private static void BuildScene(UnityEngine.SceneManagement.Scene scene, SimulationConfig simulation, HabitatConfig habitat, NeuroConfig neuro, OrganismsConfig organisms,
-            InteractionConfig interaction, UiConfig ui, AppConfig app, VolumeProfile profile)
+            InteractionConfig interaction, UiConfig ui, AudioConfig audio, AppConfig app, VolumeProfile profile)
         {
             foreach (var go in scene.GetRootGameObjects()) Object.DestroyImmediate(go);
 
@@ -299,6 +301,7 @@ namespace SynapseWorld.App.Editor
             var terrarium = new GameObject("Terrarium").transform;
             var items = new GameObject("Items").transform;
             var animals = new GameObject("Organisms").transform;
+            var sounds = new GameObject("Sound").transform;
 
             var interfaceObject = new GameObject("Interface");
             var document = interfaceObject.AddComponent<UIDocument>();
@@ -316,8 +319,9 @@ namespace SynapseWorld.App.Editor
             var neuroInstaller = Installer<NeuroInstaller>(installers, ("_config", neuro));
             var organismsInstaller = Installer<OrganismsInstaller>(installers, ("_config", organisms), ("_organismRoot", animals));
             var interactionInstaller = Installer<InteractionInstaller>(installers, ("_config", interaction), ("_camera", camera), ("_volume", volume));
+            var audioInstaller = Installer<AudioInstaller>(installers, ("_config", audio), ("_root", sounds), ("_listener", camera));
             var uiInstaller = Installer<UiInstaller>(installers, ("_config", ui), ("_root", uiRoot));
-            Set(scope, "_installers", new ScopeInstaller[] { appInstaller, simulationInstaller, habitatInstaller, neuroInstaller, organismsInstaller, interactionInstaller, uiInstaller });
+            Set(scope, "_installers", new ScopeInstaller[] { appInstaller, simulationInstaller, habitatInstaller, neuroInstaller, organismsInstaller, interactionInstaller, audioInstaller, uiInstaller });
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

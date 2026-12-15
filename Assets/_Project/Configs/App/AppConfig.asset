@@ -17,18 +17,14 @@ MonoBehaviour:
     _centre: {x: -78, y: 0, z: -26}
     _radius: 10
     _count: 4
-  - _species: {fileID: 11400000, guid: 7a903fc818d1ebe4399f6e387c634655, type: 2}
-    _centre: {x: -48, y: 0, z: 20}
-    _radius: 12
-    _count: 2
   - _species: {fileID: 11400000, guid: 5532da153e149eb4b9ec63e2e4574966, type: 2}
     _centre: {x: 60, y: 14, z: -18}
     _radius: 16
-    _count: 3
+    _count: 2
   - _species: {fileID: 11400000, guid: fc220938e7b66074d8a9518add132bc3, type: 2}
     _centre: {x: 60, y: 14, z: -18}
     _radius: 20
-    _count: 5
+    _count: 3
   - _species: {fileID: 11400000, guid: 1cd80dbfa8154904c8a9b77be17f2655, type: 2}
     _centre: {x: -40, y: 0, z: 10}
     _radius: 30

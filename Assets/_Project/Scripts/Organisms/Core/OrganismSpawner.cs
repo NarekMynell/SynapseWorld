@@ -14,6 +14,10 @@ namespace SynapseWorld.Organisms.Core
 {
     internal sealed class OrganismSpawner : IOrganismSpawner, IOrganismRegistry, IOrganismPopulation, IDisposable
     {
+        // Exact or exponential integration keeps these steps accurate for time constants of 5 ms (synapses) and above.
+        private const float GradedStep = 0.0025f;
+        private const float SpikingStep = 0.001f;
+
         private readonly OrganismsConfig _config;
         private readonly IConnectomeLibrary _connectomes;
         private readonly INeuralNetworkFactory _networks;
@@ -119,7 +123,7 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
-                    return _networks.CreateGraded(connectome, new GradedNetworkSettings { NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
+                    return _networks.CreateGraded(connectome, new GradedNetworkSettings { TimeStep = GradedStep, NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
                 case SpeciesKind.Fly:
                     var shiu = new SpikingNetworkSettings();
                     if (_networks.TryCreateGpuSpiking(connectome, shiu, out var gpu)) return gpu;
@@ -127,6 +131,7 @@ namespace SynapseWorld.Organisms.Core
                 default:
                     return _networks.CreateSpiking(connectome, new SpikingNetworkSettings
                     {
+                        TimeStep = SpikingStep,
                         WeightPerUnit = species.WeightPerUnit,
                         BackgroundRate = species.NeuralNoise,
                         BackgroundWeight = 3f,

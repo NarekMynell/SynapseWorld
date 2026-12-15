@@ -12,7 +12,8 @@
         "SynapseWorld.App",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
-        "VContainer"
+        "VContainer",
+        "SynapseWorld.Audio"
     ],
     "includePlatforms": [
         "Editor"

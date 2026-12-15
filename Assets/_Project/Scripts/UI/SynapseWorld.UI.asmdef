@@ -12,7 +12,8 @@
         "VContainer",
         "UniTask",
         "MessagePipe",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "SynapseWorld.Audio"
     ],
     "autoReferenced": false
 }
