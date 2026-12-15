@@ -47,10 +47,18 @@ namespace SynapseWorld.App
                 _progress.Publish(new StartupProgressed(0.6f + 0.4f * g / Mathf.Max(1, groups.Length), $"Wiring {group.Species.ScientificName}"));
                 for (var i = 0; i < group.Count; i++)
                 {
-                    var angle = (float)(random.NextDouble() * Math.PI * 2.0);
-                    var distance = (float)Math.Sqrt(random.NextDouble()) * group.Radius;
-                    var point = group.Centre + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-                    if (!_spawner.TryPlace(group.Species, point, out var placed)) continue;
+                    // Some spots are taken or unsuitable: try others, so every species starts with its animals.
+                    var placed = Vector3.zero;
+                    var found = false;
+                    for (var attempt = 0; attempt < 24 && !found; attempt++)
+                    {
+                        var angle = (float)(random.NextDouble() * Math.PI * 2.0);
+                        var distance = (float)Math.Sqrt(random.NextDouble()) * group.Radius * (1f + attempt * 0.15f);
+                        var point = group.Centre + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                        found = _spawner.TryPlace(group.Species, point, out placed);
+                    }
+
+                    if (!found) continue;
                     try
                     {
                         await _spawner.SpawnAsync(group.Species, placed, null, cancellation);
