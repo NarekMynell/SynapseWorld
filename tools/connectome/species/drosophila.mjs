@@ -1,6 +1,14 @@
 // Drosophila melanogaster adult brain, FlyWire FAFB materialization 783.
-// Neurons and signed synapse counts exactly as used by Shiu et al. 2024 (Connectivity_783.parquet);
-// cell classes, types, sides and positions from the FlyWire annotation release (Schlegel et al. 2024).
+// Neurons and signed synapse counts as used by Shiu et al. 2024 (Connectivity_783.parquet); cell classes, types,
+// sides and positions from the FlyWire annotation release (Schlegel et al. 2024).
+// The signs in that file follow the automatic transmitter prediction (Eckstein et al. 2024). Two cell classes are
+// corrected here, because the prediction contradicts what is established for them:
+//  - Antennal-lobe local neurons are GABAergic or glutamatergic, both inhibitory (Wilson & Laurent 2005; Chou et al.
+//    2010; Liu & Wilson 2013), apart from a small cholinergic group (Shang et al. 2007) that the annotations name.
+//    The prediction calls many of them cholinergic, serotonergic or dopaminergic, so most of their synapses excite,
+//    and any odour then drives the whole brain into saturated activity that never stops.
+//  - Photoreceptors release histamine, which inhibits their targets (Hardie 1989); the classifier has no histamine
+//    class.
 import { readFileSync } from 'node:fs';
 import { parquetRead } from 'hyparquet';
 import { compressors } from 'hyparquet-compressors';
@@ -111,12 +119,43 @@ export async function buildDrosophila(cache) {
   builder.externalIds = ids;
 
   const edges = await readEdges(`${cache}/drosophila/Connectivity_783.parquet`);
+  const corrected = applyKnownTransmitters(raw, edges);
   builder.setChemicalArrays(edges.pre, edges.post, edges.weight);
-  builder.meta.notes = { edgesRead: edges.pre.length };
+  builder.meta.notes = { edgesRead: edges.pre.length, ...corrected };
 
   addGroups(builder, raw);
   builder.meta.retina = retinotopy(builder, raw);
   return builder;
+}
+
+const TRANSMITTERS = new Set(['acetylcholine', 'gaba', 'glutamate', 'histamine', 'dopamine', 'serotonin', 'octopamine', 'tyramine']);
+
+// First transmitter named in the curated field; entries such as "gaba-negative" are exclusions, not transmitters.
+function knownTransmitter(text) {
+  for (const token of (text || '').split(/[;,]/)) {
+    const name = token.trim().toLowerCase();
+    if (TRANSMITTERS.has(name)) return name;
+  }
+  return '';
+}
+
+// Makes the output of the two corrected classes inhibitory and reports how much changed.
+function applyKnownTransmitters(raw, edges) {
+  const inhibitory = new Uint8Array(raw.length);
+  let histaminergic = 0, localNeurons = 0;
+  raw.forEach((r, i) => {
+    if (!r.a) return;
+    const known = knownTransmitter(r.a.known_nt);
+    if (known === 'histamine') { inhibitory[i] = 1; histaminergic++; }
+    else if (r.a.cell_class === 'ALLN' && known !== 'acetylcholine' && known !== 'octopamine') { inhibitory[i] = 1; localNeurons++; }
+  });
+  let flippedEdges = 0, flippedSynapses = 0;
+  for (let k = 0; k < edges.pre.length; k++) {
+    if (!inhibitory[edges.pre[k]]) continue;
+    const w = edges.weight[k];
+    if (w > 0) { edges.weight[k] = -w; flippedEdges++; flippedSynapses += w; }
+  }
+  return { histaminergicCells: histaminergic, antennalLobeLocalNeuronsInhibitory: localNeurons, signCorrectedEdges: flippedEdges, signCorrectedSynapses: flippedSynapses };
 }
 
 function addGroups(b, raw) {
@@ -148,9 +187,14 @@ function addGroups(b, raw) {
   b.addGroup('hygro.dry', select(a => a.cell_class === 'hygrosensory' && a.cell_sub_class === 'dry'));
   b.addGroup('hygro.moist', select(a => a.cell_class === 'hygrosensory' && (a.cell_sub_class === 'moist' || a.cell_sub_class === 'evaporative_cooling')));
 
-  for (const dn of ['DNp01', 'MDN', 'DNa01', 'DNa02', 'DNp09', 'DNg100', 'DNb05', 'DNg13', 'DNp02', 'DNp04', 'DNp06', 'DNp11', 'DNp15', 'DNg11', 'DNa15', 'DNb02', 'DNg01', 'DNa03']) {
+  for (const dn of ['DNp01', 'MDN', 'DNa01', 'DNa02', 'DNp09', 'DNg100', 'DNg97', 'DNb05', 'DNg13', 'DNp02', 'DNp04', 'DNp06', 'DNp11', 'DNp15', 'DNg11', 'DNa15', 'DNb02', 'DNg01', 'DNa03', 'DNp07', 'DNp10']) {
     bySide(`dn.${dn}`, a => a.cell_type === dn && a.super_class === 'descending');
   }
+  for (const family of ['DNg12', 'DNg02']) {
+    bySide(`dn.${family}`, a => (a.cell_type || '').startsWith(family) && a.super_class === 'descending');
+  }
+  // Visual projection neurons that carry looming out of the optic lobe (Ache et al. 2019; Klapoetke et al. 2017).
+  for (const type of ['LC4', 'LPLC2']) bySide(`vpn.${type}`, a => a.cell_type === type);
   const idIndex = new Map(raw.map((r, i) => [r.id, i]));
   b.addGroup('motor.MN9', [idIndex.get(MN9)]);
   b.addGroup('dn.antennalGrooming', ANTENNAL_GROOMING_DN.map(id => idIndex.get(id)));
