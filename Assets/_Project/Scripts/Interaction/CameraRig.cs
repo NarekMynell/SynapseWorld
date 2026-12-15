@@ -31,6 +31,7 @@ namespace SynapseWorld.Interaction
         private const float MacroNoneDistance = 240f;
         private const float FocusSeconds = 0.16f;
         private const int CastBuffer = 8;
+        private static readonly int SubjectId = Shader.PropertyToID("_SW_Subject");
 
         private readonly InteractionConfig _config;
         private readonly IPointerBlocker _blocker;
@@ -512,6 +513,20 @@ namespace SynapseWorld.Interaction
             Camera.nearClipPlane = Mathf.Clamp(_clearDistance * 0.02f, 0.003f, 5f);
             Camera.farClipPlane = Mathf.Max(900f, _clearDistance * 30f);
             PullFocus(position, rotation * Vector3.forward, dt);
+            ClearSightLine();
+        }
+
+        // Foliage and banks between the lens and the pinned animal dissolve; unpinned nothing does.
+        private void ClearSightLine()
+        {
+            if (_followed == null)
+            {
+                Shader.SetGlobalVector(SubjectId, Vector4.zero);
+                return;
+            }
+
+            var position = _followed.Position;
+            Shader.SetGlobalVector(SubjectId, new Vector4(position.x, position.y, position.z, Mathf.Max(0.3f, _followed.Species.BodyLength * 0.8f)));
         }
 
         private void PullFocus(Vector3 position, Vector3 forward, float dt)

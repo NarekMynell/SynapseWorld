@@ -77,6 +77,9 @@ Varyings SWForwardVertex(Attributes input)
 half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    #if !defined(SW_ORGANISM)
+        SWCutaway(input.positionWS, input.positionCS);
+    #endif
     float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
 
     SWSurfaceOutput o;
@@ -159,11 +162,17 @@ half4 SWShadowFragment(Varyings input) : SV_Target
 
 half SWDepthFragment(Varyings input) : SV_Target
 {
+    #if !defined(SW_ORGANISM)
+        SWCutaway(input.positionWS, input.positionCS);
+    #endif
     return input.positionCS.z;
 }
 
 half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
+    #if !defined(SW_ORGANISM)
+        SWCutaway(input.positionWS, input.positionCS);
+    #endif
     float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
     return half4(PackNormalWSToTexture(normalWS), 0.0);
 }

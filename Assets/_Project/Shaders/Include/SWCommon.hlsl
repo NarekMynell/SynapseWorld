@@ -8,6 +8,25 @@ float _SW_WaterLevel;     // world Y of the pool surface
 float4 _SW_PoolBounds;    // xMin, zMin, xMax, zMax of the pool
 float _SW_Caustics;       // caustic intensity under water
 float _SW_XRay;           // 0..1: world fades while the nervous-system view is on
+float4 _SW_Subject;       // xyz the pinned animal, w the radius kept clear of foliage in front of it (0: off)
+
+// Whatever stands between the camera and the pinned animal dissolves in a narrow sight line round it, so a leaf, a
+// frond or a bank never hides the animal being watched. A dither rather than a fade, so it costs no blending.
+void SWCutaway(float3 positionWS, float4 positionCS)
+{
+    if (_SW_Subject.w <= 0.0) return;
+    float3 toSubject = _SW_Subject.xyz - _WorldSpaceCameraPos;
+    float range = length(toSubject);
+    float3 dir = toSubject / max(range, 1e-4);
+    float3 toFragment = positionWS - _WorldSpaceCameraPos;
+    float along = dot(toFragment, dir);
+    float r = _SW_Subject.w;
+    float inFront = saturate((range - r * 1.5 - along) / (r * 0.5)) * step(0.0, along);
+    float across = length(toFragment - dir * along);
+    float inside = 1.0 - smoothstep(r * 0.7, r * 1.6, across);
+    float dither = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+    clip(dither - inFront * inside * 0.97);
+}
 
 float SWHash13(float3 p)
 {
