@@ -5,7 +5,7 @@ namespace SynapseWorld.Neuro.Tests
 {
     public sealed class SpikingNetworkTests
     {
-        private static Connectome Chain(int weight)
+        private static IConnectome Chain(int weight)
         {
             var cells = new CellTable(2, new string[0]);
             var chemical = new SynapseMatrix(new[] { 0, 1, 1 }, new[] { 1 }, new[] { weight });

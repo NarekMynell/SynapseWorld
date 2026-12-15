@@ -7,7 +7,7 @@ namespace SynapseWorld.Neuro.Gpu
 {
     // One animal's view of the shared GPU brain. Drives and stimuli are written into the cluster's staging rates;
     // outputs are smoothed firing rates of monitored cells from the latest readback.
-    internal sealed class GpuBrainInstance : INeuralNetwork, IGpuActivity
+    internal sealed class GpuBrainInstance : IGpuBrainInstance, IGpuActivity
     {
         private const float RateTimeConstant = 0.12f;
 
@@ -16,7 +16,7 @@ namespace SynapseWorld.Neuro.Gpu
         private readonly float[] _stimulus;
         private readonly float[] _rate;
 
-        public GpuBrainInstance(IGpuBrainHost cluster, int animal, Connectome connectome)
+        public GpuBrainInstance(IGpuBrainHost cluster, int animal, IConnectome connectome)
         {
             _cluster = cluster;
             Animal = animal;
@@ -28,7 +28,7 @@ namespace SynapseWorld.Neuro.Gpu
 
         public int Animal { get; }
 
-        public Connectome Connectome { get; }
+        public IConnectome Connectome { get; }
 
         public double Time => _cluster.Time;
 

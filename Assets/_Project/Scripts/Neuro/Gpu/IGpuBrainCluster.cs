@@ -6,7 +6,7 @@ namespace SynapseWorld.Neuro.Gpu
     {
         bool IsSupported { get; }
 
-        bool TryAcquire(Connectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network);
+        bool TryAcquire(IConnectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network);
 
         void Release(INeuralNetwork network);
     }

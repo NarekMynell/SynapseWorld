@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace SynapseWorld.UI.Elements
 {
     // A rolling activity trace: the most recent samples scroll in from the right.
-    public sealed class TraceElement : VisualElement
+    internal sealed class TraceElement : VisualElement
     {
         private readonly float[] _samples;
         private int _head;

@@ -6,13 +6,13 @@ using Newtonsoft.Json;
 namespace SynapseWorld.Neuro.Logic
 {
     // Reads the container written by tools/connectome (layout documented in lib/connectome.mjs).
-    internal sealed class ConnectomeDecoder : IConnectomeDecoder
+    internal sealed class ConnectomeFactory : IConnectomeFactory
     {
         private const int SupportedVersion = 1;
         private const int MorphologyFlag = 1;
         private const int ExternalIdsFlag = 2;
 
-        public Connectome Decode(byte[] data)
+        public IConnectome Create(byte[] data)
         {
             if (data == null || data.Length < 8) throw new ConnectomeFormatException("Connectome data is empty.");
             if (data[0] != 'S' || data[1] != 'W' || data[2] != 'C' || data[3] != 'X') throw new ConnectomeFormatException("Not a connectome container.");

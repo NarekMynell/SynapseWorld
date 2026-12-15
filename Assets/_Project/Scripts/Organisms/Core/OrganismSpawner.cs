@@ -25,9 +25,9 @@ namespace SynapseWorld.Organisms.Core
         private readonly IHabitatLayout _layout;
         private readonly IPublisher<OrganismAdded> _added;
         private readonly IPublisher<OrganismRemoved> _removed;
-        private readonly List<Organism> _members = new List<Organism>();
+        private readonly List<ILivingOrganism> _members = new List<ILivingOrganism>();
         private readonly List<IOrganism> _public = new List<IOrganism>();
-        private readonly Dictionary<Collider, Organism> _byCollider = new Dictionary<Collider, Organism>();
+        private readonly Dictionary<Collider, ILivingOrganism> _byCollider = new Dictionary<Collider, ILivingOrganism>();
         private readonly Dictionary<SpeciesDefinition, int> _ordinals = new Dictionary<SpeciesDefinition, int>();
         private readonly int _groundMask;
         private int _nextId = 1;
@@ -49,7 +49,7 @@ namespace SynapseWorld.Organisms.Core
 
         public IReadOnlyList<IOrganism> Organisms => _public;
 
-        public IReadOnlyList<Organism> Members => _members;
+        public IReadOnlyList<ILivingOrganism> Members => _members;
 
         public int Count(SpeciesDefinition species)
         {
@@ -103,7 +103,7 @@ namespace SynapseWorld.Organisms.Core
 
         public void Despawn(IOrganism organism)
         {
-            if (!(organism is Organism member) || !_members.Remove(member)) return;
+            if (!(organism is ILivingOrganism member) || !_members.Remove(member)) return;
             _public.Remove(member);
             if (member.View.Collider != null) _byCollider.Remove(member.View.Collider);
             _removed.Publish(new OrganismRemoved(member));
@@ -118,7 +118,7 @@ namespace SynapseWorld.Organisms.Core
             _byCollider.Clear();
         }
 
-        private INeuralNetwork CreateNetwork(SpeciesDefinition species, Connectome connectome, int id)
+        private INeuralNetwork CreateNetwork(SpeciesDefinition species, IConnectome connectome, int id)
         {
             switch (species.Kind)
             {

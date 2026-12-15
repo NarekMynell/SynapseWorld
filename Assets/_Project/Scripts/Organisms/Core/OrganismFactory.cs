@@ -25,7 +25,7 @@ namespace SynapseWorld.Organisms.Core
             _views = views;
         }
 
-        public Organism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Action<INeuralNetwork> release)
+        public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Action<INeuralNetwork> release)
         {
             var seed = id * 7919 + 17;
             IOrganismModel model;

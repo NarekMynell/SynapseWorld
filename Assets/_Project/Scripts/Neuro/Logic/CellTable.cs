@@ -1,7 +1,7 @@
 namespace SynapseWorld.Neuro.Logic
 {
     // Per-cell attributes as parallel arrays.
-    public sealed class CellTable
+    internal sealed class CellTable : ICellTable
     {
         public CellTable(int count, string[] typeNames)
         {

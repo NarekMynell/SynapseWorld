@@ -9,7 +9,7 @@ namespace SynapseWorld.UI.Presenters
 {
     internal sealed class ShortcutPresenter : ITickable
     {
-        private static readonly float[] Speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f };
+        private readonly float[] _speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f };
 
         private readonly IToolbox _tools;
         private readonly ISimulationClock _clock;
@@ -50,11 +50,11 @@ namespace SynapseWorld.UI.Presenters
             if (k.mKey.wasPressedThisFrame) _sound.BioacousticMonitor = !_sound.BioacousticMonitor;
             if (k.slashKey.wasPressedThisFrame) _help.Toggle();
             if (k.deleteKey.wasPressedThisFrame && _selection.Selected != null) _spawner.Despawn(_selection.Selected);
-            if (k.digit1Key.wasPressedThisFrame) _control.SetSpeed(Speeds[0]);
-            if (k.digit2Key.wasPressedThisFrame) _control.SetSpeed(Speeds[1]);
-            if (k.digit3Key.wasPressedThisFrame) _control.SetSpeed(Speeds[2]);
-            if (k.digit4Key.wasPressedThisFrame) _control.SetSpeed(Speeds[3]);
-            if (k.digit5Key.wasPressedThisFrame) _control.SetSpeed(Speeds[4]);
+            if (k.digit1Key.wasPressedThisFrame) _control.SetSpeed(_speeds[0]);
+            if (k.digit2Key.wasPressedThisFrame) _control.SetSpeed(_speeds[1]);
+            if (k.digit3Key.wasPressedThisFrame) _control.SetSpeed(_speeds[2]);
+            if (k.digit4Key.wasPressedThisFrame) _control.SetSpeed(_speeds[3]);
+            if (k.digit5Key.wasPressedThisFrame) _control.SetSpeed(_speeds[4]);
         }
     }
 }

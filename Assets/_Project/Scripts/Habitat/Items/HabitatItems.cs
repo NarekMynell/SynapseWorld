@@ -9,7 +9,7 @@ namespace SynapseWorld.Habitat.Items
 {
     internal sealed class HabitatItems : IHabitatItems, IDisposable
     {
-        private readonly List<IHabitatItem> _items = new List<IHabitatItem>();
+        private readonly List<IOwnedHabitatItem> _items = new List<IOwnedHabitatItem>();
         private readonly IHabitatItemFactory _factory;
         private readonly IPublisher<ItemPlaced> _placed;
         private readonly SubstanceDefinition[] _catalog;
@@ -29,9 +29,7 @@ namespace SynapseWorld.Habitat.Items
         public IHabitatItem Place(SubstanceDefinition substance, Vector3 position, Vector3 normal)
         {
             if (substance == null) throw new ArgumentNullException(nameof(substance));
-            var view = _factory.Create(substance, position, normal);
-            var item = new HabitatItem(_nextId++, substance, position, normal, view);
-            view.Bind(item);
+            var item = _factory.Create(_nextId++, substance, position, normal);
             _items.Add(item);
             _placed.Publish(new ItemPlaced(item));
             return item;
@@ -39,8 +37,8 @@ namespace SynapseWorld.Habitat.Items
 
         public void Remove(IHabitatItem item)
         {
-            if (!(item is HabitatItem owned) || !_items.Remove(item)) return;
-            owned.View.Dispose();
+            if (!(item is IOwnedHabitatItem owned) || !_items.Remove(owned)) return;
+            owned.Dispose();
         }
 
         public bool TryFind(Vector3 position, float radius, out IHabitatItem item)
@@ -60,7 +58,7 @@ namespace SynapseWorld.Habitat.Items
 
         public void Dispose()
         {
-            for (var i = 0; i < _items.Count; i++) ((HabitatItem)_items[i]).View.Dispose();
+            for (var i = 0; i < _items.Count; i++) _items[i].Dispose();
             _items.Clear();
         }
     }

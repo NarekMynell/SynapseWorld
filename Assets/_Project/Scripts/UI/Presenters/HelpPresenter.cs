@@ -5,7 +5,7 @@ namespace SynapseWorld.UI.Presenters
 {
     internal sealed class HelpPresenter : IHelpView, IStartable
     {
-        private static readonly (string Key, string Action)[] Controls =
+        private readonly (string Key, string Action)[] _controls =
         {
             ("Right drag", "Orbit"), ("Middle drag", "Pan"), ("Wheel", "Zoom to the pointer"), ("W A S D Q E", "Glide"),
             ("Double-click", "Follow an animal"), ("F / Home", "Follow selection / whole habitat"), ("Space", "Pause"), ("1 – 5", "Speed"),
@@ -23,7 +23,7 @@ namespace SynapseWorld.UI.Presenters
             var panel = Widgets.Box("sw-help-panel", "sw-panel");
             panel.Add(Widgets.Text("CONTROLS", "sw-caps"));
             var grid = Widgets.Box("sw-help-grid");
-            foreach (var (key, action) in Controls)
+            foreach (var (key, action) in _controls)
             {
                 var item = Widgets.Box("sw-help-item");
                 item.Add(Widgets.Text(key, "sw-help-key", "sw-mono"));

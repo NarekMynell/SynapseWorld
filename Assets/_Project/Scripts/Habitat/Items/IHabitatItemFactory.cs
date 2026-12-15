@@ -5,6 +5,6 @@ namespace SynapseWorld.Habitat.Items
 {
     internal interface IHabitatItemFactory
     {
-        IHabitatItemView Create(SubstanceDefinition substance, Vector3 position, Vector3 normal);
+        IOwnedHabitatItem Create(int id, SubstanceDefinition substance, Vector3 position, Vector3 normal);
     }
 }

@@ -5,7 +5,7 @@ namespace SynapseWorld.Organisms.Core
 {
     internal static class CellGroups
     {
-        public static int[] Named(Connectome connectome, params string[] names)
+        public static int[] Named(IConnectome connectome, params string[] names)
         {
             var cells = new List<int>();
             var table = connectome.Cells.Names;
@@ -18,7 +18,7 @@ namespace SynapseWorld.Organisms.Core
             return cells.ToArray();
         }
 
-        public static int[] OrEmpty(Connectome connectome, string group) => connectome.TryGroup(group, out var cells) ? cells : System.Array.Empty<int>();
+        public static int[] OrEmpty(IConnectome connectome, string group) => connectome.TryGroup(group, out var cells) ? cells : System.Array.Empty<int>();
 
         public static float MeanOutput(INeuralReadout readout, int[] cells)
         {

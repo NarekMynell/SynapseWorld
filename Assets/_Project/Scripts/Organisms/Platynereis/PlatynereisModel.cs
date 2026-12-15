@@ -22,6 +22,7 @@ namespace SynapseWorld.Organisms.Platynereis
         private readonly IEnvironmentProbe _probe;
         private readonly SpeciesDefinition _species;
         private readonly SwimmerBody _body;
+        private readonly IHabitatLayout _layout;
         private readonly SensorReading[] _readings = new SensorReading[4];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly int[] _adultEye, _eyespot, _collar, _chaetalSense, _prototroch, _ciliaOther, _chaetalMuscle, _ciliomotor;
@@ -34,7 +35,8 @@ namespace SynapseWorld.Organisms.Platynereis
             _probe = probe;
             _species = species;
             var random = new System.Random(seed);
-            _body = new SwimmerBody(layout, position, Quaternion.Euler(-60f + (float)random.NextDouble() * 30f, (float)random.NextDouble() * 360f, 0f), BodyRadius);
+            _layout = layout;
+            _body = new SwimmerBody(position, Quaternion.Euler(-60f + (float)random.NextDouble() * 30f, (float)random.NextDouble() * 360f, 0f), BodyRadius);
             var c = network.Connectome;
             _adultEye = CellGroups.OrEmpty(c, "photo.adultEye");
             _eyespot = CellGroups.OrEmpty(c, "photo.eyespot");
@@ -113,7 +115,7 @@ namespace SynapseWorld.Organisms.Platynereis
             Chaetae = Mathf.Lerp(Chaetae, Mathf.Clamp01(CellGroups.MeanOutput(_network, _chaetalMuscle) / 20f), 1f - Mathf.Exp(-dt / 0.06f));
             var asymmetry = (right - left) / count;
             var thrust = SwimSpeed * Ciliation * (1f - Chaetae * 0.8f);
-            _body.Step(dt, thrust, asymmetry * 2.5f, asymmetry * 1.2f, 2.2f * Ciliation, Ciliation < 0.3f ? 0.3f : 0f, 0.02f);
+            _body.Step(_layout, dt, thrust, asymmetry * 2.5f, asymmetry * 1.2f, 2.2f * Ciliation, Ciliation < 0.3f ? 0.3f : 0f, 0.02f);
             Behaviour = Chaetae > 0.4f ? "Startle, chaetae spread" : Ciliation < 0.3f ? "Ciliary arrest, sinking" : Mathf.Abs(asymmetry) > 0.15f ? "Swimming, steering" : "Swimming (helical)";
         }
 

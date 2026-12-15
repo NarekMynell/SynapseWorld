@@ -23,6 +23,7 @@ namespace SynapseWorld.Organisms.Ciona
         private readonly IEnvironmentProbe _probe;
         private readonly SpeciesDefinition _species;
         private readonly SwimmerBody _body;
+        private readonly IHabitatLayout _layout;
         private readonly Random _random;
         private readonly SensorReading[] _readings = new SensorReading[5];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
@@ -39,7 +40,8 @@ namespace SynapseWorld.Organisms.Ciona
             _probe = probe;
             _species = species;
             _random = new Random(seed);
-            _body = new SwimmerBody(layout, position, Quaternion.Euler((float)_random.NextDouble() * 60f - 30f, (float)_random.NextDouble() * 360f, 0f), BodyRadius);
+            _layout = layout;
+            _body = new SwimmerBody(position, Quaternion.Euler((float)_random.NextDouble() * 60f - 30f, (float)_random.NextDouble() * 360f, 0f), BodyRadius);
             var c = network.Connectome;
             _prI = CellGroups.OrEmpty(c, "photo.PR-I");
             _prII = CellGroups.OrEmpty(c, "photo.PR-II");
@@ -133,7 +135,7 @@ namespace SynapseWorld.Organisms.Ciona
             var thrust = SwimSpeed * _swim;
             var yaw = bias * 3f + _swim * 0.6f * Mathf.Sin(_phase * 0.07f);
             var roll = _swim * 6f;
-            _body.Step(dt, thrust, yaw, 0f, roll, _swim > 0.05f ? 0f : 0.15f, 0.05f);
+            _body.Step(_layout, dt, thrust, yaw, 0f, roll, _swim > 0.05f ? 0f : 0.15f, 0.05f);
             Behaviour = _swim > 0.05f ? (Mathf.Abs(bias) > 0.2f ? "Swimming, turning" : "Swimming bout") : "Resting, sinking slowly";
         }
 

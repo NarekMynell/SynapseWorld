@@ -16,7 +16,7 @@ namespace SynapseWorld.Organisms.Fly
         private float _altitude;
         private float _landAfter;
 
-        private void SetUpMotor(Connectome c)
+        private void SetUpMotor(IConnectome c)
         {
             _forwardDn = Concat(CellGroups.OrEmpty(c, "dn.DNp09.L"), CellGroups.OrEmpty(c, "dn.DNp09.R"), CellGroups.OrEmpty(c, "dn.DNg100.L"), CellGroups.OrEmpty(c, "dn.DNg100.R"));
             _backwardDn = Concat(CellGroups.OrEmpty(c, "dn.MDN.L"), CellGroups.OrEmpty(c, "dn.MDN.R"));

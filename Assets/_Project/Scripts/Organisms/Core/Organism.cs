@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SynapseWorld.Organisms.Core
 {
-    internal sealed class Organism : IOrganism, ITouchable, INeuralSubject, ISensorReport, IAcousticSource, INeuralDisplaySubject, IDisposable
+    internal sealed class Organism : ILivingOrganism, ITouchable, INeuralSubject, ISensorReport, IAcousticSource, INeuralDisplaySubject
     {
         private readonly Action<INeuralNetwork> _releaseNetwork;
 

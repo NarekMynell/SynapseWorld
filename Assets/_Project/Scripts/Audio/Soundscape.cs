@@ -15,7 +15,7 @@ namespace SynapseWorld.Audio
     // and substrate, the calibrated tone generator, and optionally the animals' own substrate vibrations.
     internal sealed class Soundscape : ISoundscape, IStartable, ILateTickable, IDisposable
     {
-        private static readonly float[] ToneBases = { 55f, 220f, 880f, 3520f, 14080f };
+        private readonly float[] _toneBases = { 55f, 220f, 880f, 3520f, 14080f };
 
         private readonly AudioConfig _config;
         private readonly IAudioSourceFactory _sources;
@@ -29,7 +29,7 @@ namespace SynapseWorld.Audio
         private readonly Stack<AudioSource> _idleWings = new Stack<AudioSource>();
         private readonly List<int> _stale = new List<int>();
         private readonly AudioSource[] _oneShots = new AudioSource[4];
-        private readonly AudioClip[] _tones = new AudioClip[ToneBases.Length];
+        private readonly AudioClip[] _tones = new AudioClip[5];
         private AudioSource _room, _water, _tone, _monitor;
         private AudioClip _wingClip, _glass, _substrate;
         private IDisposable _subscription;
@@ -65,7 +65,7 @@ namespace SynapseWorld.Audio
             _monitor = Loop("Contact microphone", Own(Synthesis.Contact(rate, 3f, 23)), false, 0f);
             _tone = _sources.Create("Tone generator", false, 1f, 1f);
             _tone.loop = true;
-            for (var i = 0; i < ToneBases.Length; i++) _tones[i] = Own(Synthesis.Sine(rate, ToneBases[i], $"Tone {ToneBases[i]} Hz"));
+            for (var i = 0; i < _toneBases.Length; i++) _tones[i] = Own(Synthesis.Sine(rate, _toneBases[i], $"Tone {_toneBases[i]} Hz"));
             _wingClip = Own(Synthesis.Wingbeat(rate, 220f));
             _glass = Own(Synthesis.Knock(rate, true));
             _substrate = Own(Synthesis.Knock(rate, false));
@@ -106,7 +106,7 @@ namespace SynapseWorld.Audio
 
             var frequency = _stimuli.ToneFrequency;
             var index = 0;
-            for (var i = 1; i < ToneBases.Length; i++) if (Mathf.Abs(Mathf.Log(frequency / ToneBases[i])) < Mathf.Abs(Mathf.Log(frequency / ToneBases[index]))) index = i;
+            for (var i = 1; i < _toneBases.Length; i++) if (Mathf.Abs(Mathf.Log(frequency / _toneBases[i])) < Mathf.Abs(Mathf.Log(frequency / _toneBases[index]))) index = i;
             if (_tone.clip != _tones[index])
             {
                 _tone.clip = _tones[index];
@@ -114,7 +114,7 @@ namespace SynapseWorld.Audio
             }
 
             if (!_tone.isPlaying) _tone.Play();
-            _tone.pitch = frequency / ToneBases[index];
+            _tone.pitch = frequency / _toneBases[index];
             _tone.volume = Mathf.InverseLerp(30f, 110f, _stimuli.ToneDecibels) * 0.6f;
         }
 

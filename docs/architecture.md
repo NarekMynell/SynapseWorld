@@ -39,12 +39,17 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
 | Habitat | One placed substance | `IHabitatItem` | `HabitatItem` | organisms, fields |
+| Habitat | An item its registry owns and releases | `IOwnedHabitatItem` | `HabitatItem` | `HabitatItems` |
 | Habitat | Visible form of an item | `IHabitatItemView` | `HabitatItemView` | `HabitatItems` |
 | Habitat | Building item visuals | `IHabitatItemFactory` | `HabitatItemFactory` | `HabitatItems` |
 | Habitat | Generating the paludarium | `IHabitatBuilder` | `TerrariumFactory` | App |
 | Habitat | Runtime materials | `IHabitatMaterials` | `HabitatMaterials` | factories |
 | Habitat | Instanced vegetation and grains | `IInstancedScatter` | `ScatterRenderer` | `TerrariumFactory` |
-| Neuro | Decoding a connectome file | `IConnectomeDecoder` | `ConnectomeDecoder` | `ConnectomeLibrary`, tests |
+| Neuro | Making a connectome from its file | `IConnectomeFactory` | `ConnectomeFactory` | `ConnectomeLibrary`, tests |
+| Neuro | A connectome: cells, synapses, named groups | `IConnectome` | `Connectome` | networks, organisms, renderer |
+| Neuro | Cell names, classes, sides, transmitters, positions | `ICellTable` | `CellTable` | organisms, renderer, UI |
+| Neuro | Synapses per presynaptic cell | `ISynapseMatrix` | `SynapseMatrix` | networks, GPU brain |
+| Neuro | Making one animal's GPU brain handle | `IGpuBrainInstanceFactory` | `GpuBrainInstanceFactory` | `GpuBrainCluster` |
 | Neuro | Loading connectomes once | `IConnectomeLibrary` | `ConnectomeLibrary` | `OrganismSpawner` |
 | Neuro | Creating networks | `INeuralNetworkFactory` | `NeuralNetworkFactory` | `OrganismSpawner` |
 | Neuro | A nervous system | `INeuralNetwork` | `GradedNetwork`, `SpikingNetwork`, `GpuBrainInstance` | organisms, UI |
@@ -54,10 +59,12 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Neuro | Optogenetic stimulation | `IOptogeneticInput` | the networks | UI |
 | Neuro | GPU state for display | `IGpuActivity` | `GpuBrainInstance` | `NervousSystemRenderer` |
 | Neuro | GPU brain pool | `IGpuBrainCluster` | `GpuBrainCluster` | `NeuralNetworkFactory` |
+| Neuro | One animal on the GPU brain | `IGpuBrainInstance` | `GpuBrainInstance` | `GpuBrainCluster` |
 | Neuro | GPU brain services for an animal | `IGpuBrainHost` | `GpuBrainCluster` | `GpuBrainInstance` |
 | Neuro | Drawing a nervous system | `INervousSystemRenderer` | `NervousSystemRenderer` | UI |
 | Neuro | Something whose nervous system can be drawn | `INeuralDisplaySubject` | `Organism` | `NervousSystemRenderer` |
 | Organisms | An animal | `IOrganism` | `Organism` | interaction, UI, audio |
+| Organisms | An animal with its brain, body and view | `ILivingOrganism` | `Organism` | spawner, organism phases |
 | Organisms | Being touched | `ITouchable` | `Organism` | interaction |
 | Organisms | Neural populations of an animal | `INeuralSubject` | `Organism` | UI |
 | Organisms | Sense readings | `ISensorReport` | `Organism` | UI |
@@ -74,7 +81,8 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Interaction | Camera | `ICameraRig` | `CameraRig` | UI |
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
 | Interaction | Tools and their settings | `IToolbox` | `Toolbox` | UI, pointer |
-| Interaction | Placing animals | `IPlacement` | `PointerController` | UI, overlay |
+| Interaction | Placing animals | `IPlacement` | `Placement` | UI, camera, overlay, pointer |
+| Interaction | Placement preview | `IPlacementPreview` | `Placement` | `PointerController` |
 | Interaction | Pointer over the interface | `IPointerBlocker` | `UiRoot` | camera, pointer |
 | Audio | Sound settings | `ISoundscape` | `Soundscape` | UI |
 | Audio | Audio sources | `IAudioSourceFactory` | `AudioSourceFactory` | `Soundscape` |

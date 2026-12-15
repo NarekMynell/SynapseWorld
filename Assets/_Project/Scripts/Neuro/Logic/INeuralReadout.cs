@@ -2,7 +2,7 @@ namespace SynapseWorld.Neuro.Logic
 {
     public interface INeuralReadout
     {
-        Connectome Connectome { get; }
+        IConnectome Connectome { get; }
 
         // Calcium-indicator-like signal: 0 at rest, toward 1 when strongly active, negative when hyperpolarised.
         float Activity(int cell);

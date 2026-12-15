@@ -11,7 +11,9 @@ namespace SynapseWorld.Core.Tests.Architecture
         [Test]
         public void CodeFollowsTheArchitectureRules()
         {
-            var options = new ArchitectureAuditOptions("SynapseWorld");
+            var options = new ArchitectureAuditOptions("SynapseWorld")
+                .Allow("no-contract", "SynapseWorld.Neuro.Display.NervousSystemRenderer+Display",
+                    "A private nested set of GPU buffers for one animal, created and drawn only by its renderer; no other code can name the type.");
 
             var report = ArchitectureAudit.Run(options);
             ProofReceipt.Write("architecture", report.IsClean, report.ToString());

@@ -8,6 +8,6 @@ namespace SynapseWorld.Neuro
     public interface IConnectomeLibrary
     {
         // Loads Connectomes/<file>.cnx once and shares it between every animal of the species.
-        UniTask<Connectome> LoadAsync(string file, IProgress<float> progress, CancellationToken cancellationToken);
+        UniTask<IConnectome> LoadAsync(string file, IProgress<float> progress, CancellationToken cancellationToken);
     }
 }

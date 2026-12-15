@@ -10,7 +10,7 @@ namespace SynapseWorld.UI.Presenters
     // Brand, simulated time, achieved real-time factor, transport, and the view switches.
     internal sealed class TopBarPresenter : IStartable, ITickable
     {
-        private static readonly float[] Speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f };
+        private readonly float[] _speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f };
 
         private readonly IUiLayout _layout;
         private readonly ISimulationClock _clock;
@@ -19,7 +19,7 @@ namespace SynapseWorld.UI.Presenters
         private readonly ICameraRig _rig;
         private readonly INeuralView _neural;
         private readonly IHelpView _help;
-        private readonly Button[] _speedButtons = new Button[Speeds.Length];
+        private readonly Button[] _speedButtons = new Button[5];
         private Label _clockLabel, _factorLabel;
         private Button _play, _neuralButton, _monitorButton;
         private GlyphElement _playGlyph;
@@ -51,9 +51,9 @@ namespace SynapseWorld.UI.Presenters
             _playGlyph = _play.Q<GlyphElement>();
             left.Add(_play);
             var segment = Widgets.Box("sw-segment");
-            for (var i = 0; i < Speeds.Length; i++)
+            for (var i = 0; i < _speeds.Length; i++)
             {
-                var speed = Speeds[i];
+                var speed = _speeds[i];
                 _speedButtons[i] = Widgets.Button(null, speed < 1f ? $"{speed:0.##}×" : $"{speed:0}×", $"Simulation speed {speed}× real time ({i + 1})", () => SetSpeed(speed));
                 segment.Add(_speedButtons[i]);
             }
@@ -96,7 +96,7 @@ namespace SynapseWorld.UI.Presenters
         private void SetSpeed(float speed)
         {
             _control.SetSpeed(speed);
-            for (var i = 0; i < Speeds.Length; i++) Widgets.SetOn(_speedButtons[i], UnityEngine.Mathf.Approximately(Speeds[i], speed));
+            for (var i = 0; i < _speeds.Length; i++) Widgets.SetOn(_speedButtons[i], UnityEngine.Mathf.Approximately(_speeds[i], speed));
         }
     }
 }

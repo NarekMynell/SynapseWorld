@@ -4,10 +4,10 @@ using System.Collections.Generic;
 namespace SynapseWorld.Neuro.Logic
 {
     // Immutable wiring diagram of one species as published, in the shared body frame (mm, +Z anterior, +Y dorsal, +X right).
-    public sealed class Connectome
+    internal sealed class Connectome : IConnectome
     {
         public Connectome(
-            ConnectomeMetadata metadata, CellTable cells, SynapseMatrix chemical, SynapseMatrix gapJunctions,
+            ConnectomeMetadata metadata, ICellTable cells, ISynapseMatrix chemical, ISynapseMatrix gapJunctions,
             IReadOnlyDictionary<string, int[]> groups, ulong[] externalIds, CellMorphology morphology)
         {
             Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
@@ -21,13 +21,13 @@ namespace SynapseWorld.Neuro.Logic
 
         public ConnectomeMetadata Metadata { get; }
 
-        public CellTable Cells { get; }
+        public ICellTable Cells { get; }
 
         // Rows are presynaptic cells; weights are signed synapse counts (negative: inhibitory).
-        public SynapseMatrix Chemical { get; }
+        public ISynapseMatrix Chemical { get; }
 
         // Symmetric; weights are junction counts.
-        public SynapseMatrix GapJunctions { get; }
+        public ISynapseMatrix GapJunctions { get; }
 
         public IReadOnlyDictionary<string, int[]> Groups { get; }
 

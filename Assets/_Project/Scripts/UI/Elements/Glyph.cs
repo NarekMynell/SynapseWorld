@@ -1,6 +1,6 @@
 namespace SynapseWorld.UI.Elements
 {
-    public enum Glyph
+    internal enum Glyph
     {
         Logo,
         Select,

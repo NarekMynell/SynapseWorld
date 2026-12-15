@@ -9,11 +9,11 @@ namespace SynapseWorld.Neuro
 
         public NeuralNetworkFactory(IGpuBrainCluster gpu) => _gpu = gpu;
 
-        public INeuralNetwork CreateGraded(Connectome connectome, GradedNetworkSettings settings) => new GradedNetwork(connectome, settings);
+        public INeuralNetwork CreateGraded(IConnectome connectome, GradedNetworkSettings settings) => new GradedNetwork(connectome, settings);
 
-        public INeuralNetwork CreateSpiking(Connectome connectome, SpikingNetworkSettings settings) => new SpikingNetwork(connectome, settings);
+        public INeuralNetwork CreateSpiking(IConnectome connectome, SpikingNetworkSettings settings) => new SpikingNetwork(connectome, settings);
 
-        public bool TryCreateGpuSpiking(Connectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network) =>
+        public bool TryCreateGpuSpiking(IConnectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network) =>
             _gpu.TryAcquire(connectome, settings, out network);
 
         public void Release(INeuralNetwork network) => _gpu.Release(network);

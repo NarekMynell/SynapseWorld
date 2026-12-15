@@ -20,8 +20,8 @@ namespace SynapseWorld.Neuro.Gpu
         private const int GroupSize = 64;
         private const int MaxSynapseCount = 8191;
 
-        private static readonly string[] SensoryPrefixes = { "grn.", "orn.", "photo.", "jo.", "mechano.", "thermo.", "hygro." };
-        private static readonly string[] MonitorPrefixes = { "dn.", "motor." };
+        private readonly string[] _sensoryPrefixes = { "grn.", "orn.", "photo.", "jo.", "mechano.", "thermo.", "hygro." };
+        private readonly string[] _monitorPrefixes = { "dn.", "motor." };
 
         private static readonly int CellsId = Shader.PropertyToID("_Cells");
         private static readonly int AnimalsId = Shader.PropertyToID("_Animals");
@@ -57,10 +57,11 @@ namespace SynapseWorld.Neuro.Gpu
         private static readonly int WriteSlotId = Shader.PropertyToID("_WriteSlot");
 
         private readonly NeuroConfig _config;
+        private readonly IGpuBrainInstanceFactory _instanceFactory;
         private readonly Queue<float> _readbackDurations = new Queue<float>();
-        private Connectome _connectome;
+        private IConnectome _connectome;
         private SpikingNetworkSettings _settings;
-        private GpuBrainInstance[] _instances;
+        private IGpuBrainInstance[] _instances;
         private GraphicsBuffer _rowStart, _edges, _cellSlots, _rates, _state, _inputRing, _spikeList, _spikeCount, _monitorCounts;
         private CommandBuffer _commands;
         private Vector2Int[] _slots;
@@ -75,7 +76,11 @@ namespace SynapseWorld.Neuro.Gpu
         private bool _ratesDirty;
         private bool _slotsDirty;
 
-        public GpuBrainCluster(NeuroConfig config) => _config = config;
+        public GpuBrainCluster(NeuroConfig config, IGpuBrainInstanceFactory instanceFactory)
+        {
+            _config = config;
+            _instanceFactory = instanceFactory;
+        }
 
         public SimulationPhase Phase => SimulationPhase.Neural;
 
@@ -89,7 +94,7 @@ namespace SynapseWorld.Neuro.Gpu
 
         public GraphicsBuffer State => _state;
 
-        public bool TryAcquire(Connectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network)
+        public bool TryAcquire(IConnectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network)
         {
             network = null;
             if (!IsSupported) return false;
@@ -100,7 +105,7 @@ namespace SynapseWorld.Neuro.Gpu
             {
                 if (_instances[animal] != null) continue;
                 ResetAnimal(animal);
-                _instances[animal] = new GpuBrainInstance(this, animal, connectome);
+                _instances[animal] = _instanceFactory.Create(this, animal, connectome);
                 network = _instances[animal];
                 return true;
             }
@@ -110,7 +115,7 @@ namespace SynapseWorld.Neuro.Gpu
 
         public void Release(INeuralNetwork network)
         {
-            if (!(network is GpuBrainInstance instance) || _instances == null) return;
+            if (!(network is IGpuBrainInstance instance) || _instances == null) return;
             if (!ReferenceEquals(_instances[instance.Animal], instance)) return;
             Array.Clear(_rateStaging, instance.Animal * _drives, _drives);
             _ratesDirty = true;
@@ -198,13 +203,13 @@ namespace SynapseWorld.Neuro.Gpu
             _connectome = null;
         }
 
-        private void Initialise(Connectome connectome, SpikingNetworkSettings settings)
+        private void Initialise(IConnectome connectome, SpikingNetworkSettings settings)
         {
             _connectome = connectome;
             _settings = settings;
             _cells = connectome.CellCount;
             var animals = _config.GpuCapacity;
-            _instances = new GpuBrainInstance[animals];
+            _instances = new IGpuBrainInstance[animals];
             var dt = _config.GpuTimeStep;
             _delaySteps = Mathf.Max(1, Mathf.RoundToInt(settings.SynapticDelay / dt));
             _refractorySteps = Mathf.Max(1, Mathf.RoundToInt(settings.RefractoryPeriod / dt));
@@ -215,8 +220,8 @@ namespace SynapseWorld.Neuro.Gpu
             var monitored = new List<int>();
             foreach (var group in connectome.Groups)
             {
-                if (StartsWithAny(group.Key, SensoryPrefixes)) foreach (var cell in group.Value) if (_slots[cell].x < 0) _slots[cell].x = _sensorySlots++;
-                if (StartsWithAny(group.Key, MonitorPrefixes)) foreach (var cell in group.Value) if (_slots[cell].y < 0) { _slots[cell].y = monitored.Count; monitored.Add(cell); }
+                if (StartsWithAny(group.Key, _sensoryPrefixes)) foreach (var cell in group.Value) if (_slots[cell].x < 0) _slots[cell].x = _sensorySlots++;
+                if (StartsWithAny(group.Key, _monitorPrefixes)) foreach (var cell in group.Value) if (_slots[cell].y < 0) { _slots[cell].y = monitored.Count; monitored.Add(cell); }
             }
 
             _nextStimulusSlot = _sensorySlots;

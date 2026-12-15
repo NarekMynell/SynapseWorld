@@ -4,6 +4,6 @@ namespace SynapseWorld.Organisms.Core
 {
     internal interface IOrganismPopulation
     {
-        IReadOnlyList<Organism> Members { get; }
+        IReadOnlyList<ILivingOrganism> Members { get; }
     }
 }

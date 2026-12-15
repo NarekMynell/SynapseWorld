@@ -10,7 +10,7 @@ namespace SynapseWorld.UI.Presenters
     // The experimenter's tools with their settings shown above the dock.
     internal sealed class ToolDockPresenter : IStartable
     {
-        private static readonly (ToolKind Tool, Glyph Glyph, string Key, string Tip)[] Tools =
+        private readonly (ToolKind Tool, Glyph Glyph, string Key, string Tip)[] _catalogue =
         {
             (ToolKind.Select, Glyph.Select, "V", "Select and inspect. Double-click an animal to follow it."),
             (ToolKind.Touch, Glyph.Touch, "T", "Touch an animal with a hair (gentle) or a probe (harsh)."),
@@ -37,7 +37,7 @@ namespace SynapseWorld.UI.Presenters
 
         public void Start()
         {
-            foreach (var (tool, glyph, key, tip) in Tools)
+            foreach (var (tool, glyph, key, tip) in _catalogue)
             {
                 var button = Widgets.Button(glyph, null, $"{tip} ({key})", () => _tools.Use(tool), "sw-tool");
                 button.Add(Widgets.Text(key, "sw-key", "sw-mono"));

@@ -24,7 +24,7 @@ namespace SynapseWorld.Organisms.Fly
         private int _eyeMask;
         private float _eyeAdaptedLeft = 1f, _eyeAdaptedRight = 1f;
 
-        private void SetUpSenses(Connectome c)
+        private void SetUpSenses(IConnectome c)
         {
             _eyeMask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Organisms, HabitatLayers.Water);
             for (var eye = 0; eye < 2; eye++)
@@ -240,7 +240,7 @@ namespace SynapseWorld.Organisms.Fly
             _readings[7] = new SensorReading("Air flow", env.Airflow.magnitude, "mm/s", Mathf.Clamp01(env.Airflow.magnitude / 300f));
         }
 
-        private static int[] CellGroupsOfPrefix(Connectome c, string prefix)
+        private static int[] CellGroupsOfPrefix(IConnectome c, string prefix)
         {
             var list = new List<int>();
             foreach (var group in c.Groups) if (group.Key.StartsWith(prefix, StringComparison.Ordinal)) list.AddRange(group.Value);

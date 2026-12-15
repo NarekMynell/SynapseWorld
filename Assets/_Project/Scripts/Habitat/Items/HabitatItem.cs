@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SynapseWorld.Habitat.Items
 {
-    internal sealed class HabitatItem : IHabitatItem
+    internal sealed class HabitatItem : IOwnedHabitatItem
     {
         public HabitatItem(int id, SubstanceDefinition substance, Vector3 position, Vector3 normal, IHabitatItemView view)
         {
@@ -25,6 +25,8 @@ namespace SynapseWorld.Habitat.Items
         public float Amount { get; private set; } = 1f;
 
         public IHabitatItemView View { get; }
+
+        public void Dispose() => View.Dispose();
 
         public void Consume(float fraction)
         {

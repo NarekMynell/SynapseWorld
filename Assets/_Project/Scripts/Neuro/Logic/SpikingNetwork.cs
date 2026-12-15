@@ -42,7 +42,7 @@ namespace SynapseWorld.Neuro.Logic
         private long _step;
         private double _pending;
 
-        public SpikingNetwork(Connectome connectome, SpikingNetworkSettings settings)
+        public SpikingNetwork(IConnectome connectome, SpikingNetworkSettings settings)
         {
             Connectome = connectome ?? throw new ArgumentNullException(nameof(connectome));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -84,7 +84,7 @@ namespace SynapseWorld.Neuro.Logic
             }
         }
 
-        public Connectome Connectome { get; }
+        public IConnectome Connectome { get; }
 
         public double Time => _step * (double)_settings.TimeStep;
 

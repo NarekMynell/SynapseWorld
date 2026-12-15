@@ -68,7 +68,7 @@ namespace SynapseWorld.Neuro.Display
         private sealed class Display : IDisposable
         {
             private readonly INeuralDisplaySubject _subject;
-            private readonly Connectome _connectome;
+            private readonly IConnectome _connectome;
             private readonly GraphicsBuffer _cells;
             private readonly GraphicsBuffer _segments;
             private readonly GraphicsBuffer _activity;

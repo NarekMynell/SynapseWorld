@@ -17,7 +17,8 @@ namespace SynapseWorld.Neuro
         {
             if (_config == null) throw new MissingReferenceException($"{name}: neuro config is not assigned.");
             builder.RegisterInstance(_config);
-            builder.Register<IConnectomeDecoder>(_ => new ConnectomeDecoder(), Lifetime.Singleton);
+            builder.Register<IConnectomeFactory>(_ => new ConnectomeFactory(), Lifetime.Singleton);
+            builder.Register<GpuBrainInstanceFactory>(Lifetime.Singleton).As<IGpuBrainInstanceFactory>();
             builder.Register<ConnectomeLibrary>(Lifetime.Singleton).As<IConnectomeLibrary>();
             builder.Register<GpuBrainCluster>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<NeuralNetworkFactory>(Lifetime.Singleton).As<INeuralNetworkFactory>();

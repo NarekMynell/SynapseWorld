@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace SynapseWorld.UI.Elements
 {
     // Line icons drawn with the vector API, crisp at any scale and coloured by the element's text colour.
-    public sealed class GlyphElement : VisualElement
+    internal sealed class GlyphElement : VisualElement
     {
         private Glyph _glyph;
 

@@ -3,7 +3,7 @@ using SynapseWorld.Neuro.Logic;
 
 namespace SynapseWorld.Neuro.Tests
 {
-    public sealed class ConnectomeDecoderTests
+    public sealed class ConnectomeFactoryTests
     {
         [Test]
         public void Worm_HasNeuronsMusclesAndBothSynapseKinds()

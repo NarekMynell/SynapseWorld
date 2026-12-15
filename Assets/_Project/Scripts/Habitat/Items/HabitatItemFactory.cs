@@ -21,7 +21,14 @@ namespace SynapseWorld.Habitat.Items
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
         }
 
-        public IHabitatItemView Create(SubstanceDefinition substance, Vector3 position, Vector3 normal)
+        public IOwnedHabitatItem Create(int id, SubstanceDefinition substance, Vector3 position, Vector3 normal)
+        {
+            var item = new HabitatItem(id, substance, position, normal, CreateView(substance, position, normal));
+            item.View.Bind(item);
+            return item;
+        }
+
+        private IHabitatItemView CreateView(SubstanceDefinition substance, Vector3 position, Vector3 normal)
         {
             var go = new GameObject(substance.DisplayName) { layer = _layer };
             go.transform.SetParent(_root, false);

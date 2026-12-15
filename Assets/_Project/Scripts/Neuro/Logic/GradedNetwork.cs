@@ -27,7 +27,7 @@ namespace SynapseWorld.Neuro.Logic
         private double _time;
         private double _pending;
 
-        public GradedNetwork(Connectome connectome, GradedNetworkSettings settings)
+        public GradedNetwork(IConnectome connectome, GradedNetworkSettings settings)
         {
             Connectome = connectome ?? throw new ArgumentNullException(nameof(connectome));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -61,7 +61,7 @@ namespace SynapseWorld.Neuro.Logic
             SettleAtRest();
         }
 
-        public Connectome Connectome { get; }
+        public IConnectome Connectome { get; }
 
         public double Time => _time;
 
