@@ -116,18 +116,25 @@ namespace SynapseWorld.App.Editor
             var nectar = Substance(s + "Nectar.asset", "Nectar", "Floral sugar with phenylacetaldehyde.", SubstanceShape.Drop, 0.8f,
                 new Color(0.98f, 0.92f, 0.6f, 0.7f), Color.white, 600f, 0f, 0f, 0.6f, 0f, 0f, 0f, 1f, new[] { new OdorEmission(Odorant.Phenylacetaldehyde, 25f) }, 0f, 1f);
 
+            var candy = Substance(s + "Candy.asset", "Fruit candy", "A boiled sweet: hard sucrose with a trace of fruit esters. Flies taste it with their feet and lick it.", SubstanceShape.Drop, 3f,
+                new Color(0.86f, 0.16f, 0.2f, 0.9f), new Color(1f, 0.55f, 0.5f, 1f), 900f, 0f, 0f, 0.05f, 2f, 0f, 0.85f, 1.5f,
+                new[] { new OdorEmission(Odorant.EthylButyrate, 25f), new OdorEmission(Odorant.IsoamylAcetate, 15f) }, 0f, 1f);
+            var syrup = Substance(s + "Syrup.asset", "Sugar syrup", "A drop of thick sucrose syrup, about 1.5 M.", SubstanceShape.Drop, 2.2f,
+                new Color(0.86f, 0.62f, 0.2f, 0.8f), Color.white, 1500f, 0f, 0f, 0.55f, 0f, 0f, 0f, 2.5f, new OdorEmission[0], 0f, 1f);
+
             var config = Asset<HabitatConfig>(Configs + "/Habitat/HabitatConfig.asset");
             Set(config, "_natureShader", Shader("Nature"));
             Set(config, "_waterShader", Shader("Water"));
             Set(config, "_glassShader", Shader("Glass"));
             Set(config, "_overlayShader", Shader("Overlay"));
             Set(config, "_translucentShader", Shader("Translucent"));
-            Set(config, "_catalog", new[] { sucrose, salt, quinine, vinegar, yeast, bacteria, water, ethanol, diacetyl, nonanone, benzaldehyde, mould, banana, apple });
+            Set(config, "_catalog", new[] { sucrose, syrup, candy, salt, quinine, vinegar, yeast, bacteria, water, ethanol, diacetyl, nonanone, benzaldehyde, mould, banana, apple });
             Set(config, "_banana", banana);
             Set(config, "_apple", apple);
             Set(config, "_yeast", yeast);
             Set(config, "_bacteria", bacteria);
             Set(config, "_nectar", nectar);
+            Set(config, "_candy", candy);
             return config;
         }
 

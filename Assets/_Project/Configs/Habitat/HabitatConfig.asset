@@ -40,6 +40,8 @@ MonoBehaviour:
   _translucentShader: {fileID: 4800000, guid: d77c66e3dac40f34d9fe1225e658ec43, type: 3}
   _catalog:
   - {fileID: 11400000, guid: 4fea1e8aa5c2f3545bc27af008347ea1, type: 2}
+  - {fileID: 11400000, guid: 96b36ffde809d2f4cabb9088e5b3b755, type: 2}
+  - {fileID: 11400000, guid: d2bc00fc038827d459047d05b27b90bb, type: 2}
   - {fileID: 11400000, guid: 92988df4d985dda419cc5cddc6726b1b, type: 2}
   - {fileID: 11400000, guid: 066c31eae442b85429feb8387187e5a3, type: 2}
   - {fileID: 11400000, guid: 62ae52e75d407914680a9bc59660b615, type: 2}
@@ -58,3 +60,4 @@ MonoBehaviour:
   _yeast: {fileID: 11400000, guid: 0192d0ca6b371864591e5f4b57273f39, type: 2}
   _bacteria: {fileID: 11400000, guid: 4de4fa4c559be8a488a55f585b856dfe, type: 2}
   _nectar: {fileID: 11400000, guid: f62b383c51b855547a3a74fdcfe89192, type: 2}
+  _candy: {fileID: 11400000, guid: d2bc00fc038827d459047d05b27b90bb, type: 2}

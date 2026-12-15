@@ -456,9 +456,11 @@ namespace SynapseWorld.Habitat.Building
             if (_config.Yeast != null) _items.Place(_config.Yeast, banana + new Vector3(3f, _config.Banana != null ? _config.Banana.Radius * 0.35f : 0f, 2f), Vector3.up);
             if (_config.Apple != null) _items.Place(_config.Apple, Ground(-12f, -36f), Vector3.up);
             if (_config.Bacteria != null) _items.Place(_config.Bacteria, Ground(-80f, -26f) + Vector3.up * 0.05f, Vector3.up);
+            if (_config.Candy != null) _items.Place(_config.Candy, Ground(-4f, -50f), Vector3.up);
             _reserved.Add(new Vector3(-50f, 16f, 24f));
             _reserved.Add(new Vector3(-12f, 14f, -36f));
             _reserved.Add(new Vector3(-80f, 18f, -26f));
+            _reserved.Add(new Vector3(-4f, 6f, -50f));
         }
 
         // Tall grass grows at the back and along the sides, shorter sedge in the middle ground, nothing in front, so

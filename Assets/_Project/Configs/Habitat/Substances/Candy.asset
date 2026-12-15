@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
+  m_Name: Candy
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
+  _displayName: Fruit candy
+  _description: 'A boiled sweet: hard sucrose with a trace of fruit esters. Flies taste it with their feet and lick it.'
+  _shape: 0
+  _radius: 3
+  _color: {r: 0.86, g: 0.16, b: 0.2, a: 0.9}
+  _secondaryColor: {r: 1, g: 0.55, b: 0.5, a: 1}
+  _sugar: 900
+  _salt: 0
+  _bitter: 0
+  _water: 0.05
+  _acid: 2
+  _bacteria: 0
+  _hardness: 0.85
+  _spread: 1.5
+  _odors:
+  - _odorant: 8
+    _rate: 25
+  - _odorant: 3
+    _rate: 15
+  _temperatureOffset: 0
+  _nutrition: 1

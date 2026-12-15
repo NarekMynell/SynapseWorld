@@ -51,6 +51,7 @@ namespace SynapseWorld.Habitat.Configs
         [SerializeField] private SubstanceDefinition _yeast;
         [SerializeField] private SubstanceDefinition _bacteria;
         [SerializeField] private SubstanceDefinition _nectar;
+        [SerializeField] private SubstanceDefinition _candy;
 
         public Vector3 InteriorSize => _interiorSize;
 
@@ -115,5 +116,7 @@ namespace SynapseWorld.Habitat.Configs
         public SubstanceDefinition Bacteria => _bacteria;
 
         public SubstanceDefinition Nectar => _nectar;
+
+        public SubstanceDefinition Candy => _candy;
     }
 }
