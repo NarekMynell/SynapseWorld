@@ -59,6 +59,7 @@ Shader "SynapseWorld/Creature"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
+            #define SW_ORGANISM 1
             #include "Include/SWLitPasses.hlsl"
 
             void SWSurface(Varyings input, inout SWSurfaceOutput o)

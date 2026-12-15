@@ -117,7 +117,16 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
         color.rgb += o.albedo * o.translucency * back * light.color * light.shadowAttenuation;
     }
 
-    color.rgb = lerp(color.rgb, color.rgb * 0.08, _SW_XRay);
+    #if defined(SW_ORGANISM)
+        // In the nervous-system view an animal is a ghost: a dim, half-dissolved body with a bright rim, so the cells
+        // and fibres inside it read against it.
+        float rim = pow(1.0 - saturate(dot(o.normalWS, inputData.viewDirectionWS)), 3.0);
+        float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
+        clip(dither - 0.5 * _SW_XRay);
+        color.rgb = lerp(color.rgb, color.rgb * 0.18 + float3(0.16, 0.2, 0.26) * rim, _SW_XRay);
+    #else
+        color.rgb = lerp(color.rgb, color.rgb * 0.08, _SW_XRay);
+    #endif
     color.a = o.alpha;
     return color;
 }

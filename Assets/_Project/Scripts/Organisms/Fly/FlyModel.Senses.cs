@@ -151,9 +151,16 @@ namespace SynapseWorld.Organisms.Fly
             CellGroups.Drive(_network, _auditory, 160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f));
 
             // Wind-sensitive JO neurons follow steady antennal deflection; each side reports air arriving from its own side.
-            var flow = Quaternion.Inverse(_rotation) * env.Airflow;
-            CellGroups.Drive(_network, _windLeft, 120f * Mathf.Clamp01(Mathf.Max(0f, flow.x) / 400f));
-            CellGroups.Drive(_network, _windRight, 120f * Mathf.Clamp01(Mathf.Max(0f, -flow.x) / 400f));
+            // The air the antennae feel is the air relative to the fly, so its own flight and its fall count too.
+            var own = _state == FlyState.Flying ? _velocity : Vector3.zero;
+            var flow = Quaternion.Inverse(_rotation) * (env.Airflow - own);
+            // Air meeting the head from the front or from below deflects both antennae.
+            var head_on = Mathf.Max(0f, -flow.z) + Mathf.Abs(flow.y);
+            // The same neurons carry gravity: the antennae sag under their own weight, and the weight is what the neurons
+            // read (Kamikouchi et al. 2009). It is gone in free fall, and grows as the body leans away from upright.
+            var weight = _falling ? 0f : 1f - Vector3.Dot(_rotation * Vector3.up, Vector3.up);
+            CellGroups.Drive(_network, _windLeft, 120f * Mathf.Clamp01((Mathf.Max(0f, flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
+            CellGroups.Drive(_network, _windRight, 120f * Mathf.Clamp01((Mathf.Max(0f, -flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
 
             // Bristles: touch, substrate vibration felt through the legs, strong gusts.
             CellGroups.Drive(_network, _bristles, 150f * _bristleTouch + 25f * Mathf.Clamp01(env.Vibration / 10f) + 20f * Mathf.Clamp01((flow.magnitude - 150f) / 300f));
@@ -169,7 +176,7 @@ namespace SynapseWorld.Organisms.Fly
             _readings[5] = new SensorReading("Temperature", env.Temperature, "°C", Mathf.InverseLerp(10f, 35f, env.Temperature));
             _readings[6] = new SensorReading("Humidity", env.Humidity * 100f, "% RH", env.Humidity);
             _readings[7] = new SensorReading("Sound (antennae)", env.SoundVelocity, "mm/s", sound);
-            _readings[8] = new SensorReading("Air flow", env.Airflow.magnitude, "mm/s", Mathf.Clamp01(env.Airflow.magnitude / 300f));
+            _readings[8] = new SensorReading("Air flow", flow.magnitude, "mm/s", Mathf.Clamp01(flow.magnitude / 300f));
         }
 
         private static int[] CellGroupsOfPrefix(IConnectome c, string prefix)

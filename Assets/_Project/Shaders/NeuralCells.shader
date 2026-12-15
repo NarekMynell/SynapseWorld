@@ -44,7 +44,7 @@ Shader "SynapseWorld/NeuralCells"
         {
             float on = saturate(a * _ActivityScale);
             float off = saturate(-a * _ActivityScale);
-            float3 rest = ClassColour(cls) * 0.06;
+            float3 rest = ClassColour(cls) * 0.3;
             float3 lit = lerp(float3(0.20, 0.85, 0.35), float3(0.92, 1.00, 0.80), on * on);
             return rest + lit * on * 1.6 - rest * off * 0.8 + float3(0.05, 0.12, 0.35) * off * 0.4;
         }

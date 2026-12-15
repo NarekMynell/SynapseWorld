@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SynapseWorld.Habitat.Items
 {
-    public interface IHabitatItemView
+    internal interface IHabitatItemView
     {
         IHabitatItem Item { get; }
 
@@ -11,6 +11,12 @@ namespace SynapseWorld.Habitat.Items
         void ShowAmount(float amount);
 
         Collider[] Colliders { get; }
+
+        // Where the item is now: it moves when it is a rigid body.
+        Vector3 Position { get; }
+
+        // Gives the item weight: from now on, put down, it falls and rolls.
+        void MakeRigid(IPropRegistry registry);
 
         void Place(Vector3 position, Vector3 normal);
 

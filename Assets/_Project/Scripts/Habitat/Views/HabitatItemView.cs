@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SynapseWorld.Habitat.Views
 {
     [DisallowMultipleComponent]
-    public sealed class HabitatItemView : MonoBehaviour, IHabitatItemView
+    internal sealed class HabitatItemView : MonoBehaviour, IHabitatItemView
     {
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private const int CarriedLayer = 2;
@@ -14,6 +14,8 @@ namespace SynapseWorld.Habitat.Views
         private Vector3 _fullScale = Vector3.one;
         private Quaternion _spin = Quaternion.identity;
         private int _layer;
+        private RigidProp _rigid;
+        private float _holdHeight;
 
         public IHabitatItem Item { get; private set; }
 
@@ -28,13 +30,28 @@ namespace SynapseWorld.Habitat.Views
             Colliders = GetComponentsInChildren<Collider>();
         }
 
-        public void Place(Vector3 position, Vector3 normal) =>
-            transform.SetPositionAndRotation(position, Quaternion.FromToRotation(Vector3.up, normal) * _spin);
+        public Vector3 Position => transform.position;
+
+        public void MakeRigid(IPropRegistry registry)
+        {
+            _rigid = new RigidProp(gameObject, registry);
+            _holdHeight = 0.6f + Item.Substance.Radius * 0.3f;
+        }
+
+        public void Place(Vector3 position, Vector3 normal)
+        {
+            var rotation = Quaternion.FromToRotation(Vector3.up, normal) * _spin;
+            if (_rigid != null) _rigid.Place(position + normal * _holdHeight, rotation);
+            else transform.SetPositionAndRotation(position, rotation);
+        }
 
         public void SetCarried(bool carried)
         {
             var layer = carried ? CarriedLayer : _layer;
             foreach (var part in GetComponentsInChildren<Transform>()) part.gameObject.layer = layer;
+            if (_rigid == null) return;
+            if (carried) _rigid.Hold();
+            else _rigid.Release();
         }
 
         public void Own(Mesh mesh) => _meshes.Add(mesh);

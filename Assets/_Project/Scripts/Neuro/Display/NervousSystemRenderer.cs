@@ -34,6 +34,10 @@ namespace SynapseWorld.Neuro.Display
             _neuritesMaterial = new Material(config.NeuritesShader) { name = "Neurites" };
         }
 
+        public bool ShowCells { get; set; } = true;
+
+        public bool ShowFibres { get; set; } = true;
+
         public void Show(INeuralDisplaySubject subject)
         {
             if (_displays.ContainsKey(subject)) return;
@@ -53,7 +57,7 @@ namespace SynapseWorld.Neuro.Display
 
         public void LateTick()
         {
-            for (var i = 0; i < _order.Count; i++) _displays[_order[i]].Draw(_cellsMaterial, _neuritesMaterial);
+            for (var i = 0; i < _order.Count; i++) _displays[_order[i]].Draw(_cellsMaterial, _neuritesMaterial, ShowCells, ShowFibres);
         }
 
         public void Dispose()
@@ -107,7 +111,28 @@ namespace SynapseWorld.Neuro.Display
                         }
                     }
                 }
-                else if (_connectome.Chemical.EntryCount <= MaxWiringSegments)
+                else if (_connectome.Chemical.EntryCount > MaxWiringSegments)
+                {
+                    // Too many connections to draw one by one, and no fibre shapes published: each cell gets one line
+                    // to the partner it is most strongly wired to. That is a reading of the wiring, not a neurite.
+                    var chemical = _connectome.Chemical;
+                    for (var pre = 0; pre < n; pre++)
+                    {
+                        var best = -1;
+                        var weight = 0;
+                        for (var k = chemical.RowStart[pre]; k < chemical.RowStart[pre + 1]; k++)
+                        {
+                            if (Mathf.Abs(chemical.Weights[k]) <= weight) continue;
+                            weight = Mathf.Abs(chemical.Weights[k]);
+                            best = chemical.Targets[k];
+                        }
+
+                        if (best < 0) continue;
+                        points.Add(new Vector4(cells.X[pre], cells.Y[pre], cells.Z[pre], pre));
+                        points.Add(new Vector4(cells.X[best], cells.Y[best], cells.Z[best], pre));
+                    }
+                }
+                else
                 {
                     var chemical = _connectome.Chemical;
                     for (var pre = 0; pre < n; pre++)
@@ -146,7 +171,7 @@ namespace SynapseWorld.Neuro.Display
                 _segmentProperties.SetFloat(LineWidthId, size * 0.3f);
             }
 
-            public void Draw(Material cellsMaterial, Material neuritesMaterial)
+            public void Draw(Material cellsMaterial, Material neuritesMaterial, bool showCells, bool showFibres)
             {
                 var n = _connectome.CellCount;
                 var matrix = _subject.BodyToWorld;
@@ -190,12 +215,13 @@ namespace SynapseWorld.Neuro.Display
                 }
 
                 var bounds = _subject.WorldBounds;
-                if (_segmentCount > 0)
+                if (_segmentCount > 0 && showFibres)
                 {
                     var segments = new RenderParams(neuritesMaterial) { matProps = _segmentProperties, worldBounds = bounds };
                     Graphics.RenderPrimitives(segments, MeshTopology.Triangles, _segmentCount * 6);
                 }
 
+                if (!showCells) return;
                 var cells = new RenderParams(cellsMaterial) { matProps = _cellProperties, worldBounds = bounds };
                 Graphics.RenderPrimitives(cells, MeshTopology.Triangles, n * 6);
             }

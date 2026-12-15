@@ -19,6 +19,7 @@ namespace SynapseWorld.Interaction
     {
         private const float DoubleClickSeconds = 0.3f;
         private const float PickRadiusPixels = 18f;
+        private const float PropPickPixels = 12f;
 
         private readonly ICameraRig _rig;
         private readonly IPointerBlocker _blocker;
@@ -68,7 +69,7 @@ namespace SynapseWorld.Interaction
 
         public void Tick()
         {
-            var mouse = Mouse.current;
+            var mouse = Pointer.current;
             if (mouse == null) return;
             var position = mouse.position.ReadValue();
             var overInterface = _blocker.IsOverInterface(position);
@@ -115,9 +116,12 @@ namespace SynapseWorld.Interaction
                 _props.TryFind(solid.collider, out loose);
             }
 
+            // Small things are a few pixels across: the one nearest the pointer is the one meant.
+            if (grabbing && hovered == null && loose == null && !overInterface) loose = NearestProp(ray);
+
             _grabControl.Hover(loose);
             if (_holding) Hold(mouse, ray, hasScene, sceneHit);
-            if (overInterface || !mouse.leftButton.wasPressedThisFrame) return;
+            if (overInterface || !mouse.press.wasPressedThisFrame) return;
 
             switch (_tools.Active)
             {
@@ -192,17 +196,45 @@ namespace SynapseWorld.Interaction
         }
 
         // The carried thing rests on whatever solid surface is under the pointer; letting go leaves it there.
-        private void Carry(Mouse mouse, Ray ray)
+        private void Carry(Pointer mouse, Ray ray)
         {
             var held = _grab.Held;
             var position = mouse.position.ReadValue();
             if ((position - _carryPress).magnitude > 3f) _carryMoved = true;
             if (_carryMoved && Physics.Raycast(ray, out var hit, 5000f, _surfaceMask, QueryTriggerInteraction.Ignore)) held.MoveTo(hit.point, hit.normal);
-            if (mouse.leftButton.isPressed) return;
+            if (mouse.press.isPressed) return;
             held.SetCarried(false);
             _grabControl.Hold(null);
             Physics.SyncTransforms();
             if (_carryMoved) _notices.Publish(new NoticeRaised($"{held.Label} moved", false));
+        }
+
+        // The loose thing whose centre is nearest the pointer, within a few pixels of its edge, and in plain view.
+        private IHabitatProp NearestProp(Ray ray)
+        {
+            var camera = _rig.Camera;
+            var perPixel = 2f * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, camera.pixelHeight);
+            IHabitatProp best = null;
+            var bestMiss = float.MaxValue;
+            var props = _props.All;
+            for (var i = 0; i < props.Count; i++)
+            {
+                var toProp = props[i].Position - ray.origin;
+                var depth = Vector3.Dot(toProp, ray.direction);
+                if (depth <= 0f) continue;
+                var miss = Vector3.Cross(ray.direction, toProp).magnitude - props[i].Radius * 0.7f - PropPickPixels * perPixel * depth;
+                if (miss >= 0f || miss >= bestMiss) continue;
+                bestMiss = miss;
+                best = props[i];
+            }
+
+            if (best == null) return null;
+            // Something solid in front of it hides it.
+            var target = best.Position;
+            if (Physics.Linecast(ray.origin, target, out var block, _surfaceMask, QueryTriggerInteraction.Ignore)
+                && Vector3.Distance(block.point, target) > best.Radius * 1.2f + 0.3f
+                && !(_props.TryFind(block.collider, out var front) && front == best)) return null;
+            return best;
         }
 
         // Animals are millimetres long; at overview distance a pick radius on screen makes them selectable.
@@ -224,9 +256,9 @@ namespace SynapseWorld.Interaction
             return best;
         }
 
-        private void Hold(Mouse mouse, Ray ray, bool hasScene, RaycastHit hit)
+        private void Hold(Pointer mouse, Ray ray, bool hasScene, RaycastHit hit)
         {
-            if (!mouse.leftButton.isPressed)
+            if (!mouse.press.isPressed)
             {
                 _holding = false;
                 _stimuli.SetHeatProbe(false, Vector3.zero, 0f);
@@ -243,7 +275,7 @@ namespace SynapseWorld.Interaction
             }
         }
 
-        private void Place(Mouse mouse, Ray ray, bool overInterface)
+        private void Place(Pointer mouse, Ray ray, bool overInterface)
         {
             var armed = _placement.Armed;
             var has = false;
@@ -257,7 +289,7 @@ namespace SynapseWorld.Interaction
 
             _preview.Preview(has, valid, placed);
             var dragging = _preview.Dragging;
-            var release = dragging ? mouse.leftButton.wasReleasedThisFrame : mouse.leftButton.wasPressedThisFrame && !overInterface;
+            var release = dragging ? mouse.press.wasReleasedThisFrame : mouse.press.wasPressedThisFrame && !overInterface;
             if (!release) return;
             if (!has || !valid)
             {

@@ -32,7 +32,7 @@ namespace SynapseWorld.Organisms.Core
         public bool Step(IHabitatLayout layout, ISurface surface, float dt, float thrust, float yaw, float pitch, float roll, float sinking,
             float responseSeconds, out SurfaceContact contact)
         {
-            Rotation *= Quaternion.Euler(pitch * Mathf.Rad2Deg * dt, yaw * Mathf.Rad2Deg * dt, roll * Mathf.Rad2Deg * dt);
+            Rotation = Quaternion.Normalize(Rotation * Quaternion.Euler(pitch * Mathf.Rad2Deg * dt, yaw * Mathf.Rad2Deg * dt, roll * Mathf.Rad2Deg * dt));
             var target = Rotation * Vector3.forward * thrust + Vector3.down * sinking;
             Velocity = Vector3.Lerp(Velocity, target, 1f - Mathf.Exp(-dt / Mathf.Max(responseSeconds, 1e-3f)));
             var touched = surface.Sweep(Position, Position + Velocity * dt, _radius, out var reached, out contact);

@@ -171,3 +171,5 @@
 .sw-pin-name { color: var(--ink); font-size: var(--text-s); }
 .sw-pin .sw-button { margin-right: 6px; }
 .sw-pin > .sw-key { margin-right: 4px; padding: 1px 5px; border-width: 1px; border-color: var(--line); border-radius: var(--radius-s); font-size: var(--text-xs); color: var(--ink-3); -unity-font-definition: var(--font-mono); }
+.sw-layers { margin: 8px 0 6px 0; }
+.sw-layers .sw-button { flex-grow: 1; }

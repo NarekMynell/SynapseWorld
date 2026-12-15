@@ -29,6 +29,7 @@ namespace SynapseWorld.Organisms.Fly
         private const float GroomOffHz = 5f;
         private const float BaselineSeconds = 30f;
         private const float FlightSpeed = 110f;
+        private const float Gravity = 9810f;
         private const float StrideLength = 1.9f;
         private const float SwingFraction = 0.42f;
         private const float BodyRadius = 0.9f;
@@ -49,7 +50,7 @@ namespace SynapseWorld.Organisms.Fly
         private float _walkSpeed, _turn, _gaitPhase, _airTime;
         private Vector3 _footingNormal = Vector3.up;
         private Vector3 _footingRotation;
-        private bool _stepping, _feeding, _grooming;
+        private bool _stepping, _feeding, _grooming, _falling;
 
         private void SetUpMotor(IConnectome c)
         {
@@ -270,7 +271,7 @@ namespace SynapseWorld.Organisms.Fly
                 return true;
             }
 
-            TakeOff(false);
+            Fall();
             return false;
         }
 
@@ -376,9 +377,28 @@ namespace SynapseWorld.Organisms.Fly
         // The jump: the middle legs throw the fly off the surface and the wings start (Card & Dickinson 2008).
         private void TakeOff(bool escape)
         {
+            _falling = false;
             _state = FlyState.Flying;
             Behaviour = escape ? "Escape take-off" : "Flying";
             _velocity = _rotation * Vector3.up * 260f + _rotation * Vector3.forward * (escape ? 140f : 60f);
+            _airTime = 0f;
+            _walkSpeed = 0f;
+            _turn = 0f;
+            _stepping = false;
+            _feeding = false;
+            _grooming = false;
+            Proboscis = 0f;
+            Grooming = 0f;
+        }
+
+        // The footing is gone (the thing it stood on was taken away, or ended) and no wing beat was ordered: the fly
+        // falls under gravity, carrying the velocity it was walking with.
+        private void Fall()
+        {
+            _falling = true;
+            _state = FlyState.Flying;
+            Behaviour = "Falling";
+            _velocity = _rotation * Vector3.forward * _walkSpeed;
             _airTime = 0f;
             _walkSpeed = 0f;
             _turn = 0f;
@@ -398,12 +418,24 @@ namespace SynapseWorld.Organisms.Fly
             if (forward.sqrMagnitude < 1e-4f) forward = Vector3.ProjectOnPlane(_rotation * Vector3.up, Vector3.up);
             forward = Quaternion.AngleAxis(_turnDemand * dt, Vector3.up) * forward.normalized;
 
-            // A hop, not a journey: in a space this small a fly glides down again within a second of the jump.
-            var cruise = forward * FlightSpeed + Vector3.down * 50f;
-            _velocity = Vector3.Lerp(_velocity, cruise, 1f - Mathf.Exp(-dt / 0.25f));
+            // The giant fibre firing in a fall opens the wings.
+            if (_falling && _escape > EscapeHz) TakeOff(true);
+            if (_falling)
+            {
+                // Nothing under the feet and no wing beat yet: free fall.
+                _velocity += Vector3.down * Gravity * dt;
+                Behaviour = "Falling";
+            }
+            else
+            {
+                // A hop, not a journey: in a space this small a fly glides down again within a second of the jump.
+                var cruise = forward * FlightSpeed + Vector3.down * 50f;
+                _velocity = Vector3.Lerp(_velocity, cruise, 1f - Mathf.Exp(-dt / 0.25f));
+                Behaviour = _airTime < 0.15f ? Behaviour : "Flying";
+            }
+
             var next = _position + _velocity * dt;
             _speed = _velocity.magnitude;
-            Behaviour = _airTime < 0.15f ? Behaviour : "Flying";
 
             if (_surface.Sweep(_position, next, BodyRadius, out _, out var contact))
             {
@@ -435,12 +467,14 @@ namespace SynapseWorld.Organisms.Fly
             }
 
             _position = next;
-            _rotation = Quaternion.Slerp(_rotation, Quaternion.LookRotation(forward + Vector3.up * 0.15f, Vector3.up), 1f - Mathf.Exp(-dt / 0.08f));
+            // A falling fly rights itself more slowly than a flying one steers.
+            _rotation = Quaternion.Slerp(_rotation, Quaternion.LookRotation(forward + Vector3.up * (_falling ? 0f : 0.15f), Vector3.up), 1f - Mathf.Exp(-dt / (_falling ? 0.3f : 0.08f)));
             for (var leg = 0; leg < 6; leg++) _feet[leg] = _position + _rotation * (FlyAnatomy.FootRest(leg) * 0.55f + new Vector3(0f, 0.2f, -0.15f));
         }
 
         private void Land(Vector3 point, Vector3 normal, Vector3 forward, SurfaceMedium medium)
         {
+            _falling = false;
             var along = Vector3.ProjectOnPlane(forward, normal);
             if (along.sqrMagnitude < 1e-4f) along = Vector3.ProjectOnPlane(Vector3.up, normal);
             _rotation = Quaternion.LookRotation(along.normalized, normal);

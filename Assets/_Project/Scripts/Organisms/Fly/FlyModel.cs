@@ -83,7 +83,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public IReadOnlyList<NeuralChannel> Channels => _channels;
 
-        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_position + _rotation * FlyAnatomy.BrainOffset, _rotation, Vector3.one);
+        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_position + _rotation * FlyAnatomy.BrainOffset, Quaternion.Normalize(_rotation), Vector3.one);
 
         public IReadOnlyList<Vector3> Feet => _feet;
 

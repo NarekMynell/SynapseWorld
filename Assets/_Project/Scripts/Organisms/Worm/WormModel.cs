@@ -26,6 +26,11 @@ namespace SynapseWorld.Organisms.Worm
     {
         private const int Segments = 24;
         private const float BodyRadius = 0.04f;
+        // The reconstruction reaches out to this far across the body; cells are fitted inside the simulated body.
+        private const float FrameReach = 0.08f;
+        private const float Gravity = 9810f;
+        private const float FallGap = 0.3f;
+        private const float InsideBody = 0.82f;
         private const float CrawlFrequency = 0.45f;
         private const float SwimFrequency = 1.9f;
         private const float CrawlWavelength = 0.62f;
@@ -71,6 +76,7 @@ namespace SynapseWorld.Organisms.Worm
         private readonly Vector2[] _aligned = new Vector2[Segments + 1];
         private readonly float[] _curvature = new float[Segments + 1];
         private readonly float[] _radii = new float[Segments + 1];
+        private float _fallSpeed;
         private readonly float[] _groundOffset = new float[Segments + 1];
         private readonly SensorReading[] _readings = new SensorReading[8];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
@@ -171,7 +177,7 @@ namespace SynapseWorld.Organisms.Worm
             }
 
             _phase = (float)placement.NextDouble() * Mathf.PI * 2f;
-            SnapToGround();
+            SnapToGround(0f);
         }
 
         public Vector3 Position => _nodes[Segments / 2];
@@ -309,7 +315,7 @@ namespace SynapseWorld.Organisms.Worm
                 RefreshGround();
             }
 
-            SnapToGround();
+            SnapToGround(dt);
             Feed(dt);
         }
 
@@ -364,8 +370,10 @@ namespace SynapseWorld.Organisms.Worm
                 var centre = Vector3.Lerp(_nodes[i], _nodes[i + 1], f);
                 var tangent = (_nodes[i] - _nodes[i + 1]).normalized;
                 var right = Vector3.Cross(Vector3.up, tangent).normalized;
-                // Worms crawl on their side: the dorsoventral axis lies in the substrate plane.
-                worldPoints[p] = centre + right * b.y + Vector3.up * (b.x + BodyRadius * 0.2f);
+                // Worms crawl on their side: the dorsoventral axis lies in the substrate plane. Across the body the
+                // positions are scaled to the local radius, so no cell or fibre leaves the cuticle.
+                var fit = InsideBody * Mathf.Lerp(_radii[i], _radii[i + 1], f) / FrameReach;
+                worldPoints[p] = centre + right * (b.y * fit) + Vector3.up * (b.x * fit);
             }
 
             return true;
@@ -575,15 +583,27 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i <= Segments; i++) _groundOffset[i] = _surface.Ground(_nodes[i], 1.2f);
         }
 
-        private void SnapToGround()
+        private void SnapToGround(float dt)
         {
+            // With the ground gone from under the body (the thing it lay on was taken away) the worm falls, with
+            // nothing to slow it but gravity; otherwise it settles onto the ground.
+            var gap = 0f;
+            for (var i = 0; i <= Segments; i++)
+            {
+                var n = _nodes[i];
+                var surface = _groundOffset[i];
+                if (_layout.IsInPool(n.x, n.z)) surface = Mathf.Max(surface, _layout.WaterLevel - 0.02f);
+                gap = Mathf.Max(gap, n.y - surface - _radii[i]);
+            }
+
+            _fallSpeed = gap > FallGap && dt > 0f ? _fallSpeed + Gravity * dt : 0f;
             for (var i = 0; i <= Segments; i++)
             {
                 var n = _nodes[i];
                 var surface = _groundOffset[i];
                 if (_layout.IsInPool(n.x, n.z)) surface = Mathf.Max(surface, _layout.WaterLevel - 0.02f);
                 // Bodies settle onto the ground within a few hundredths of a second rather than jumping with it.
-                var y = Mathf.Lerp(n.y, surface + _radii[i], 0.5f);
+                var y = _fallSpeed > 0f ? n.y - _fallSpeed * dt : Mathf.Lerp(n.y, surface + _radii[i], 0.5f);
                 _nodes[i] = new Vector3(n.x, Mathf.Max(y, surface + _radii[i] * 0.6f), n.z);
             }
         }

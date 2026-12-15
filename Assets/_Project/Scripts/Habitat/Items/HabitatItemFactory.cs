@@ -13,9 +13,11 @@ namespace SynapseWorld.Habitat.Items
         private readonly IHabitatMaterials _materials;
         private readonly Transform _root;
         private readonly int _layer;
+        private readonly IPropRegistry _props;
 
-        public HabitatItemFactory(IHabitatMaterials materials, Transform root)
+        public HabitatItemFactory(IHabitatMaterials materials, Transform root, IPropRegistry props)
         {
+            _props = props;
             _materials = materials;
             _root = root;
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
@@ -25,6 +27,8 @@ namespace SynapseWorld.Habitat.Items
         {
             var item = new HabitatItem(id, substance, position, normal, CreateView(substance, position, normal));
             item.View.Bind(item);
+            // Pieces of fruit and crystals have weight; a drop, a paste or a film of bacteria lies where it was put.
+            if (substance.Shape == SubstanceShape.Slice || substance.Shape == SubstanceShape.Crystal) item.View.MakeRigid(_props);
             return item;
         }
 

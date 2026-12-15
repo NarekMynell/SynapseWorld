@@ -88,7 +88,7 @@ namespace SynapseWorld.Organisms.Ciona
 
         public IReadOnlyList<NeuralChannel> Channels => _channels;
 
-        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_body.Position, _body.Rotation, Vector3.one);
+        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_body.Position, Quaternion.Normalize(_body.Rotation), Vector3.one);
 
         public void Sense(float dt)
         {

@@ -669,7 +669,8 @@ namespace SynapseWorld.Habitat.Building
                 go.AddComponent<MeshRenderer>().sharedMaterial = _materials.Surface(SurfaceKind.Bark);
                 var collider = go.AddComponent<MeshCollider>();
                 collider.sharedMesh = mesh;
-                _props.Register(collider, new BodyProp("Twig", length * 0.5f, go.transform, radius));
+                collider.convex = true;
+                _props.Register(collider, new BodyProp("Twig", length * 0.5f, go.transform, radius, _props));
             }
         }
 
@@ -682,9 +683,10 @@ namespace SynapseWorld.Habitat.Building
             go.transform.localScale = matrix.lossyScale;
             var collider = go.AddComponent<MeshCollider>();
             collider.sharedMesh = mesh;
+            collider.convex = true;
             var position = go.transform.position;
             var lift = position.y - _layout.GroundHeight(position.x, position.z);
-            _props.Register(collider, new BodyProp(label, radius, go.transform, lift, slot.Batch, slot.Index));
+            _props.Register(collider, new BodyProp(label, radius, go.transform, lift, _props, slot.Batch, slot.Index));
         }
 
         // Loose things may be carried anywhere in the tank, so their batches are never culled by position.

@@ -11,8 +11,8 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // The nervous-system view: the tank dims and every animal's cells and neurites light up with their activity. In the
-    // natural view nothing of this is drawn and the animals look as they do in life.
+    // The nervous-system view: the tank dims and every animal's cell bodies and nerve fibres are drawn, each lit by its
+    // own activity. The legend says which of the two are shown. In the natural view nothing of this is drawn.
     internal sealed class NeuralViewPresenter : INeuralView, IStartable, ITickable, IDisposable
     {
         private static readonly int XRayId = Shader.PropertyToID("_SW_XRay");
@@ -24,6 +24,7 @@ namespace SynapseWorld.UI.Presenters
         private readonly List<INeuralDisplaySubject> _wanted = new List<INeuralDisplaySubject>();
         private readonly IPublisher<NoticeRaised> _notices;
         private VisualElement _legend;
+        private Button _cells, _fibres;
         private float _fade;
 
         public NeuralViewPresenter(IUiLayout layout, IOrganismRegistry registry, INervousSystemRenderer renderer, IPublisher<NoticeRaised> notices)
@@ -40,12 +41,18 @@ namespace SynapseWorld.UI.Presenters
         {
             _legend = Widgets.Box("sw-legend", "sw-hidden");
             _legend.Add(Widgets.Text("NERVOUS SYSTEM", "sw-caps"));
-            Row("Active cell", new Color(0.45f, 0.95f, 0.55f));
+            var layers = Widgets.Box("sw-segment", "sw-layers");
+            _cells = Widgets.Button(null, "Cell bodies", "Draw every neuron as a dot at its position", () => _renderer.ShowCells = !_renderer.ShowCells);
+            _fibres = Widgets.Button(null, "Nerve fibres", "Draw the neurites; where no fibre shapes are published, the synaptic connections", () => _renderer.ShowFibres = !_renderer.ShowFibres);
+            layers.Add(_cells);
+            layers.Add(_fibres);
+            _legend.Add(layers);
+            Row("Active cell or fibre", new Color(0.45f, 0.95f, 0.55f));
             Row("Sensory neuron", new Color(1f, 0.62f, 0.22f));
             Row("Interneuron", new Color(0.55f, 0.62f, 0.75f));
             Row("Motor neuron, muscle, effector", new Color(0.95f, 0.3f, 0.35f));
             Row("Optic lobe", new Color(0.35f, 0.55f, 1f));
-            _legend.Add(Widgets.Text("Brightness follows a calcium-indicator-like trace of each cell's activity.", "sw-hint"));
+            _legend.Add(Widgets.Text("At rest each cell and fibre keeps the colour of its type. Green light is activity, a calcium-indicator-like trace of the cell: it rises with each burst and fades over about a second.", "sw-hint"));
             _layout.Overlay.Add(_legend);
         }
 
@@ -81,6 +88,8 @@ namespace SynapseWorld.UI.Presenters
             _fade = Mathf.MoveTowards(_fade, IsOn ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             Shader.SetGlobalFloat(XRayId, _fade);
             _legend.EnableInClassList("sw-hidden", !IsOn);
+            Widgets.SetOn(_cells, _renderer.ShowCells);
+            Widgets.SetOn(_fibres, _renderer.ShowFibres);
         }
 
         public void Dispose()

@@ -37,8 +37,8 @@ namespace SynapseWorld.Habitat
             builder.Register<LightModel>(Lifetime.Singleton).As<ILightModel>();
             builder.Register<EnvironmentProbe>(Lifetime.Singleton).As<IEnvironmentProbe>();
             builder.Register<HabitatMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register<IHabitatItemFactory>(r => new HabitatItemFactory(r.Resolve<IHabitatMaterials>(), _itemRoot), Lifetime.Singleton);
-            builder.Register<HabitatProps>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<IHabitatItemFactory>(r => new HabitatItemFactory(r.Resolve<IHabitatMaterials>(), _itemRoot, r.Resolve<IPropRegistry>()), Lifetime.Singleton);
+            builder.RegisterEntryPoint<HabitatProps>().As<IHabitatProps>().As<IPropRegistry>();
             builder.Register<HabitatItems>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new ScatterRenderer(_camera), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register(r => new TerrariumFactory(_config, r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatMaterials>(),

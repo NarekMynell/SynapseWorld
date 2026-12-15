@@ -128,7 +128,17 @@ Shader "SynapseWorld/Translucent"
                     float gut = core * smoothstep(0.175, 0.2, y) * (1.0 - smoothstep(0.9, 0.94, y));
                     float bulbs = core * saturate((1.0 - smoothstep(0.0, 0.016, abs(y - 0.095))) + (1.0 - smoothstep(0.0, 0.02, abs(y - 0.155))));
                     float pharynx = core * (1.0 - smoothstep(0.02, 0.17, y)) * 0.35;
-                    float eggs = core * smoothstep(0.42, 0.45, y) * (1.0 - smoothstep(0.58, 0.61, y)) * (1.0 - smoothstep(0.1, 0.38, abs(frac(y * 42.0) - 0.5)));
+                    // Eggs lie in the uterus as two staggered rows of ovals either side of the gut, not as stripes.
+                    float yy = (y - 0.40) / 0.22;
+                    float lateral = cos(i.uv.x * 6.2831853);
+                    float egg = 0.0;
+                    [unroll] for (int r = 0; r < 2; r++)
+                    {
+                        float along = (frac(yy * 7.0 + 0.5 * r) - 0.5) / 0.4;
+                        float across = (lateral - (r == 0 ? -0.46 : 0.46)) / 0.3;
+                        egg = max(egg, 1.0 - smoothstep(0.55, 1.0, length(float2(along, across))));
+                    }
+                    float eggs = core * step(0.0, yy) * step(yy, 1.0) * egg;
                     col = _BaseColor.rgb;
                     col = lerp(col, _SecondColor.rgb * (0.6 + granules * 0.7), gut * 0.8);
                     col = lerp(col, float3(0.93, 0.9, 0.8), eggs * 0.55);
