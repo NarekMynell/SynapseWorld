@@ -28,7 +28,7 @@ namespace SynapseWorld.Core.Meshes
                 }
             }
 
-            var triangles = GridTriangles(longitude, latitude);
+            var triangles = ShellTriangles(longitude, latitude);
             return Build("Ellipsoid", vertices, normals, uvs, null, triangles);
         }
 
@@ -132,7 +132,7 @@ namespace SynapseWorld.Core.Meshes
                 }
             }
 
-            var triangles = GridTriangles(sides, path.Count - 1);
+            var triangles = ShellTriangles(sides, path.Count - 1);
             if (capEnds)
             {
                 AddCap(vertices, normals, uvs, colours, triangles, path[0], (path[0] - path[1]).normalized, 0, sides, true);
@@ -141,6 +141,47 @@ namespace SynapseWorld.Core.Meshes
             }
 
             return Build("Tube", vertices, normals, uvs, colours, triangles);
+        }
+
+        // A smooth closed body along +Z from elliptical cross-sections, each with its own width, back and belly.
+        // Vertex colour red and uv.y run along the body; uv.x runs around it.
+        public static Mesh Loft(IReadOnlyList<LoftSection> sections, int sides)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colours = new List<Color>();
+            var from = sections[0].Along;
+            var span = Mathf.Max(1e-6f, sections[sections.Count - 1].Along - from);
+            for (var i = 0; i < sections.Count; i++)
+            {
+                var section = sections[i];
+                var before = sections[Mathf.Max(i - 1, 0)];
+                var after = sections[Mathf.Min(i + 1, sections.Count - 1)];
+                var run = Mathf.Max(1e-6f, after.Along - before.Along);
+                var t = (section.Along - from) / span;
+                for (var k = 0; k <= sides; k++)
+                {
+                    var a = (float)k / sides * Mathf.PI * 2f;
+                    var sin = Mathf.Sin(a);
+                    var cos = Mathf.Cos(a);
+                    var height = sin >= 0f ? section.Above : section.Below;
+                    vertices.Add(new Vector3(cos * section.HalfWidth, section.Lift + sin * height, section.Along));
+                    // Outward normal of the ellipse, leaned along the body by how fast the section grows.
+                    var growth = ((sin >= 0f ? after.Above : after.Below) - (sin >= 0f ? before.Above : before.Below)) / run;
+                    var outward = new Vector3(cos * Mathf.Max(height, 1e-4f), sin * Mathf.Max(section.HalfWidth, 1e-4f), 0f).normalized;
+                    normals.Add(new Vector3(outward.x, outward.y, -growth).normalized);
+                    uvs.Add(new Vector2((float)k / sides, t));
+                    colours.Add(new Color(t, 0, 0, 1));
+                }
+            }
+
+            var triangles = ShellTriangles(sides, sections.Count - 1);
+            var first = sections[0];
+            var last = sections[sections.Count - 1];
+            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, first.Lift, first.Along), Vector3.back, 0, sides, true);
+            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, last.Lift, last.Along), Vector3.forward, (sections.Count - 1) * (sides + 1), sides, false);
+            return Build("Loft", vertices, normals, uvs, colours, triangles);
         }
 
         public static Mesh Disc(float radius, int segments, float dome = 0f)
@@ -183,7 +224,7 @@ namespace SynapseWorld.Core.Meshes
                     uvs.Add(new Vector2(su * 0.5f + 0.5f, sv * 0.5f + 0.5f));
                 }
 
-                triangles.AddRange(new[] { start, start + 2, start + 1, start, start + 3, start + 2 });
+                triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
             }
 
             return Build("Box", vertices, normals, uvs, null, triangles);
@@ -247,6 +288,24 @@ namespace SynapseWorld.Core.Meshes
             return index;
         }
 
+        // A closed surface whose rings run round its axis: the faces look outward.
+        private static List<int> ShellTriangles(int columns, int rows)
+        {
+            var triangles = new List<int>(columns * rows * 6);
+            var stride = columns + 1;
+            for (var r = 0; r < rows; r++)
+            {
+                for (var c = 0; c < columns; c++)
+                {
+                    var i = r * stride + c;
+                    triangles.AddRange(new[] { i, i + 1, i + stride, i + 1, i + stride + 1, i + stride });
+                }
+            }
+
+            return triangles;
+        }
+
+        // A sheet lying in XZ: the faces look up.
         private static List<int> GridTriangles(int columns, int rows)
         {
             var triangles = new List<int>(columns * rows * 6);
