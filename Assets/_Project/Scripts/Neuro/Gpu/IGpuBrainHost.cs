@@ -17,5 +17,7 @@ namespace SynapseWorld.Neuro.Gpu
         int EnsureMonitorSlot(int cell);
 
         void SetRate(int animal, int slot, float hertz);
+
+        void SetBackgroundLevel(int animal, float level);
     }
 }

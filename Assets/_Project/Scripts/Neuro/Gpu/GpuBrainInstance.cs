@@ -70,6 +70,8 @@ namespace SynapseWorld.Neuro.Gpu
             }
         }
 
+        public void SetBackgroundLevel(float level) => _cluster.SetBackgroundLevel(Animal, level);
+
         public float Activity(int cell) => Mathf.Clamp01(_rate[cell] / 80f);
 
         public float Output(int cell) => _rate[cell];

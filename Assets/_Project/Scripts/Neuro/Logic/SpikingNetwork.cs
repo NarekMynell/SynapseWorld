@@ -41,6 +41,7 @@ namespace SynapseWorld.Neuro.Logic
         private readonly float _calciumDecay;
         private long _step;
         private double _pending;
+        private float _backgroundLevel = 1f;
 
         public SpikingNetwork(IConnectome connectome, SpikingNetworkSettings settings)
         {
@@ -96,6 +97,8 @@ namespace SynapseWorld.Neuro.Logic
 
         public void ClearStimuli() => Array.Clear(_stimulus, 0, _stimulus.Length);
 
+        public void SetBackgroundLevel(float level) => _backgroundLevel = Math.Max(0f, level);
+
         public float Activity(int cell) => Math.Min(1f, _calcium[cell]);
 
         public float Output(int cell) => _rate[cell];
@@ -114,8 +117,8 @@ namespace SynapseWorld.Neuro.Logic
 
         private long NextBackgroundStep(long from)
         {
-            var rate = _settings.BackgroundRate;
-            if (rate <= 0) return long.MaxValue;
+            var rate = _settings.BackgroundRate * _backgroundLevel;
+            if (rate <= 0) return from + (long)(1.0 / _settings.TimeStep);
             var u = Math.Max(1e-7f, _random.NextFloat());
             return from + 1 + (long)(-Math.Log(u) / (rate * _settings.TimeStep));
         }
@@ -152,9 +155,13 @@ namespace SynapseWorld.Neuro.Logic
 
                 if (_step >= _nextBackground[i])
                 {
-                    _input[i] += _settings.BackgroundWeight;
+                    if (_settings.BackgroundRate * _backgroundLevel > 0f)
+                    {
+                        _input[i] += _settings.BackgroundWeight;
+                        _quiet[i] = false;
+                    }
+
                     _nextBackground[i] = NextBackgroundStep(_step);
-                    _quiet[i] = false;
                 }
 
                 if (_quiet[i]) continue;

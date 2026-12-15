@@ -10,15 +10,19 @@ using UnityEngine.Rendering;
 namespace SynapseWorld.Neuro.Gpu
 {
     // Runs every whole-brain network of one connectome on the GPU in lockstep. Connectivity is uploaded once; each
-    // animal has its own state, input ring, Poisson drive and spike monitors. Monitored spike counts come back with an
-    // asynchronous readback every frame, so motor programs read rates that are one or two frames old, like any
-    // biological sensorimotor delay of tens of milliseconds.
+    // animal has its own state, input ring, Poisson drive and spike monitors. A spike takes the synaptic delay to
+    // arrive, so one dispatch integrates a whole delay period, and only living animals cost threads. Monitored spike
+    // counts come back with an asynchronous readback every frame, so motor programs read rates that are one or two
+    // frames old, like any biological sensorimotor delay of tens of milliseconds.
     internal sealed class GpuBrainCluster : IGpuBrainCluster, IGpuBrainHost, ISimulationStep, ISimulationLoad, IDisposable
     {
         private const int StimulusSlots = 8192;
         private const int UserMonitorSlots = 256;
         private const int GroupSize = 64;
         private const int MaxSynapseCount = 8191;
+        private const int MaxWindow = 31;
+        private const int MaxAnimals = 8;
+        private const int SpikeListStart = 2;
 
         private readonly string[] _sensoryPrefixes = { "grn.", "orn.", "photo.", "jo.", "mechano.", "thermo.", "hygro." };
         private readonly string[] _monitorPrefixes = { "dn.", "motor." };
@@ -34,6 +38,10 @@ namespace SynapseWorld.Neuro.Gpu
         private static readonly int DtId = Shader.PropertyToID("_Dt");
         private static readonly int SynapticDecayId = Shader.PropertyToID("_SynapticDecay");
         private static readonly int MembraneDecayId = Shader.PropertyToID("_MembraneDecay");
+        private static readonly int NoiseChanceId = Shader.PropertyToID("_NoiseChance");
+        private static readonly int NoiseWeightsId = Shader.PropertyToID("_NoiseWeights");
+        private static readonly int WindowId = Shader.PropertyToID("_Window");
+        private static readonly int ReceptorSlotsId = Shader.PropertyToID("_ReceptorSlots");
         private static readonly int CrossId = Shader.PropertyToID("_Cross");
         private static readonly int ThresholdId = Shader.PropertyToID("_Threshold");
         private static readonly int ResetId = Shader.PropertyToID("_Reset");
@@ -46,8 +54,7 @@ namespace SynapseWorld.Neuro.Gpu
         private static readonly int RatesId = Shader.PropertyToID("_Rates");
         private static readonly int StateId = Shader.PropertyToID("_State");
         private static readonly int InputRingId = Shader.PropertyToID("_InputRing");
-        private static readonly int SpikeListId = Shader.PropertyToID("_SpikeList");
-        private static readonly int SpikeCountId = Shader.PropertyToID("_SpikeCount");
+        private static readonly int SpikesId = Shader.PropertyToID("_Spikes");
         private static readonly int MonitorCountsId = Shader.PropertyToID("_MonitorCounts");
         private static readonly int RowStartId = Shader.PropertyToID("_RowStart");
         private static readonly int EdgesId = Shader.PropertyToID("_Edges");
@@ -59,18 +66,20 @@ namespace SynapseWorld.Neuro.Gpu
         private readonly NeuroConfig _config;
         private readonly IGpuBrainInstanceFactory _instanceFactory;
         private readonly Queue<float> _readbackDurations = new Queue<float>();
+        private readonly Vector4[] _noiseWeights = new Vector4[MaxAnimals / 4];
+        private readonly float[] _backgroundLevels = new float[MaxAnimals];
         private IConnectome _connectome;
         private SpikingNetworkSettings _settings;
         private IGpuBrainInstance[] _instances;
-        private GraphicsBuffer _rowStart, _edges, _cellSlots, _rates, _state, _inputRing, _spikeList, _spikeCount, _monitorCounts;
+        private GraphicsBuffer _rowStart, _edges, _cellSlots, _rates, _state, _inputRing, _spikes, _monitorCounts;
         private CommandBuffer _commands;
         private Vector2Int[] _slots;
         private float[] _rateStaging;
         private int[] _monitorCells;
         private int _cells, _drives, _monitors, _sensorySlots, _nextStimulusSlot, _baseMonitors, _nextMonitorSlot;
-        private int _ring, _delaySteps, _refractorySteps;
+        private int _ring, _delaySteps, _refractorySteps, _window, _parity;
         private int _integrate, _propagate, _clear;
-        private long _step;
+        private long _step, _firstStep;
         private double _pending;
         private float _frameDuration;
         private bool _ratesDirty;
@@ -88,7 +97,7 @@ namespace SynapseWorld.Neuro.Gpu
 
         public float Lag { get; private set; } = 1f;
 
-        public double Time => _step * (double)_config.GpuTimeStep;
+        public double Time => (_step - _firstStep) * (double)_config.GpuTimeStep;
 
         public int Cells => _cells;
 
@@ -105,6 +114,7 @@ namespace SynapseWorld.Neuro.Gpu
             {
                 if (_instances[animal] != null) continue;
                 ResetAnimal(animal);
+                _backgroundLevels[animal] = 1f;
                 _instances[animal] = _instanceFactory.Create(this, animal, connectome);
                 network = _instances[animal];
                 return true;
@@ -154,6 +164,8 @@ namespace SynapseWorld.Neuro.Gpu
             Graphics.ExecuteCommandBuffer(_commands);
         }
 
+        public void SetBackgroundLevel(int animal, float level) => _backgroundLevels[animal] = Mathf.Max(0f, level);
+
         public int DriveSlot(int cell) => _slots[cell].x;
 
         public int MonitorSlot(int cell) => _slots[cell].y;
@@ -194,11 +206,10 @@ namespace SynapseWorld.Neuro.Gpu
             _rates?.Dispose();
             _state?.Dispose();
             _inputRing?.Dispose();
-            _spikeList?.Dispose();
-            _spikeCount?.Dispose();
+            _spikes?.Dispose();
             _monitorCounts?.Dispose();
             _commands?.Release();
-            _rowStart = _edges = _cellSlots = _rates = _state = _inputRing = _spikeList = _spikeCount = _monitorCounts = null;
+            _rowStart = _edges = _cellSlots = _rates = _state = _inputRing = _spikes = _monitorCounts = null;
             _commands = null;
             _connectome = null;
         }
@@ -208,12 +219,15 @@ namespace SynapseWorld.Neuro.Gpu
             _connectome = connectome;
             _settings = settings;
             _cells = connectome.CellCount;
-            var animals = _config.GpuCapacity;
+            var animals = Mathf.Min(_config.GpuCapacity, MaxAnimals);
             _instances = new IGpuBrainInstance[animals];
             var dt = _config.GpuTimeStep;
             _delaySteps = Mathf.Max(1, Mathf.RoundToInt(settings.SynapticDelay / dt));
             _refractorySteps = Mathf.Max(1, Mathf.RoundToInt(settings.RefractoryPeriod / dt));
             _ring = _delaySteps + 1;
+            _window = Mathf.Min(_delaySteps, MaxWindow);
+            // The step number seeds the noise; starting somewhere new each session keeps runs from repeating each other.
+            _firstStep = _step = Environment.TickCount & 0xFFFFF;
 
             _slots = new Vector2Int[_cells];
             for (var i = 0; i < _cells; i++) _slots[i] = new Vector2Int(-1, -1);
@@ -254,10 +268,9 @@ namespace SynapseWorld.Neuro.Gpu
             _rates.SetData(_rateStaging);
             _state = Buffer(animals * _cells, sizeof(float) * 4);
             _inputRing = Buffer(animals * _ring * _cells, sizeof(int));
-            _spikeList = Buffer(2 * _config.SpikeCapacity, sizeof(uint));
-            _spikeCount = Buffer(2, sizeof(uint));
+            _spikes = Buffer(SpikeListStart + 2 * _config.SpikeCapacity, sizeof(uint));
             _monitorCounts = Buffer(animals * _monitors, sizeof(uint));
-            _spikeCount.SetData(new uint[2]);
+            _spikes.SetData(new uint[SpikeListStart]);
             _monitorCounts.SetData(new uint[animals * _monitors]);
             ClearBuffer(_state, animals * _cells * 4);
             ClearBuffer(_inputRing, animals * _ring * _cells);
@@ -284,9 +297,13 @@ namespace SynapseWorld.Neuro.Gpu
             cmd.SetComputeIntParam(shader, RingId, _ring);
             cmd.SetComputeIntParam(shader, SpikeCapacityId, _config.SpikeCapacity);
             cmd.SetComputeIntParam(shader, GroupsId, _config.PropagateGroups);
+            cmd.SetComputeIntParam(shader, ReceptorSlotsId, _sensorySlots);
             cmd.SetComputeFloatParam(shader, DtId, dt);
             cmd.SetComputeFloatParam(shader, SynapticDecayId, Mathf.Exp(-dt / _settings.SynapticTimeConstant));
             cmd.SetComputeFloatParam(shader, MembraneDecayId, Mathf.Exp(-dt / _settings.MembraneTimeConstant));
+            cmd.SetComputeFloatParam(shader, NoiseChanceId, _settings.BackgroundRate * dt);
+            for (var animal = 0; animal < MaxAnimals; animal++) _noiseWeights[animal / 4][animal % 4] = _settings.BackgroundWeight * _backgroundLevels[animal];
+            cmd.SetComputeVectorArrayParam(shader, NoiseWeightsId, _noiseWeights);
             cmd.SetComputeFloatParam(shader, CrossId, _settings.SynapticTimeConstant / (_settings.SynapticTimeConstant - _settings.MembraneTimeConstant));
             cmd.SetComputeFloatParam(shader, ThresholdId, _settings.Threshold - _settings.RestingPotential);
             cmd.SetComputeFloatParam(shader, ResetId, _settings.ResetPotential - _settings.RestingPotential);
@@ -300,27 +317,29 @@ namespace SynapseWorld.Neuro.Gpu
             cmd.SetComputeBufferParam(shader, _integrate, RatesId, _rates);
             cmd.SetComputeBufferParam(shader, _integrate, StateId, _state);
             cmd.SetComputeBufferParam(shader, _integrate, InputRingId, _inputRing);
-            cmd.SetComputeBufferParam(shader, _integrate, SpikeListId, _spikeList);
-            cmd.SetComputeBufferParam(shader, _integrate, SpikeCountId, _spikeCount);
+            cmd.SetComputeBufferParam(shader, _integrate, SpikesId, _spikes);
             cmd.SetComputeBufferParam(shader, _integrate, MonitorCountsId, _monitorCounts);
             cmd.SetComputeBufferParam(shader, _propagate, RowStartId, _rowStart);
             cmd.SetComputeBufferParam(shader, _propagate, EdgesId, _edges);
-            cmd.SetComputeBufferParam(shader, _propagate, SpikeListId, _spikeList);
-            cmd.SetComputeBufferParam(shader, _propagate, SpikeCountId, _spikeCount);
+            cmd.SetComputeBufferParam(shader, _propagate, SpikesId, _spikes);
             cmd.SetComputeBufferParam(shader, _propagate, InputRingId, _inputRing);
             cmd.SetComputeBufferParam(shader, _clear, MonitorCountsId, _monitorCounts);
 
-            var integrateGroups = Mathf.CeilToInt(animals * _cells / (float)GroupSize);
-            for (var s = 0; s < steps; s++)
+            var integrateGroups = Mathf.CeilToInt(ActiveCount() * (long)_cells / (float)GroupSize);
+            var remaining = steps;
+            while (remaining > 0)
             {
-                var parity = (int)(_step & 1);
+                var window = Mathf.Min(remaining, _window);
                 cmd.SetComputeIntParam(shader, StepId, (int)(_step & 0x7FFFFFFF));
-                cmd.SetComputeIntParam(shader, ParityId, parity);
+                cmd.SetComputeIntParam(shader, ParityId, _parity);
                 cmd.SetComputeIntParam(shader, ReadSlotId, (int)(_step % _ring));
                 cmd.SetComputeIntParam(shader, WriteSlotId, (int)((_step + _delaySteps) % _ring));
+                cmd.SetComputeIntParam(shader, WindowId, window);
                 cmd.DispatchCompute(shader, _integrate, integrateGroups, 1, 1);
                 cmd.DispatchCompute(shader, _propagate, _config.PropagateGroups, 1, 1);
-                _step++;
+                _parity = 1 - _parity;
+                _step += window;
+                remaining -= window;
             }
 
             _frameDuration = steps * dt;
@@ -348,6 +367,13 @@ namespace SynapseWorld.Neuro.Gpu
             if (_instances == null) return mask;
             for (var i = 0; i < _instances.Length; i++) if (_instances[i] != null) mask |= 1u << i;
             return mask;
+        }
+
+        private int ActiveCount()
+        {
+            var count = 0;
+            for (var i = 0; i < _instances.Length; i++) if (_instances[i] != null) count++;
+            return count;
         }
 
         private void ResetAnimal(int animal)

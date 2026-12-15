@@ -1,7 +1,7 @@
 namespace SynapseWorld.Neuro.Logic
 {
     // Leaky integrate-and-fire with exponential synaptic input, as in Shiu et al. (2024), plus optional
-    // spike-frequency adaptation and background synaptic noise. Units: mV, seconds, Hz.
+    // spike-frequency adaptation (CPU networks) and background synaptic noise. Units: mV, seconds, Hz.
     public sealed class SpikingNetworkSettings
     {
         public float TimeStep { get; set; } = 0.0005f;

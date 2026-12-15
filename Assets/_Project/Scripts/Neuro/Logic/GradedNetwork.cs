@@ -26,6 +26,7 @@ namespace SynapseWorld.Neuro.Logic
         private readonly RandomStream _random;
         private double _time;
         private double _pending;
+        private float _noiseLevel = 1f;
 
         public GradedNetwork(IConnectome connectome, GradedNetworkSettings settings)
         {
@@ -74,6 +75,8 @@ namespace SynapseWorld.Neuro.Logic
         public void SetStimulus(int cell, float strength) => _stimulus[cell] = Math.Max(0f, Math.Min(1f, strength));
 
         public void ClearStimuli() => Array.Clear(_stimulus, 0, _stimulus.Length);
+
+        public void SetBackgroundLevel(float level) => _noiseLevel = Math.Max(0f, level);
 
         public float Activity(int cell)
         {
@@ -140,7 +143,7 @@ namespace SynapseWorld.Neuro.Logic
 
         private void UpdateNoise(float dt)
         {
-            var sigma = _settings.NoiseCurrent;
+            var sigma = _settings.NoiseCurrent * _noiseLevel;
             if (sigma <= 0f) return;
             var decay = (float)Math.Exp(-dt / _settings.NoiseTimeConstant);
             var spread = sigma * (float)Math.Sqrt(1f - decay * decay);

@@ -17,6 +17,6 @@ MonoBehaviour:
   _neuritesShader: {fileID: 4800000, guid: 12b6d61f1654b054aaab0f8cb6fbd2f4, type: 3}
   _gpuCapacity: 8
   _gpuTimeStep: 0.00025
-  _spikeCapacity: 65536
+  _spikeCapacity: 262144
   _propagateGroups: 512
   _maxStepsPerFrame: 120

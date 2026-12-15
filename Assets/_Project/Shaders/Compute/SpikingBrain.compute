@@ -1,13 +1,20 @@
-// Whole-brain leaky integrate-and-fire network (Shiu et al. 2024), many animals at once.
+// Whole-brain leaky integrate-and-fire network (Shiu et al. 2024) with background synaptic noise, many animals at once.
 //   dv/dt = (v0 - v + g) / tm,  dg/dt = -g / ts, exact between steps; spike when v > vth; reset v and g;
 //   refractory: v and g held, arriving input still adds to g; synaptic delay = ring of input slots.
-// Integrate runs one thread per (animal, cell); Propagate walks the spike list with whole groups.
-// Each kernel binds at most seven storage buffers, within the WebGPU default of eight per stage.
+// A spike reaches its targets after the synaptic delay, so every step inside one delay period depends only on
+// spikes from before that period. Integrate therefore advances a whole window of steps per thread and Propagate
+// delivers the window's spikes afterwards; the result is identical to stepping one step at a time.
+// Each kernel binds at most six storage buffers, within the WebGPU default of eight per stage.
 #pragma kernel Integrate
 #pragma kernel Propagate
 #pragma kernel ClearMonitors
 
 #define GROUP 64
+#define CELL_MASK 0x3FFFFu
+#define STEP_SHIFT 18
+#define STEP_MASK 31u
+#define ANIMAL_SHIFT 23
+#define LIST_START 2u
 
 StructuredBuffer<uint> _RowStart;      // shared connectivity
 StructuredBuffer<uint> _Edges;         // low 18 bits target cell, high 14 bits signed synapse count
@@ -16,8 +23,7 @@ StructuredBuffer<float> _Rates;        // [animal * drives + slot], Poisson driv
 
 RWStructuredBuffer<float4> _State;     // [animal * cells + cell]: v - v0, g, calcium trace, refractory steps
 RWStructuredBuffer<int> _InputRing;    // [(animal * ring + slot) * cells + cell], signed synapse counts
-RWStructuredBuffer<uint> _SpikeList;   // [parity * capacity + i] = animal << 18 | cell
-RWStructuredBuffer<uint> _SpikeCount;  // [2]
+RWStructuredBuffer<uint> _Spikes;      // [0], [1]: counts; then two lists of animal << 23 | step in window << 18 | cell
 RWStructuredBuffer<uint> _MonitorCounts; // [animal * monitors + slot]
 
 uint _Cells;
@@ -28,10 +34,12 @@ uint _Monitors;
 uint _Ring;
 uint _ReadSlot;
 uint _WriteSlot;
+uint _Window;
 uint _Parity;
 uint _SpikeCapacity;
 uint _Step;
 uint _Groups;
+uint _ReceptorSlots;
 float _Dt;
 float _SynapticDecay;
 float _MembraneDecay;
@@ -40,6 +48,8 @@ float _Threshold;
 float _Reset;
 float _WeightPerSynapse;
 float _PoissonWeight;
+float _NoiseChance;
+float4 _NoiseWeights[2];             // per animal: size of one background event, mV
 float _RefractorySteps;
 float _CalciumDecay;
 float _CalciumPerSpike;
@@ -52,82 +62,121 @@ uint Hash(uint x)
     return x;
 }
 
-float Uniform(uint cell, uint animal, uint step)
+float Uniform(uint cell, uint animal, uint step, uint stream)
 {
-    uint h = Hash(cell * 0x9E3779B1u ^ Hash(step + animal * 0x632BE5ABu));
+    uint h = Hash(cell * 0x9E3779B1u ^ Hash(step + animal * 0x632BE5ABu + stream * 0x85EBCA6Bu));
     return (h >> 8) * (1.0 / 16777216.0);
+}
+
+// Index of the n-th animal that is alive, so dead slots cost no threads.
+uint ActiveAnimal(uint ordinal)
+{
+    uint seen = 0u;
+    for (uint animal = 0u; animal < _Animals; animal++)
+    {
+        if (((_ActiveMask >> animal) & 1u) == 0u) continue;
+        if (seen == ordinal) return animal;
+        seen++;
+    }
+
+    return _Animals;
 }
 
 [numthreads(GROUP, 1, 1)]
 void Integrate(uint3 id : SV_DispatchThreadID)
 {
-    uint index = id.x;
-    if (index >= _Cells * _Animals) return;
-    uint animal = index / _Cells;
-    uint cell = index - animal * _Cells;
-    if (((_ActiveMask >> animal) & 1u) == 0u) return;
+    uint ordinal = id.x / _Cells;
+    uint cell = id.x - ordinal * _Cells;
+    uint animal = ActiveAnimal(ordinal);
+    if (animal >= _Animals) return;
 
-    uint ringIndex = (animal * _Ring + _ReadSlot) * _Cells + cell;
-    int arriving = _InputRing[ringIndex];
-    _InputRing[ringIndex] = 0;
-
+    uint index = animal * _Cells + cell;
     float4 s = _State[index];
     float u = s.x;
-    float g = s.y + arriving * _WeightPerSynapse;
-    float calcium = s.z * _CalciumDecay;
+    float g = s.y;
+    float calcium = s.z;
     float refractory = s.w;
 
     int2 slots = _CellSlots[cell];
-    if (slots.x >= 0)
+    float chance = slots.x >= 0 ? _Rates[animal * _Drives + slots.x] * _Dt : 0.0;
+    // Receptor cells fire only from their receptors: synapses onto their terminals modulate release in the animal
+    // and do not make spikes, and their noise belongs to transduction.
+    bool receptor = slots.x >= 0 && (uint)slots.x < _ReceptorSlots;
+    uint list = LIST_START + _Parity * _SpikeCapacity;
+    float noiseWeight = _NoiseWeights[animal >> 2][animal & 3u];
+    uint spikes = 0u;
+
+    for (uint k = 0u; k < _Window; k++)
     {
-        float rate = _Rates[animal * _Drives + slots.x];
-        if (rate > 0.0 && Uniform(cell, animal, _Step) < rate * _Dt) g += _PoissonWeight;
+        uint ringIndex = (animal * _Ring + (_ReadSlot + k) % _Ring) * _Cells + cell;
+        int arriving = _InputRing[ringIndex];
+        if (arriving != 0)
+        {
+            _InputRing[ringIndex] = 0;
+            if (!receptor) g += arriving * _WeightPerSynapse;
+        }
+
+        uint step = _Step + k;
+        if (chance > 0.0 && Uniform(cell, animal, step, 0u) < chance) g += _PoissonWeight;
+
+        // Background synaptic bombardment: excitatory and inhibitory events at equal rates, so the mean stays at rest.
+        if (_NoiseChance > 0.0 && !receptor)
+        {
+            float n = Uniform(cell, animal, step, 1u);
+            if (n < _NoiseChance) g += noiseWeight;
+            else if (n < 2.0 * _NoiseChance) g -= noiseWeight;
+        }
+
+        calcium *= _CalciumDecay;
+
+        if (refractory > 0.5)
+        {
+            refractory -= 1.0;
+            continue;
+        }
+
+        float crossed = _Cross * g;
+        u = crossed * _SynapticDecay + (u - crossed) * _MembraneDecay;
+        g *= _SynapticDecay;
+
+        if (u > _Threshold)
+        {
+            u = _Reset;
+            g = 0.0;
+            refractory = _RefractorySteps;
+            calcium = min(1.5, calcium + _CalciumPerSpike);
+            spikes++;
+            uint at;
+            InterlockedAdd(_Spikes[_Parity], 1u, at);
+            if (at < _SpikeCapacity) _Spikes[list + at] = (animal << ANIMAL_SHIFT) | (k << STEP_SHIFT) | cell;
+        }
     }
 
-    if (refractory > 0.5)
-    {
-        _State[index] = float4(u, g, calcium, refractory - 1.0);
-        return;
-    }
-
-    float crossed = _Cross * g;
-    u = crossed * _SynapticDecay + (u - crossed) * _MembraneDecay;
-    g *= _SynapticDecay;
-
-    if (u > _Threshold)
-    {
-        u = _Reset;
-        g = 0.0;
-        refractory = _RefractorySteps;
-        calcium = min(1.5, calcium + _CalciumPerSpike);
-        uint at;
-        InterlockedAdd(_SpikeCount[_Parity], 1u, at);
-        if (at < _SpikeCapacity) _SpikeList[_Parity * _SpikeCapacity + at] = (animal << 18) | cell;
-        if (slots.y >= 0) InterlockedAdd(_MonitorCounts[animal * _Monitors + (uint)slots.y], 1u);
-    }
-
+    if (spikes > 0u && slots.y >= 0) InterlockedAdd(_MonitorCounts[animal * _Monitors + (uint)slots.y], spikes);
     _State[index] = float4(u, g, calcium, refractory);
 }
 
 [numthreads(GROUP, 1, 1)]
 void Propagate(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
 {
-    uint count = min(_SpikeCount[_Parity], _SpikeCapacity);
-    if (group.x == 0 && local.x == 0) _SpikeCount[1 - _Parity] = 0;
+    uint count = min(_Spikes[_Parity], _SpikeCapacity);
+    if (group.x == 0 && local.x == 0) _Spikes[1 - _Parity] = 0;
+    uint list = LIST_START + _Parity * _SpikeCapacity;
 
     for (uint s = group.x; s < count; s += _Groups)
     {
-        uint entry = _SpikeList[_Parity * _SpikeCapacity + s];
-        uint animal = entry >> 18;
-        uint pre = entry & 0x3FFFFu;
+        uint entry = _Spikes[list + s];
+        uint animal = entry >> ANIMAL_SHIFT;
+        uint offset = (entry >> STEP_SHIFT) & STEP_MASK;
+        uint pre = entry & CELL_MASK;
         uint begin = _RowStart[pre];
         uint end = _RowStart[pre + 1];
-        uint base = (animal * _Ring + _WriteSlot) * _Cells;
+        uint base = (animal * _Ring + (_WriteSlot + offset) % _Ring) * _Cells;
         for (uint k = begin + local.x; k < end; k += GROUP)
         {
             uint e = _Edges[k];
             int weight = ((int)e) >> 18;
-            InterlockedAdd(_InputRing[base + (e & 0x3FFFFu)], weight);
+            InterlockedAdd(_InputRing[base + (e & CELL_MASK)], weight);
         }
     }
 }
