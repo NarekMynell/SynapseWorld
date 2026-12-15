@@ -211,6 +211,13 @@ the floor, 49 – 90 % on walls and plants and up to 29 % under the lid, flew 0 
 food and fed unaided. Two flies released on one spot both jump away; two worms released across each other both back
 off.
 
+With the gravity and air-relative antenna drive added (60 s of simulated time, four flies released on land): 22 – 53 %
+of the time on the floor, 21 – 55 % on walls, 1 – 36 % under the lid, no flying and none on water, three fed unaided.
+Short run: the shares carry a wide uncertainty and were not compared fly by fly with the figures above.
+
+**Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
+pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre.
+
 **Solid ground.** Over 4 minutes with 17 animals (8 flies, 4 worms, 5 larvae), checked every frame: no body centre
 below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside the tank, no fly under water.
 
