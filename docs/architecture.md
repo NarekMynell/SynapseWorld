@@ -27,6 +27,8 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Simulation | A system advanced every frame | `ISimulationStep` | habitat fields, organism phases, GPU brains | `SimulationClock` |
 | Simulation | Work reporting that it lags | `ISimulationLoad` | `GpuBrainCluster` | `SimulationClock` |
 | Habitat | Tank geometry, ground and pool | `IHabitatLayout` | `HabitatLayout` | organisms, interaction, audio, fields |
+| Habitat | The solid world a body meets: colliders, small relief, the water surface | `ISurface` | `Surface` | organisms |
+| Habitat | Small solid relief drawn without colliders | `IReliefMap` | `ReliefMap` | `Surface`, terrarium builder |
 | Habitat | Physical sampling at a point | `IEnvironmentProbe` | `EnvironmentProbe` | organism sensors |
 | Habitat | Climate state | `IClimateReadout` | `ClimateController` | UI, fields |
 | Habitat | Changing the climate | `IClimateControl` | `ClimateController` | UI |
@@ -57,6 +59,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Neuro | Sensory drive | `ISensoryInput` | the networks | organism sensors |
 | Neuro | Activity readout | `INeuralReadout` | the networks | motor programs, UI, renderer |
 | Neuro | Optogenetic stimulation | `IOptogeneticInput` | the networks | UI |
+| Neuro | Level of background synaptic activity, for arousal-like states | `IBackgroundActivity` | the networks | organism models |
 | Neuro | GPU state for display | `IGpuActivity` | `GpuBrainInstance` | `NervousSystemRenderer` |
 | Neuro | GPU brain pool | `IGpuBrainCluster` | `GpuBrainCluster` | `NeuralNetworkFactory` |
 | Neuro | One animal on the GPU brain | `IGpuBrainInstance` | `GpuBrainInstance` | `GpuBrainCluster` |

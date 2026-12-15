@@ -29,6 +29,8 @@ namespace SynapseWorld.Habitat
             builder.RegisterInstance(_config);
             builder.RegisterComponent(_lightRig).As<ILightRig>();
             builder.Register<HabitatLayout>(Lifetime.Singleton).As<IHabitatLayout>();
+            builder.Register<ReliefMap>(Lifetime.Singleton).As<IReliefMap>();
+            builder.Register<Surface>(Lifetime.Singleton).As<ISurface>();
             builder.Register<ClimateController>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<StimulusField>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<AirField>(Lifetime.Singleton).AsImplementedInterfaces();
