@@ -94,7 +94,7 @@ to particle velocity (v = p/ρc).
 Neural parameters are uniform across cells (as in the source models); neuromodulation, plasticity and gap junctions in
 the fly are not modelled; the fly's nerve cord, the worm's ventral-cord rhythm generator and the larval effector
 mechanics are documented models rather than connectome; body mechanics are reduced (resistive force theory, kinematic legs,
-low-Reynolds swimmers). The simulator shows what these wiring diagrams do under these assumptions; it does not replace
+low-Reynolds swimmers); animals do not collide with one another, each body meets only the habitat. The simulator shows what these wiring diagrams do under these assumptions; it does not replace
 experiments.
 
 ## References
