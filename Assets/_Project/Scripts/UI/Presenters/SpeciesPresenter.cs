@@ -82,19 +82,16 @@ namespace SynapseWorld.UI.Presenters
                 if (e.button != 0) return;
                 _pressed = species;
                 _pressedAt = e.position;
-                card.CapturePointer(e.pointerId);
             });
             card.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (_pressed != species || !card.HasPointerCapture(e.pointerId)) return;
+                if (_pressed != species || (e.pressedButtons & 1) == 0) return;
                 if (((Vector2)e.position - _pressedAt).magnitude < DragThreshold) return;
-                card.ReleasePointer(e.pointerId);
-                _placement.Arm(species, true);
                 _pressed = null;
+                _placement.Arm(species, true);
             });
-            card.RegisterCallback<PointerUpEvent>(e =>
+            card.RegisterCallback<ClickEvent>(_ =>
             {
-                if (card.HasPointerCapture(e.pointerId)) card.ReleasePointer(e.pointerId);
                 if (_pressed != species) return;
                 _pressed = null;
                 if (_placement.Armed == species) _placement.Cancel();

@@ -25,14 +25,18 @@ namespace SynapseWorld.Interaction
         private IOrganism _followed;
         private bool _orbiting;
         private bool _panning;
+        private bool _leftPending;
+        private Vector2 _pressPosition;
+        private readonly IPlacement _placement;
 
-        public CameraRig(InteractionConfig config, Camera camera, Volume volume, IPointerBlocker blocker, ISelection selection, IToolbox tools)
+        public CameraRig(InteractionConfig config, Camera camera, Volume volume, IPointerBlocker blocker, ISelection selection, IToolbox tools, IPlacement placement)
         {
             _config = config;
             Camera = camera;
             _blocker = blocker;
             _selection = selection;
             _tools = tools;
+            _placement = placement;
             _pickMask = LayerMask.GetMask("Habitat", "Water", "Organisms");
             if (volume != null && volume.profile != null && volume.profile.TryGet(out DepthOfField dof)) _depthOfField = dof;
             Overview();
@@ -96,10 +100,23 @@ namespace SynapseWorld.Interaction
             {
                 if (mouse.rightButton.wasPressedThisFrame) { _orbiting = !shift; _panning = shift; }
                 if (mouse.middleButton.wasPressedThisFrame) _panning = true;
-                if (mouse.leftButton.wasPressedThisFrame && _tools.Active == ToolKind.Select && !Physics.Raycast(Camera.ScreenPointToRay(position), 5000f, LayerMask.GetMask("Organisms"), QueryTriggerInteraction.Collide)) _orbiting = true;
+                if (mouse.leftButton.wasPressedThisFrame && _tools.Active == ToolKind.Select && _placement.Armed == null && _selection.Hovered == null)
+                {
+                    _leftPending = true;
+                    _pressPosition = position;
+                }
             }
 
+            if (_leftPending && mouse.leftButton.isPressed && (position - _pressPosition).magnitude > 4f)
+            {
+                _leftPending = false;
+                _orbiting = true;
+                delta = Vector2.zero;
+            }
+
+            if (!mouse.leftButton.isPressed) _leftPending = false;
             if (!mouse.rightButton.isPressed && !mouse.leftButton.isPressed) _orbiting = false;
+            if (mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame) delta = Vector2.zero;
             if (!mouse.middleButton.isPressed && !(mouse.rightButton.isPressed && shift)) _panning = false;
 
             if (_orbiting && !_panning)

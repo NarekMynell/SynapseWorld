@@ -215,6 +215,9 @@ namespace SynapseWorld.App.Editor
             pipeline.shadowNormalBias = 0.4f;
             EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
+            var graphics = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+            graphics.FindProperty("m_InstancingStripping").intValue = 2;
+            graphics.ApplyModifiedPropertiesWithoutUndo();
             for (var level = 0; level < QualitySettings.names.Length; level++)
             {
                 QualitySettings.SetQualityLevel(level, false);

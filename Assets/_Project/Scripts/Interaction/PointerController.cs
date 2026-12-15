@@ -14,9 +14,10 @@ namespace SynapseWorld.Interaction
 {
     // Turns pointer input over the scene into experiments: selecting and touching animals, placing substances, holding
     // a heat probe or a light beam, tapping the substrate, puffing air, removing things, and dropping new animals in.
-    internal sealed class PointerController : IPlacement, ITickable, IDisposable
+    internal sealed class PointerController : ITickable, IDisposable
     {
         private const float DoubleClickSeconds = 0.3f;
+        private const float PickRadiusPixels = 18f;
 
         private readonly ICameraRig _rig;
         private readonly IPointerBlocker _blocker;
@@ -27,16 +28,17 @@ namespace SynapseWorld.Interaction
         private readonly IHabitatItems _items;
         private readonly IStimulusControl _stimuli;
         private readonly IPublisher<NoticeRaised> _notices;
+        private readonly IPlacement _placement;
+        private readonly IPlacementPreview _preview;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private readonly int _organismMask;
         private readonly int _sceneMask;
         private readonly int _surfaceMask;
-        private bool _dragging;
         private float _lastClick;
         private bool _holding;
 
         public PointerController(ICameraRig rig, IPointerBlocker blocker, ISelection selection, IToolbox tools, IOrganismRegistry registry,
-            IOrganismSpawner spawner, IHabitatItems items, IStimulusControl stimuli, IPublisher<NoticeRaised> notices)
+            IOrganismSpawner spawner, IHabitatItems items, IStimulusControl stimuli, IPublisher<NoticeRaised> notices, IPlacement placement, IPlacementPreview preview)
         {
             _rig = rig;
             _blocker = blocker;
@@ -47,30 +49,11 @@ namespace SynapseWorld.Interaction
             _items = items;
             _stimuli = stimuli;
             _notices = notices;
+            _placement = placement;
+            _preview = preview;
             _organismMask = LayerMask.GetMask(HabitatLayers.Organisms);
             _sceneMask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Water);
             _surfaceMask = LayerMask.GetMask(HabitatLayers.Habitat);
-        }
-
-        public SpeciesDefinition Armed { get; private set; }
-
-        public bool HasPreview { get; private set; }
-
-        public bool PreviewValid { get; private set; }
-
-        public Vector3 PreviewPoint { get; private set; }
-
-        public void Arm(SpeciesDefinition species, bool dragging)
-        {
-            Armed = species;
-            _dragging = dragging;
-        }
-
-        public void Cancel()
-        {
-            Armed = null;
-            HasPreview = false;
-            _dragging = false;
         }
 
         public void Tick()
@@ -81,8 +64,8 @@ namespace SynapseWorld.Interaction
             var overInterface = _blocker.IsOverInterface(position);
             var ray = _rig.Camera.ScreenPointToRay(position);
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Cancel();
-            if (Armed != null)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) _placement.Cancel();
+            if (_placement.Armed != null)
             {
                 Place(mouse, ray, overInterface);
                 return;
@@ -91,6 +74,7 @@ namespace SynapseWorld.Interaction
             IOrganism hovered = null;
             var organismHit = default(RaycastHit);
             if (!overInterface && Physics.Raycast(ray, out organismHit, 5000f, _organismMask, QueryTriggerInteraction.Collide)) _registry.TryFind(organismHit.collider, out hovered);
+            if (hovered == null && !overInterface) hovered = NearestOnScreen(position);
             _selection.Hover(hovered);
 
             var sceneHit = default(RaycastHit);
@@ -112,7 +96,7 @@ namespace SynapseWorld.Interaction
                     _lastClick = Time.unscaledTime;
                     break;
                 case ToolKind.Touch:
-                    if (hovered is ITouchable touchable) touchable.Touch(organismHit.point, _tools.TouchForce);
+                    if (hovered is ITouchable touchable) touchable.Touch(organismHit.collider != null ? organismHit.point : hovered.Position, _tools.TouchForce);
                     else if (hasScene) _stimuli.Tap(sceneHit.point, _tools.TouchForce * 0.4f);
                     break;
                 case ToolKind.Pipette:
@@ -148,6 +132,25 @@ namespace SynapseWorld.Interaction
             _lifetime.Dispose();
         }
 
+        // Animals are millimetres long; at overview distance a pick radius on screen makes them selectable.
+        private IOrganism NearestOnScreen(Vector2 screen)
+        {
+            IOrganism best = null;
+            var bestDistance = PickRadiusPixels;
+            var organisms = _registry.Organisms;
+            for (var i = 0; i < organisms.Count; i++)
+            {
+                var point = _rig.Camera.WorldToScreenPoint(organisms[i].Position);
+                if (point.z <= 0f) continue;
+                var distance = Vector2.Distance(screen, point);
+                if (distance >= bestDistance) continue;
+                bestDistance = distance;
+                best = organisms[i];
+            }
+
+            return best;
+        }
+
         private void Hold(Mouse mouse, Ray ray, bool hasScene, RaycastHit hit)
         {
             if (!mouse.leftButton.isPressed)
@@ -169,33 +172,35 @@ namespace SynapseWorld.Interaction
 
         private void Place(Mouse mouse, Ray ray, bool overInterface)
         {
-            HasPreview = false;
+            var armed = _placement.Armed;
+            var has = false;
+            var valid = false;
+            var placed = Vector3.zero;
             if (!overInterface && Physics.Raycast(ray, out var hit, 5000f, _sceneMask, QueryTriggerInteraction.Collide))
             {
-                HasPreview = true;
-                PreviewValid = _spawner.TryPlace(Armed, hit.point, out var placed);
-                PreviewPoint = placed;
+                has = true;
+                valid = _spawner.TryPlace(armed, hit.point, out placed);
             }
 
-            var release = _dragging ? mouse.leftButton.wasReleasedThisFrame : mouse.leftButton.wasPressedThisFrame;
+            _preview.Preview(has, valid, placed);
+            var dragging = _preview.Dragging;
+            var release = dragging ? mouse.leftButton.wasReleasedThisFrame : mouse.leftButton.wasPressedThisFrame && !overInterface;
             if (!release) return;
-            if (!HasPreview || !PreviewValid)
+            if (!has || !valid)
             {
-                if (HasPreview)
+                if (has)
                 {
-                    _notices.Publish(new NoticeRaised(Armed.Habitat == HabitatNeed.Seawater
-                        ? $"{Armed.ScientificName} larvae live in the seawater pool"
-                        : $"{Armed.ScientificName} needs land, not water", true));
+                    _notices.Publish(new NoticeRaised(armed.Habitat == HabitatNeed.Seawater
+                        ? $"{armed.ScientificName} larvae live in the seawater pool"
+                        : $"{armed.ScientificName} needs land, not water", true));
                 }
 
-                if (_dragging) Cancel();
+                if (dragging) _placement.Cancel();
                 return;
             }
 
-            var species = Armed;
-            var point = PreviewPoint;
-            if (_dragging || Keyboard.current == null || !Keyboard.current.shiftKey.isPressed) Cancel();
-            SpawnAsync(species, point, _lifetime.Token).Forget();
+            if (dragging || Keyboard.current == null || !Keyboard.current.shiftKey.isPressed) _placement.Cancel();
+            SpawnAsync(armed, placed, _lifetime.Token).Forget();
         }
 
         private async UniTaskVoid SpawnAsync(SpeciesDefinition species, Vector3 point, CancellationToken token)
