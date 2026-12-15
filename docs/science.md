@@ -195,9 +195,13 @@ for more than 5 s in 5 of 30 trials and fired with no sugar underfoot 12.9 % of 
 
 **Fly behaviour.** A hungry fly released on a 900 mM candy extends its proboscis and feeds for about 8 s (MN9 18 –
 62 Hz, hunger 0.58 → 0.35), then walks off. Before looming was tied to one object per facet, a fly put on the floor
-took off within 1.2 s and flies spent 0 % of their time there; afterwards six flies spent 0 – 24 % on the floor and
-64 – 81 % on walls and plants over 3 minutes, flew 0 – 1 % of the time, and two of them found food and fed unaided.
-Two flies released on one spot both jump away; two worms released across each other both back off.
+took off within 1.2 s and flies spent 0 % of their time there; afterwards six flies spent 0 – 23 % of 2.5 minutes on
+the floor, 49 – 90 % on walls and plants and up to 29 % under the lid, flew 0 – 1 % of the time, and two of them found
+food and fed unaided. Two flies released on one spot both jump away; two worms released across each other both back
+off.
+
+**Solid ground.** Over 4 minutes with 17 animals (8 flies, 4 worms, 5 larvae), checked every frame: no body centre
+below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside the tank, no fly under water.
 
 ## Limits
 
