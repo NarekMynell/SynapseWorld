@@ -1,6 +1,7 @@
 # Science notes
 
-What is taken from data, what is modelled, and with which parameters. Units: millimetres, seconds, millivolts.
+What is taken from data, what is modelled, with which parameters, and what was measured in the running simulator.
+Units: millimetres, seconds, millivolts.
 
 ## Connectomes
 
@@ -11,13 +12,25 @@ What is taken from data, what is modelled, and with which parameters. Units: mil
 | *Ciona intestinalis*, swimming larva | 223 neurons (CNS and peripheral) | 3,526 pairs | Ryan, Lu & Meinertzhagen 2016 |
 | *Platynereis dumerilii*, 3-day larva | 1,626 cells incl. muscles, ciliary bands, glands | 7,578 pairs, 18,409 synapses | Verasztó et al. 2025 |
 
+No synaptic-resolution connectome of an ant brain has been released (the clonal raider ant has a confocal reference
+brain, not a wiring diagram), so there is no ant.
+
 **Signs.** *C. elegans*: per connection from Fenyves et al. 2020 (neurotransmitter and receptor expression), then
-their transmitter-only prediction, then GABA inhibitory (1,538 connections fall back). *Drosophila*: Shiu et al. 2024
-(acetylcholine excitatory; GABA and glutamate inhibitory, after Eckstein et al. 2024). *Ciona*: by cell type
-(PR-I glutamatergic, PR-II GABAergic, prRN GABAergic, ACIN glycinergic, MGIN and MN cholinergic; Kourakis et al. 2019,
-Bostwick et al. 2020, Nishino et al. 2010); types without a published identity are treated as excitatory and reported as
-unknown. *Platynereis*: excitatory (the published phenotypes are cholinergic, glutamatergic, aminergic or peptidergic;
-no fast inhibitory transmitter is reported); transmitter phenotypes are kept for display.
+their transmitter-only prediction, then GABA inhibitory (1,538 connections fall back). One circuit departs from it: the
+chemical synapses of the touch receptors ALM, AVM and PLM onto AVA, AVB, AVD, PVC, DVA and PVD are inhibitory (10
+connections, 79 synapses). Expression data predicts them excitatory, which makes a touch at the head drive the forward
+command; ablations put the anterior touch response through AVD and AVB (Chalfie et al. 1985), and the polarity search of
+Wicks, Roehrig & Rankin (1996) calls the chemical synapses of these three cell classes inhibitory. That study fitted
+polarities to behaviour, so this is a hypothesis adopted, not a measurement.
+*Drosophila*: Shiu et al. 2024 (acetylcholine excitatory; GABA and glutamate inhibitory, after Eckstein et al. 2024),
+with two corrections from the curated annotations of Schlegel et al. 2024: cells whose transmitter is histamine
+(10,591 photoreceptor-class cells; Hardie 1989) and antennal-lobe local neurons not curated as cholinergic or
+octopaminergic (383 cells; Wilson & Laurent 2005) are inhibitory. 93,611 connections, 532,350 synapses, change sign.
+Before the correction any odour drove about 9,000 cells into saturated firing that outlasted the stimulus.
+*Ciona*: by cell type (PR-I glutamatergic, PR-II GABAergic, prRN GABAergic, ACIN glycinergic, MGIN and MN cholinergic;
+Kourakis et al. 2019, Bostwick et al. 2020, Nishino et al. 2010); types without a published identity are treated as
+excitatory and reported as unknown. *Platynereis*: excitatory (the published phenotypes are cholinergic, glutamatergic,
+aminergic or peptidergic; no fast inhibitory transmitter is reported); transmitter phenotypes are kept for display.
 
 **Weights.** *Ciona* contact depth (µm of 60 nm sections) is stored as section counts. Positions of *Ciona* neurons are
 schematic (region and side from Ryan et al.); *Platynereis* somata come from the public CATMAID reconstruction (1,422 of
@@ -29,13 +42,28 @@ schematic (region and side from Ryan et al.); *Platynereis* somata come from the
 **Graded network (*C. elegans*)**, Kunert, Shlizerman & Kutz 2014: `C dV/dt = -Gc(V-Ec) - Σ ggap(V-Vj) - Σ gsyn s_j (V-Ej) + I`,
 `ds/dt = ar φ(V)(1-s) - ad s`, `φ = 1/(1+exp(-β(V-Vth)))`; C = 1.5 pF, Gc = 10 pS, Ec = −35 mV, 100 pS per junction and
 per synapse, Eexc = 0 mV, Einh = −48 mV, ar = 1, ad = 5, β = 0.125 mV⁻¹; Vth is each cell's equilibrium potential.
-Gauss-Seidel exponential-Euler steps of 2.5 ms; Ornstein-Uhlenbeck channel noise, 2 pA, τ = 0.1 s.
+Gauss-Seidel exponential-Euler steps of 2.5 ms. Ornstein-Uhlenbeck current noise in every cell, 1.75 pA, τ = 0.1 s: the
+source of spontaneous reversals and of the wander in the head's steering. With these constants a synapse's activation
+moves only between 0 (silent partner), 0.09 (rest) and 0.17 (saturated partner), and cells are tightly coupled by gap
+junctions, so a saturated sensory neuron shifts the command neurons by a few per cent of their range. The currents
+below are therefore nominal: they were set against what they do to the network, and say so.
 
 **Spiking network (*Drosophila*, *Ciona*, *Platynereis*)**, Shiu et al. 2024: `dv/dt = (v0 - v + g)/τm`, `dg/dt = -g/τs`,
 exact between steps; v0 = vreset = −52 mV, vth = −45 mV, τm = 20 ms, τs = 5 ms, refractory 2.2 ms (v and g held, input still
 accumulates), delay 1.8 ms, 0.275 mV per synapse; a sensory Poisson event adds 68.75 mV so the receiving neuron fires at the
-drive rate, as in the reference model. The fly runs on the GPU at 0.25 ms steps; *Ciona* and *Platynereis* on the CPU at
-1 ms, with background synaptic noise (6 and 4 Hz, 3 mV) and, for *Ciona*, spike-frequency adaptation (1.5 mV, 0.3 s).
+drive rate, as in the reference model. Receptor cells fire only from their receptors.
+The fly runs on the GPU at 0.25 ms steps, one synaptic delay (7 steps) per dispatch. Two things are added to the
+reference model, which was only run for a second from rest:
+
+- *Background activity.* Every non-receptor neuron receives excitatory and inhibitory events of equal size at 250 Hz
+  each, so the mean stays at rest. The size is 3.5 mV times an arousal level between 0.6 and 1 that follows hunger and
+  daylight over 8 s. Below about 3 mV the brain is silent without stimuli; from about 3.3 mV it holds a low level of
+  activity (2,800 to 4,000 active cells) from which walking, turning and standing come and go.
+- *Spike-frequency adaptation.* Each spike adds 0.3 mV of after-hyperpolarisation that decays over 0.3 s. Without it
+  an excited circuit could keep itself firing: see the measurements below.
+
+*Ciona* and *Platynereis* run on the CPU at 1 ms, with background synaptic noise (6 and 4 Hz, 3 mV) and adaptation
+(1.5 and 0.5 mV, 0.3 s).
 
 ## Senses
 
@@ -46,34 +74,76 @@ drive rate, as in the reference model. The fly runs on the GPU at 0.25 ms steps;
 | | | Hyperosmolarity, quinine, acid, nose contact; UV/blue light | ASH, ADL; ASJ, ASK, ASH, AWB (LITE-1) |
 | | | Warming above Tc − 2 °C (Tc = 20 °C) | AFD |
 | | | O₂ above 15 %, CO₂ rise | URX, AQR, PQR; BAG |
-| | | Bacteria | CEP, ADE, PDE; ASI, ADF, ASG |
-| | Body | Gentle anterior/posterior touch, plate taps, harsh touch | ALM, AVM / PLM, PVM; PVD, FLP |
-| | Body | Bending ahead of each segment (Wen et al. 2012) | DB, VB |
-| Fly | Compound eyes | 2 × 96 ommatidial directions, light-adapted log contrast | R1–R6, R7 (UV-weighted), R8, retinotopic |
-| | Ocelli | Dorsal light | ocellar photoreceptors |
-| | Antennae | 14 odorants, glomerular tuning (DoOR 2.0) | ORNs of 54 glomeruli, left and right |
-| | Labellum, tarsi | Sugar, bitter, water, salt on contact | sugar, bitter, water, salt GRNs |
-| | Johnston's organ | Sound 150–300 Hz; wind; gravity | JO-A/B; JO-C/E left and right |
-| | Arista | Heat above 25 °C, cold below 20 °C; dry and moist air | TRN VP2, VP3; HRN VP4, VP1, VP5 |
+| | | Bacterial lawn: its texture, its chemistry | CEP, ADE, PDE (6 pA); ASI, ADF, ASG |
+| | Nose | Touch, running into something | ASH, FLP, OLQ, IL1 |
+| | Body | Gentle touch front / back half, plate taps; harsh touch | ALM, AVM / PLM, PVM; PVD, FLP |
+| | Body | Bend beside each motor neuron (Wen et al. 2012) | DB, VB crawling forward; DA, VA backward |
+| Fly | Compound eyes | Looming: expansion of an approaching object | LPLC2, LC4, left and right |
+| | Antennae | 14 odorants, glomerular tuning (DoOR 2.0), adapting | ORNs of 54 glomeruli, left and right antenna separately |
+| | Tarsi, labellum | Sugar, bitter, water, low and high salt on contact | sugar, bitter, water, salt GRNs |
+| | Labellum | Soft wet food being taken up | taste-peg mechanoreceptors |
+| | Johnston's organ | Sound 150–300 Hz; wind | JO-A/B; JO-C/E left and right |
+| | Bristles | Touch, another animal, a step into a seam | bristle mechanoreceptors |
+| | Arista, sacculus | Heat above 25 °C, cold below 20 °C; dry and moist air | hot and cold cells; dry and moist cells |
 | Ciona | Ocellus | Directional light; ciliary photoreceptors hyperpolarise, so dimming excites | PR-I, PR-II, PR-III |
 | | Otolith | Gravity relative to the body | Ant1, Ant2 |
-| | Papillae, epidermis | Touch, water vibration | papilla neurons, ATENs, DCENs |
+| | Papillae, epidermis | Touch, contact with solids, water vibration | papilla neurons, ATENs, DCENs |
 | Platynereis | Eyes, eyespots | Directional light (rhabdomeric, depolarising) | PRC |
-| | Collar receptors | Water vibration | CR neurons |
+| | Collar receptors | Water vibration, contact | CR neurons |
+
+**Worm mechanoreceptors.** A fully stimulated receptor carries 40 pA, which depolarises it by about 30 mV in this
+network, the size of a saturating receptor potential (activity 0.86 to 1.0 from 30 pA up). Gentle touch saturates
+early: half of the full answer at a tenth of the touch tool's force. Harsh receptors come in between 0.4 and 0.7 of
+it. ASH answers the stronger of noxious chemistry and nose touch, FLP the stronger of nose and harsh touch. Touch
+decays over 0.4 s.
+
+**Worm stretch receptors.** The motor neurons that carry the wave get ±8 pA with the bend beside them. This swing
+moves the command neurons by 0.0002 of their balance, that is, not at all. While the wave runs forward the B-type
+neurons also carry a steady 0.27 pA, which through their gap junctions with AVB holds the forward command up by 0.0077
+(0.028 per pA). It is the one current chosen for its effect on behaviour: see "Worm" below.
+
+**Fly eyes.** Photoreceptors and most of the optic lobe signal with graded potentials, which a spiking model cannot
+carry (Shiu et al. exclude them), so photoreceptors are not driven. Each eye is sampled as 96 facets by ray casts; a
+facet's approach rate is closing speed over distance, counted only while it stays on the same object, because an edge
+passing through the view when the fly turns is not expansion. Looming cells respond from 12 s⁻¹ and saturate at
+60 s⁻¹; a quarter of an eye expanding fast drives LPLC2 and LC4 of that side at 180 Hz (Klapoetke et al. 2017; von
+Reyn et al. 2017).
+
+**Fly taste and hunger.** Tarsi weigh 0.6 of the labellum. Sugar cells fire up to 160 Hz (half at 50 mM); bitter
+cells also answer salt above 150 mM (Zhang, Ni & Montell 2013). Hunger rises over 15 minutes and falls while the fly
+feeds (45 s for a full meal); it scales the sweet receptors themselves between 0.05 and 1 (Inagaki et al. 2012),
+which is what ends a meal. Hunger and daylight also set the arousal level above.
 
 ## Bodies and motor programs
 
 **Worm.** 24 segments, 1 mm, crawling on its side. Each step solves resistive force theory for the force-free rigid motion
 of the deforming centreline; drag anisotropy Cn/Ct = 40 on wet substrate, 1.5 in water. The ventral cord's rhythm is a
 travelling curvature wave whose frequency and wavelength move between crawling (0.45 Hz, 0.62 body lengths) and swimming
-(1.9 Hz, 1.5 body lengths) with drag (Fang-Yen et al. 2010). Its direction and vigour are decoded from the command
-interneurons (AVB, PVC against AVA, AVD, AVE), head steering from SMD and RMD; long reversals end in omega turns.
+(1.9 Hz, 1.5 body lengths) with drag (Fang-Yen et al. 2010): a stand-in, the rhythm is not generated by the network.
+Direction is the *command balance*, the mean activity of AVB and PVC minus that of AVA, AVD and AVE, smoothed over
+0.3 s: the wave runs backward when it falls below 0 and forward again above 0.02 (a margin standing in for the plateau
+of the backward command neurons). Vigour follows the leading command; dopaminergic lawn neurons slow the worm by up to
+65 % (basal slowing, Sawin et al. 2000); muscle tempo has a Q10 of 2. The head is steered by the head motor neurons and
+the first eight muscle cells of each quadrant. Nothing scripts a reversal or a turn. A rise of 0.3 mm within a body
+width stops the leading end of the body, which feels it: the nose crawling forward, the tail backing.
 
-**Fly.** The brain connectome stops at the neck, so the nerve cord is modelled after NeuroMechFly v2: a tripod gait whose
-speed follows forward descending drive (DNp09, DNg100) and an intrinsic arousal process, steering from left-right DNa01,
-DNa02, DNg13 differences, backward walking from MDN, escape take-off from the giant fibre DNp01 and looming DNs, antennal
-grooming from aDN, proboscis extension from MN9 (the readout validated by Shiu et al. 2024). Flies walk on any surface,
-including glass, and fly with a simple altitude and obstacle controller.
+**Fly.** The brain connectome stops at the neck, so the nerve cord is a model: a tripod gait with planted feet and
+inverse-kinematic legs, driven only by descending and motor neurons read from the brain.
+
+| Movement | Neurons | Read-out |
+|---|---|---|
+| Walking forward | DNp09 + DNg100 | starts at 14 Hz, stops at 9 Hz, full speed (24 mm/s) at 45 Hz |
+| Turning | DNa02, DNa01, left minus right | 5 and 2 °/s per Hz against a 30 s baseline; pivots on the spot above 120 °/s |
+| Walking backward | MDN | from 8 Hz |
+| Take-off | giant fibre DNp01 | 40 Hz |
+| Antennal grooming | aDN | on at 12 Hz, off at 5 Hz |
+| Proboscis | motor neuron MN9 (the read-out validated by Shiu et al.) | out at 20 Hz, back at 8 Hz |
+
+The role of DNg100 as a forward-walking cell follows Sapkal et al. 2024 and is provisional. Flies walk on any surface,
+glass included; a footing that turns more than 100° within 2 mm of walking is thinner than the fly's stance, and the
+fly walks along it (upward if it was heading across). The water film carries a fly at 0.3 of its traction. A flight is
+a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no gravity sense and no flight
+steering.
 
 **Ciona.** Left and right motor neurons drive the tail; a half-centre oscillator (22 Hz) represents the motor ganglion's
 rhythm while its output is high; left-right imbalance steers; the larva rolls while swimming and sinks at rest.
@@ -81,30 +151,85 @@ rhythm while its output is high; left-right imbalance steers; the larva rolls wh
 **Platynereis.** Prototroch cells beat unless the network depolarises them (ciliary arrest); left-right differences in
 beating steer the helical swimming path; chaetal muscles spread the bristles (startle).
 
+**Contact between animals.** Bodies are chains of spheres (worm 0.04 mm, fly 0.5 mm, larvae 0.09 and 0.2 mm). Where two
+meet, each feels a gentle touch (0.3 of the tool's force) at that place on its own body. Flies give way to each other;
+worms crawl over one another.
+
 ## Habitat physics
 
 Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/s), transport by air flow, ventilation
 (1.5 air changes per minute), relaxation to the climate set-points, evaporation over water and wet soil. Light: lamp with
 ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
-moist substrate spread as Gaussian profiles around each item. Taps decay over 45 mm and 0.12 s; sound pressure is converted
-to particle velocity (v = p/ρc).
+moist substrate spread as Gaussian profiles around each item; standing in or on the pool tastes of its salinity. Taps
+decay over 45 mm and 0.12 s; sound pressure is converted to particle velocity (v = p/ρc). Everything that looks solid
+is solid for every animal; grains, sand and moss are a relief map of rounded bumps; pebbles, leaves, twigs and food can
+be picked up and put down.
+
+## Measured in the running simulator
+
+**Worm.** Shift of the command balance by a saturated receptor class, without noise: anterior touch −0.035, nose touch
+−0.034, harsh touch −0.029, ASH and ADL −0.024, posterior touch +0.031; O₂ sensors at 21 % +0.008, lawn texture
++0.006, CO₂ −0.007. Noise moves the balance by 0.005 per pA (standard deviation). The steady stretch current and the
+noise were set so that the forward state sits about 2.5 standard deviations above reversal on food: a touch on the
+front half then reverses the worm and noise alone does so now and then.
+
+| | Simulator | Animal |
+|---|---|---|
+| Reversals on the lawn | 1.0 – 3.9 per minute, backward 2 – 16 % of the time (four worms, three runs of 1 – 2.5 min) | of the order of 1 – 3 per minute |
+| Reversals off food | 4.8 – 6.3 per minute, backward 22 – 29 % (three worms, 2.5 min) | more than on food (local search, Gray et al. 2005) |
+| Gentle touch, front half | backs within 2.5 s in 16 of 16 | most trials (Chalfie et al. 1985) |
+| Gentle touch, nose | 10 of 16 | most trials (Kaplan & Horvitz 1993) |
+| Gentle touch, tail | backs in 1 of 16, speeds up in 5 | speeds up, does not back |
+| Speed on / off food | 0.1 – 0.2 / 0.2 – 0.6 mm/s | about 0.15 / 0.25 mm/s |
+
+A plate tap excites front and back receptors alike; their effects nearly cancel here (−0.035 and +0.031), where adult
+worms mostly back.
+
+**Fly brain.** In the reference model, without background or adaptation: sugar receptors at 100 Hz give MN9 79 Hz,
+silent again when they stop; sugar with bitter leaves MN9 silent; bristles at 100 Hz give the grooming neuron 24 Hz;
+LPLC2 and LC4 at 100 Hz give the giant fibre 138 and 185 Hz. With background: food odour on both antennae (DM1, DM2,
+DM4, VA2 at 80 Hz) raises the forward drive from 10 to 19 Hz.
+After-discharge: sugar receptors lit for 2 s on six or seven flies, five times. Without adaptation MN9 went on firing
+for more than 5 s in 5 of 30 trials and fired with no sugar underfoot 12.9 % of the time; with adaptation 1 of 35 and
+0.2 %; mean forward drive 11.7 and 12.1 Hz.
+
+**Fly behaviour.** A hungry fly released on a 900 mM candy extends its proboscis and feeds for about 8 s (MN9 18 –
+62 Hz, hunger 0.58 → 0.35), then walks off. Before looming was tied to one object per facet, a fly put on the floor
+took off within 1.2 s and flies spent 0 % of their time there; afterwards six flies spent 0 – 24 % on the floor and
+64 – 81 % on walls and plants over 3 minutes, flew 0 – 1 % of the time, and two of them found food and fed unaided.
+Two flies released on one spot both jump away; two worms released across each other both back off.
 
 ## Limits
 
-Neural parameters are uniform across cells (as in the source models); neuromodulation, plasticity and gap junctions in
-the fly are not modelled; the fly's nerve cord, the worm's ventral-cord rhythm generator and the larval effector
-mechanics are documented models rather than connectome; body mechanics are reduced (resistive force theory, kinematic legs,
-low-Reynolds swimmers); animals do not collide with one another, each body meets only the habitat. The simulator shows what these wiring diagrams do under these assumptions; it does not replace
-experiments.
+- Neural parameters are uniform across cells, as in the source models; neuromodulation and plasticity are not
+  modelled, nor gap junctions in the fly.
+- The fly's nerve cord, the worm's rhythm generator, the direction margin and the larval effector mechanics are models,
+  not connectome. Body mechanics are reduced (resistive force theory, kinematic legs, low-Reynolds swimmers).
+- Smell reaches each antenna separately and raises the fly's drive to walk, but turning toward the stronger side did
+  not come out of the brain model: odour on either antenna biased turning the same way (−73 and −49 °/s; one trial
+  each). Flies find food by walking onto it and tasting it, not by tracking its smell.
+- A fly standing on seawater tastes its salt on its feet and does not leave. Flies have no sense of gravity here and
+  see nothing but looming.
+- A third of the worm's chemical connections have no predicted sign and default to excitatory; the touch circuit's
+  polarity is adopted from a model fit; the worm's tap response is ambiguous.
+- Background activity, adaptation and the worm's noise and steady stretch current are set against behaviour, as
+  stated above; none of them is measured in the animals in these units.
+
+The simulator shows what these wiring diagrams do under these assumptions; it does not replace experiments.
 
 ## References
 
 Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014) Science 344:97 · Bostwick M et al. (2020)
-Curr Biol 30:600 · Cook SJ et al. (2019) Nature 571:63 · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al.
-(2024) Cell 187:2574 · Fang-Yen C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 ·
-Hallem EA & Carlson JR (2006) Cell 125:143 · Hampel S et al. (2015) eLife 4:e08758 · Kourakis MJ et al. (2019) eLife
-8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Lobato-Rios V et al. (2022) Nat Methods 19:620 ·
-Münch D & Galizia CG (2016) Sci Rep 6:21841 · Nishino A et al. (2010) BMC Neurosci 11:6 · Rayshubskiy A et al. (2020)
-bioRxiv 2020.04.04.024703 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Schlegel P et al. (2024) Nature 634:139 ·
-Shiu PK et al. (2024) Nature 634:210 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 ·
-Verasztó C et al. (2025) eLife · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750.
+Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Cook SJ et al. (2019) Nature 571:63 · Dorkenwald S et
+al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen C et al. (2010) PNAS 107:20323 · Fenyves
+BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA &
+Carlson JR (2006) Cell 125:143 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK
+et al. (2012) Cell 148:583 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 ·
+Kourakis MJ et al. (2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Lobato-Rios V
+et al. (2022) Nat Methods 19:620 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Nishino A et al. (2010) BMC Neurosci
+11:6 · Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 ·
+Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schlegel P et al.
+(2024) Nature 634:139 · Shiu PK et al. (2024) Nature 634:210 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et
+al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife · von Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S
+et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750 · Wicks SR, Roehrig CJ, Rankin CH (1996) J
+Neurosci 16:4017 · Wilson RI & Laurent G (2005) J Neurosci 25:9069 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.
