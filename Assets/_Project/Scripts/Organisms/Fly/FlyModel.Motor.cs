@@ -135,6 +135,13 @@ namespace SynapseWorld.Organisms.Fly
                 return;
             }
 
+            var floor = _layout.GroundHeight(_position.x, _position.z);
+            if (_position.y < floor + StandHeight * 0.5f)
+            {
+                _position = new Vector3(_position.x, floor + StandHeight, _position.z);
+                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up).normalized + new Vector3(0f, 0f, 1e-4f), Vector3.up);
+            }
+
             KeepInsideTank();
         }
 

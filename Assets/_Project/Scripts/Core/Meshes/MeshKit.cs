@@ -86,7 +86,7 @@ namespace SynapseWorld.Core.Meshes
             for (var s = 0; s <= segments; s++)
             {
                 var t = (float)s / segments;
-                var half = width * 0.5f * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.8f)), tipSharpness);
+                var half = width * 0.5f * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Pow(t, 0.8f))), tipSharpness);
                 var y = arch * Mathf.Sin(t * Mathf.PI * 0.9f) * length;
                 for (var a = 0; a <= across; a++)
                 {

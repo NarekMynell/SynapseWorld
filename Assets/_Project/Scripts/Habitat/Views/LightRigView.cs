@@ -29,9 +29,5 @@ namespace SynapseWorld.Habitat.Views
             DynamicGI.UpdateEnvironment();
         }
 
-        private void OnValidate()
-        {
-            if (_lamp == null) Debug.LogError($"{name}: lamp light is not assigned.", this);
-        }
     }
 }

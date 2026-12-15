@@ -27,6 +27,7 @@ namespace SynapseWorld.Habitat.Views
         {
             foreach (var mesh in _meshes) mesh.SafeDestroy();
             _meshes.Clear();
+            if (this == null) return;
             gameObject.SafeDestroy();
         }
     }

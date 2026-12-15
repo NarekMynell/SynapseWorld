@@ -1,3 +1,4 @@
+using SynapseWorld.Core.Mathematics;
 using System.Collections.Generic;
 using MessagePipe;
 using SynapseWorld.Habitat.Messages;
@@ -171,7 +172,7 @@ namespace SynapseWorld.Habitat.Fields
             var along = Vector3.Dot(offset, _beamDirection);
             if (along <= 0f) return false;
             var cosine = along / Mathf.Max(offset.magnitude, 1e-4f);
-            var cone = Mathf.SmoothStep(0.955f, 0.985f, cosine);
+            var cone = Curves.Smoothstep(0.955f, 0.985f, cosine);
             irradiance = _beamIrradiance * cone;
             toSource = -offset.normalized;
             return irradiance > 0f;

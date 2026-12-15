@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0198c690db6f8b34899f7aa1b7170dcd, type: 3}
+  m_Name: HabitatConfig
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.HabitatConfig
+  _interiorSize: {x: 220, y: 170, z: 140}
+  _glassThickness: 4
+  _soilDepth: 28
+  _poolCentre: {x: 60, y: -18}
+  _poolRadii: {x: 42, y: 36}
+  _poolDepth: 22
+  _waterBelowGround: 4
+  _seed: 20241214
+  _airCell: 7
+  _airUpdateHz: 10
+  _ventilationPerMinute: 1.5
+  _airTemperature: 22
+  _humidity: 0.7
+  _lightLevel: 0.8
+  _spectrum: {x: 0.08, y: 0.32, z: 0.36, w: 0.3}
+  _waterTemperature: 18
+  _salinity: 35
+  _soilMoisture: 0.65
+  _dayLengthMinutes: 12
+  _lampDirection: {x: -0.35, y: -1, z: 0.25}
+  _lampIrradiance: 180
+  _natureShader: {fileID: 4800000, guid: 2f3c69998154ef943a207bad4954235c, type: 3}
+  _waterShader: {fileID: 4800000, guid: 2ecc4bab08308714284317caee8aba8a, type: 3}
+  _glassShader: {fileID: 4800000, guid: f6571d026f8b4df408fe1460477923c5, type: 3}
+  _overlayShader: {fileID: 4800000, guid: 6d0e6422ef0648248b488a4ff9d8270f, type: 3}
+  _translucentShader: {fileID: 4800000, guid: d77c66e3dac40f34d9fe1225e658ec43, type: 3}
+  _catalog:
+  - {fileID: 11400000, guid: 4fea1e8aa5c2f3545bc27af008347ea1, type: 2}
+  - {fileID: 11400000, guid: 92988df4d985dda419cc5cddc6726b1b, type: 2}
+  - {fileID: 11400000, guid: 066c31eae442b85429feb8387187e5a3, type: 2}
+  - {fileID: 11400000, guid: 62ae52e75d407914680a9bc59660b615, type: 2}
+  - {fileID: 11400000, guid: 0192d0ca6b371864591e5f4b57273f39, type: 2}
+  - {fileID: 11400000, guid: 4de4fa4c559be8a488a55f585b856dfe, type: 2}
+  - {fileID: 11400000, guid: 6b06397a8c798f941bbf1e3687af891e, type: 2}
+  - {fileID: 11400000, guid: d0ddca72617ebcc42b7978d3ce70cf78, type: 2}
+  - {fileID: 11400000, guid: c27fc16237b772c4d9a2997fe8572889, type: 2}
+  - {fileID: 11400000, guid: e991e74c05773af4c931857691e61c0d, type: 2}
+  - {fileID: 11400000, guid: 636af691a1647a84ba7d61ab17144fc9, type: 2}
+  - {fileID: 11400000, guid: 06c2e044fdabb71409e49ef76d9ce9e0, type: 2}
+  - {fileID: 11400000, guid: d453701da4ac2e343910f019e9bf51b5, type: 2}
+  - {fileID: 11400000, guid: 62aa1d66ae2133f498cf1fd85bd0ae4e, type: 2}
+  _banana: {fileID: 11400000, guid: d453701da4ac2e343910f019e9bf51b5, type: 2}
+  _apple: {fileID: 11400000, guid: 62aa1d66ae2133f498cf1fd85bd0ae4e, type: 2}
+  _yeast: {fileID: 11400000, guid: 0192d0ca6b371864591e5f4b57273f39, type: 2}
+  _bacteria: {fileID: 11400000, guid: 4de4fa4c559be8a488a55f585b856dfe, type: 2}
+  _nectar: {fileID: 11400000, guid: f62b383c51b855547a3a74fdcfe89192, type: 2}

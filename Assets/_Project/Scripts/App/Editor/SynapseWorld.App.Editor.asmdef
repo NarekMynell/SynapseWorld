@@ -1,0 +1,21 @@
+{
+    "name": "SynapseWorld.App.Editor",
+    "rootNamespace": "SynapseWorld.App.Editor",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Simulation",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Neuro",
+        "SynapseWorld.Organisms",
+        "SynapseWorld.Interaction",
+        "SynapseWorld.UI",
+        "SynapseWorld.App",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "VContainer"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

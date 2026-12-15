@@ -1,3 +1,4 @@
+using SynapseWorld.Core.Mathematics;
 using SynapseWorld.Habitat.Configs;
 using UnityEngine;
 
@@ -33,7 +34,7 @@ namespace SynapseWorld.Habitat.Fields
                 var state = _climate.State;
                 if (!state.DayNightCycle) return 1f;
                 var sun = Mathf.Sin((state.TimeOfDay - 6f) / 12f * Mathf.PI);
-                return Mathf.Max(0.004f, Mathf.SmoothStep(-0.05f, 0.35f, sun));
+                return Mathf.Max(0.004f, Curves.Smoothstep(-0.05f, 0.35f, sun));
             }
         }
 

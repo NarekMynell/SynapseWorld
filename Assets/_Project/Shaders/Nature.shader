@@ -98,24 +98,33 @@ Shader "SynapseWorld/Nature"
 
                 if (pattern == 0)
                 {
+                    // Fade sub-pixel detail so distant surfaces stay calm instead of shimmering.
+                    float footprint = length(fwidth(p)) * _GrainScale;
+                    float detail = saturate(1.6 - footprint * 2.2);
                     float n = SWFbm(p * _NoiseScale + seed * 13.1, 4);
-                    float grains = SWCells(p * _GrainScale + seed * 7.3);
-                    float height = n * 0.6 + grains * 0.4;
+                    float cell = SWCells(p * _GrainScale + seed * 7.3);
+                    float crumb = 1.0 - smoothstep(0.15, 0.75, cell);
+                    float fineDetail = saturate(1.6 - footprint * 6.0);
+                    float fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0));
+                    float grains = lerp(0.5, crumb, detail) * 0.75 + lerp(0.5, fine, fineDetail) * 0.25;
+                    float height = n * 0.45 + grains * 0.55;
                     float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate((n - 0.5) * _Contrast + 0.5));
-                    col = lerp(col, _ThirdColor.rgb, smoothstep(0.78, 0.97, SWValueNoise(p * _GrainScale * 0.41 + 3.3)) * 0.7);
+                    col = lerp(col, _ThirdColor.rgb, smoothstep(0.8, 0.97, SWValueNoise(p * _GrainScale * 0.41 + 3.3)) * 0.55 * detail);
                     col *= tint * lerp(1.0, 0.55, wet);
                     o.albedo = col;
                     o.smoothness = lerp(_Smoothness, 0.72, wet * 0.85);
-                    o.normalWS = SWBumpNormal(p, o.normalWS, height, _BumpStrength);
-                    o.occlusion = lerp(0.65, 1.0, saturate(grains * 1.4));
+                    o.normalWS = SWBumpNormal(p, o.normalWS, height, _BumpStrength * 0.35);
+                    o.occlusion = lerp(0.55, 1.0, saturate(grains * 1.3));
                 }
                 else if (pattern == 1)
                 {
                     float2 uv = input.uv;
                     float across = abs(uv.x - 0.5) * 2.0;
                     float midrib = 1.0 - smoothstep(0.0, 0.06, across);
+                    float veinFade = saturate(1.5 - length(fwidth(uv)) * 40.0);
                     float lateral = 1.0 - smoothstep(0.0, 0.09, abs(frac(uv.y * 7.0 - across * 0.9) - 0.5) * 2.0 - 0.82);
-                    float veins = saturate(midrib + lateral * 0.55 * (1.0 - across));
+                    float parallel = 1.0 - smoothstep(0.0, 0.25, abs(frac(uv.x * 9.0) - 0.5) * 2.0 - 0.6);
+                    float veins = saturate(midrib + lerp(parallel * 0.35, lateral * 0.55 * (1.0 - across), saturate(_Contrast))) * veinFade;
                     float mottle = SWFbm(float3(uv * 9.0, seed * 5.0), 3);
                     float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate(uv.y * 0.9 + (mottle - 0.5) * 0.5));
                     col = lerp(col, _ThirdColor.rgb, veins * 0.45);

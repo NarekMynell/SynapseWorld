@@ -61,8 +61,8 @@ Shader "SynapseWorld/Glass"
                 Light light = GetMainLight();
                 float spec = pow(saturate(dot(reflect(-light.direction, dropNormal), v)), 160.0);
                 float3 col = reflected * (fresnel + wet * 0.15) + spec * light.color * (0.6 + wet);
-                float alpha = saturate(fresnel * 0.9 + (1.0 - ndv) * 0.08 + wet * 0.25);
-                col += _Tint.rgb * (1.0 - ndv) * 0.05 + wet * 0.06;
+                float alpha = saturate(fresnel * 0.7 + (1.0 - ndv) * 0.04 + wet * 0.25);
+                col += _Tint.rgb * (1.0 - ndv) * 0.025 + wet * 0.06;
                 return half4(col * lerp(1.0, 0.15, _SW_XRay), alpha * lerp(1.0, 0.3, _SW_XRay));
             }
             ENDHLSL

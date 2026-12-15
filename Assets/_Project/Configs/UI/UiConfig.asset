@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c712c8b4ca4ef347835972a93db61ae, type: 3}
+  m_Name: UiConfig
+  m_EditorClassIdentifier: SynapseWorld.UI::SynapseWorld.UI.Configs.UiConfig
+  _styles: {fileID: 7433441132597879392, guid: 7c071862cfbd0574f930eb98122e3a90, type: 3}
+  _refreshHz: 12
+  _traceSeconds: 12

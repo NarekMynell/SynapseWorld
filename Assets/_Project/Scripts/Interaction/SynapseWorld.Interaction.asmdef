@@ -1,0 +1,19 @@
+{
+    "name": "SynapseWorld.Interaction",
+    "rootNamespace": "SynapseWorld.Interaction",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Simulation",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Organisms",
+        "SynapseWorld.Neuro",
+        "SynapseWorld.Neuro.Logic",
+        "VContainer",
+        "UniTask",
+        "MessagePipe",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": false
+}

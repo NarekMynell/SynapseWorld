@@ -22,7 +22,7 @@ namespace SynapseWorld.Organisms.Core
 
         public OrganismMaterials(OrganismsConfig config)
         {
-            Worm = Translucent(config, "Nematode", 0, new Color(0.88f, 0.86f, 0.80f, 1f), new Color(0.42f, 0.30f, 0.20f, 1f), 0.42f);
+            Worm = Translucent(config, "Nematode", 0, new Color(0.74f, 0.73f, 0.68f, 1f), new Color(0.34f, 0.25f, 0.17f, 1f), 0.38f);
             Larva = Translucent(config, "Larva", 1, new Color(0.86f, 0.88f, 0.84f, 1f), new Color(0.72f, 0.55f, 0.28f, 1f), 0.35f);
             Wing = Translucent(config, "Wing", 2, new Color(0.9f, 0.92f, 0.95f, 1f), new Color(0.28f, 0.22f, 0.16f, 1f), 0.12f);
             FlyThorax = Creature(config, "Thorax", 0, new Color(0.55f, 0.42f, 0.26f), new Color(0.22f, 0.15f, 0.09f), 0f, 0.5f);

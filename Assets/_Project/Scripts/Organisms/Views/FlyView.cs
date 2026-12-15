@@ -67,7 +67,11 @@ namespace SynapseWorld.Organisms.Views
             _proboscis.localScale = new Vector3(1f, 1f, Mathf.Lerp(0.25f, 1f, _pose.Proboscis));
         }
 
-        public void Dispose() => gameObject.SafeDestroy();
+        public void Dispose()
+        {
+            if (this == null) return;
+            gameObject.SafeDestroy();
+        }
 
         private static Vector3 SolveKnee(Vector3 hip, Vector3 foot, float upper, float lower, Vector3 bend)
         {

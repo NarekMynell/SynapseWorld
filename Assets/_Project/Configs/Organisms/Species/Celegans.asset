@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c96c7660f4821ef4eb10922a9d618a4c, type: 3}
+  m_Name: Celegans
+  m_EditorClassIdentifier: SynapseWorld.Organisms::SynapseWorld.Organisms.Configs.SpeciesDefinition
+  _kind: 0
+  _commonName: Nematode
+  _scientificName: Caenorhabditis elegans
+  _stage: adult hermaphrodite
+  _summary: A 1 mm soil roundworm whose complete wiring diagram of 302 neurons and 95 body-wall muscles was mapped by electron microscopy.
+  _connectomeFile: celegans
+  _connectomeCitation: Cook et al. 2019
+  _habitat: 0
+  _bodyLength: 1
+  _maxCount: 30
+  _accent: {r: 0.62, g: 0.86, b: 0.55, a: 1}
+  _neuralNoise: 2
+  _weightPerUnit: 0.275
+  _adaptation: 0
+  _sensoryGain: 1

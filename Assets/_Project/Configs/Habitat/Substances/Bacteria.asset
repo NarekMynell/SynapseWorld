@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
+  m_Name: Bacteria
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
+  _displayName: E. coli OP50 lawn
+  _description: Bacterial food of C. elegans; diacetyl, ammonia, CO2.
+  _shape: 4
+  _radius: 14
+  _color: {r: 0.58, g: 0.54, b: 0.42, a: 1}
+  _secondaryColor: {r: 0.5, g: 0.47, b: 0.37, a: 1}
+  _sugar: 0
+  _salt: 0
+  _bitter: 0
+  _water: 0.9
+  _acid: 0
+  _bacteria: 1
+  _hardness: 0.05
+  _spread: 2
+  _odors:
+  - _odorant: 4
+    _rate: 6
+  - _odorant: 9
+    _rate: 10
+  - _odorant: 11
+    _rate: 8
+  - _odorant: 13
+    _rate: 600
+  _temperatureOffset: 0
+  _nutrition: 1

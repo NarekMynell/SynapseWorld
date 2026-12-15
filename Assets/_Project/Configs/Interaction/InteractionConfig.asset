@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fceda76722daf604180a35359c5e2aac, type: 3}
+  m_Name: InteractionConfig
+  m_EditorClassIdentifier: SynapseWorld.Interaction::SynapseWorld.Interaction.Configs.InteractionConfig
+  _minDistance: 0.5
+  _maxDistance: 650
+  _orbitDegreesPerPixel: 0.22
+  _zoomPerScrollUnit: 0.0014
+  _smoothingSeconds: 0.09
+  _overviewPivot: {x: 0, y: 38, z: -6}
+  _overviewDistance: 360
+  _overviewAngles: {x: 24, y: -18}
+  _overlayShader: {fileID: 4800000, guid: 6d0e6422ef0648248b488a4ff9d8270f, type: 3}

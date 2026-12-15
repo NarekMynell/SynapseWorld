@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
+  m_Name: Banana
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
+  _displayName: Ripe banana
+  _description: 'Fermenting fruit: esters, ethanol and acetic acid; sugars on contact.'
+  _shape: 3
+  _radius: 11
+  _color: {r: 0.96, g: 0.9, b: 0.68, a: 1}
+  _secondaryColor: {r: 0.93, g: 0.78, b: 0.22, a: 1}
+  _sugar: 400
+  _salt: 0
+  _bitter: 0
+  _water: 0.7
+  _acid: 2
+  _bacteria: 0.1
+  _hardness: 0.3
+  _spread: 6
+  _odors:
+  - _odorant: 3
+    _rate: 300
+  - _odorant: 0
+    _rate: 120
+  - _odorant: 2
+    _rate: 80
+  - _odorant: 1
+    _rate: 30
+  - _odorant: 8
+    _rate: 40
+  _temperatureOffset: 0
+  _nutrition: 1

@@ -1,0 +1,18 @@
+{
+    "name": "SynapseWorld.UI",
+    "rootNamespace": "SynapseWorld.UI",
+    "references": [
+        "SynapseWorld.Core",
+        "SynapseWorld.Simulation",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Organisms",
+        "SynapseWorld.Neuro",
+        "SynapseWorld.Neuro.Logic",
+        "SynapseWorld.Interaction",
+        "VContainer",
+        "UniTask",
+        "MessagePipe",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": false
+}

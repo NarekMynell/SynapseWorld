@@ -92,7 +92,7 @@ float SWUnderwater(float3 positionWS)
 {
     float inPool = step(_SW_PoolBounds.x, positionWS.x) * step(positionWS.x, _SW_PoolBounds.z)
                  * step(_SW_PoolBounds.y, positionWS.z) * step(positionWS.z, _SW_PoolBounds.w);
-    return inPool * step(positionWS.y, _SW_WaterLevel);
+    return inPool * step(positionWS.y, _SW_WaterLevel) * step(0.0, positionWS.y);
 }
 
 #endif

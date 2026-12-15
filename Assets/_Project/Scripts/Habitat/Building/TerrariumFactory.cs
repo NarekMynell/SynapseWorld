@@ -230,7 +230,6 @@ namespace SynapseWorld.Habitat.Building
                 var go = Visual("Stone", mesh, _materials.Surface(SurfaceKind.Rock), new Vector3(p.x, y, p.y), rotation, true);
                 var collider = go.AddComponent<MeshCollider>();
                 collider.sharedMesh = mesh;
-                collider.convex = true;
                 _reserved.Add(new Vector3(p.x, r, p.y));
             }
         }
@@ -402,10 +401,10 @@ namespace SynapseWorld.Habitat.Building
             var blades = new[] { MeshKit.Blade(2.2f, 46f, 7, 0.32f), MeshKit.Blade(1.8f, 64f, 8, 0.45f, 0.5f), MeshKit.Blade(2.6f, 32f, 6, 0.2f, 0.1f) };
             foreach (var blade in blades) Own(blade);
             var sets = new[] { NewSet(), NewSet(), NewSet() };
-            for (var tuft = 0; tuft < 52; tuft++)
+            for (var tuft = 0; tuft < 34; tuft++)
             {
                 if (!LandPoint(out var centre, 8f)) continue;
-                var count = 18 + _random.Next(26);
+                var count = 14 + _random.Next(20);
                 for (var b = 0; b < count; b++)
                 {
                     var a = (float)_random.NextDouble() * Mathf.PI * 2f;
@@ -415,7 +414,7 @@ namespace SynapseWorld.Habitat.Building
                     if (_layout.IsInPool(x, z)) continue;
                     var p = new Vector3(x, _layout.GroundHeight(x, z) - 0.5f, z);
                     var rotation = Quaternion.Euler((float)_random.NextDouble() * 16f - 8f, (float)_random.NextDouble() * 360f, (float)_random.NextDouble() * 16f - 8f);
-                    var scale = 0.65f + (float)_random.NextDouble() * 0.7f;
+                    var scale = 0.45f + (float)_random.NextDouble() * 0.65f;
                     var dry = _random.NextDouble() < 0.12;
                     var tint = dry ? new Vector4(1.35f, 1.15f, 0.55f, 1f) : new Vector4(0.85f + (float)_random.NextDouble() * 0.3f, 0.9f + (float)_random.NextDouble() * 0.2f, 0.8f, 1f);
                     var set = sets[_random.Next(3)];

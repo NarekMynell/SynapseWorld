@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c96c7660f4821ef4eb10922a9d618a4c, type: 3}
+  m_Name: Ciona
+  m_EditorClassIdentifier: SynapseWorld.Organisms::SynapseWorld.Organisms.Configs.SpeciesDefinition
+  _kind: 2
+  _commonName: Sea squirt larva
+  _scientificName: Ciona intestinalis
+  _stage: swimming tadpole larva
+  _summary: 'A chordate larva with the smallest known chordate CNS: 177 neurons plus peripheral sensory cells, all mapped.'
+  _connectomeFile: ciona
+  _connectomeCitation: Ryan, Lu & Meinertzhagen 2016
+  _habitat: 1
+  _bodyLength: 1.1
+  _maxCount: 20
+  _accent: {r: 0.55, g: 0.78, b: 1, a: 1}
+  _neuralNoise: 6
+  _weightPerUnit: 0.06
+  _adaptation: 1.5
+  _sensoryGain: 1

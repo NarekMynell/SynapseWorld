@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
+  m_Name: Apple
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
+  _displayName: Apple wedge
+  _description: Fruit esters and green-leaf volatiles.
+  _shape: 3
+  _radius: 9
+  _color: {r: 0.97, g: 0.94, b: 0.8, a: 1}
+  _secondaryColor: {r: 0.62, g: 0.09, b: 0.07, a: 1}
+  _sugar: 300
+  _salt: 0
+  _bitter: 0
+  _water: 0.8
+  _acid: 5
+  _bacteria: 0
+  _hardness: 0.4
+  _spread: 5
+  _odors:
+  - _odorant: 8
+    _rate: 160
+  - _odorant: 7
+    _rate: 30
+  - _odorant: 0
+    _rate: 40
+  _temperatureOffset: 0
+  _nutrition: 1

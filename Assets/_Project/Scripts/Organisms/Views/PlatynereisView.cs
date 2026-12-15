@@ -43,6 +43,10 @@ namespace SynapseWorld.Organisms.Views
             }
         }
 
-        public void Dispose() => gameObject.SafeDestroy();
+        public void Dispose()
+        {
+            if (this == null) return;
+            gameObject.SafeDestroy();
+        }
     }
 }

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
+  m_Name: Quinine
+  m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
+  _displayName: Quinine 10 mM
+  _description: Bitter; aversive to flies (bitter GRNs) and worms (ASH).
+  _shape: 0
+  _radius: 2.5
+  _color: {r: 0.9, g: 0.93, b: 0.86, a: 0.6}
+  _secondaryColor: {r: 1, g: 1, b: 1, a: 1}
+  _sugar: 0
+  _salt: 0
+  _bitter: 10
+  _water: 1
+  _acid: 0
+  _bacteria: 0
+  _hardness: 0
+  _spread: 3
+  _odors: []
+  _temperatureOffset: 0
+  _nutrition: 0

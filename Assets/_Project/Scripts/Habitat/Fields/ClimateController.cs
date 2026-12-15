@@ -1,3 +1,4 @@
+using SynapseWorld.Core.Mathematics;
 using SynapseWorld.Habitat.Configs;
 using SynapseWorld.Simulation;
 using UnityEngine;
@@ -50,7 +51,7 @@ namespace SynapseWorld.Habitat.Fields
         private void Present()
         {
             var daylight = 1f;
-            if (_state.DayNightCycle) daylight = Mathf.Max(0.004f, Mathf.SmoothStep(-0.05f, 0.35f, Mathf.Sin((_state.TimeOfDay - 6f) / 12f * Mathf.PI)));
+            if (_state.DayNightCycle) daylight = Mathf.Max(0.004f, Curves.Smoothstep(-0.05f, 0.35f, Mathf.Sin((_state.TimeOfDay - 6f) / 12f * Mathf.PI)));
             var level = _state.LightLevel * daylight;
             var colour = SpectrumColour(_state);
             _rig.SetLamp(_config.LampDirection, colour, 0.15f + level * 3.2f);

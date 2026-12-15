@@ -1,3 +1,4 @@
+using SynapseWorld.Core.Mathematics;
 using SynapseWorld.Habitat.Configs;
 using UnityEngine;
 
@@ -41,8 +42,8 @@ namespace SynapseWorld.Habitat.Fields
             var d = PoolDistance(x, z);
             if (d > 1.35f) return land;
             var bottom = WaterLevel - _config.PoolDepth + 2.5f * Mathf.PerlinNoise(x * 0.05f + 3.1f, z * 0.05f + 1.7f)
-                         + 6f * Mathf.SmoothStep(0f, 1f, d);
-            return Mathf.Lerp(bottom, land, Mathf.SmoothStep(0.82f, 1.35f, d));
+                         + 6f * Curves.Smoothstep(0f, 1f, d);
+            return Mathf.Lerp(bottom, land, Curves.Smoothstep(0.82f, 1.35f, d));
         }
 
         public bool IsInPool(float x, float z) => PoolDistance(x, z) < 1.2f && GroundHeight(x, z) < WaterLevel;
