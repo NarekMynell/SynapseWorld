@@ -3,9 +3,10 @@
 **Behaviour from wiring.** A 3D simulator that runs in the browser, in which four model organisms live in a small
 paludarium and behave according to their published synaptic wiring diagrams.
 
-**Open it:** LIVE_URL — needs a browser with WebGPU (current Chrome or Edge, Safari 26, Firefox 141+ on Windows).
+**Run it:** serve the `site/` folder with any static web server (for example `npx serve site`) and open it in a browser
+with WebGPU (current Chrome or Edge, Safari 26, Firefox 141+ on Windows).
 
-![SynapseWorld](docs/screenshot.png)
+![SynapseWorld](docs/screenshot.jpg)
 
 ## The animals
 
@@ -35,10 +36,12 @@ effector cells or descending neurons. [docs/science.md](docs/science.md) lists e
 
 | | |
 |---|---|
-| Right drag · middle drag · wheel | orbit · pan · zoom to the pointer |
+| Drag · middle or Shift + right drag · wheel | orbit · pan · zoom to the pointer |
+| W A S D · Q E | move · down, up |
 | Double-click an animal · F · Home | follow · follow selection · whole habitat |
 | V T P H L K G X | select, touch, pipette, heat, light, tap, air, remove |
 | Space · 1–5 · N · M · ? | pause · speed · nervous system · bio-acoustics · help |
+| Delete · Esc | remove the selected animal · cancel placing |
 
 ## Building
 
