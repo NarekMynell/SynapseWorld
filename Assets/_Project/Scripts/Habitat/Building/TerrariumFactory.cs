@@ -28,6 +28,7 @@ namespace SynapseWorld.Habitat.Building
         private readonly List<Vector3> _reserved = new List<Vector3>();
         private readonly int _layer;
         private readonly int _waterLayer;
+        private readonly int _glassLayer;
         private Random _random;
 
         public TerrariumFactory(HabitatConfig config, IHabitatLayout layout, IHabitatMaterials materials, IInstancedScatter scatter,
@@ -41,6 +42,7 @@ namespace SynapseWorld.Habitat.Building
             _root = root;
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
             _waterLayer = LayerMask.NameToLayer(HabitatLayers.Water);
+            _glassLayer = LayerMask.NameToLayer(HabitatLayers.Glass);
         }
 
         public async UniTask BuildAsync(CancellationToken cancellationToken)
@@ -84,7 +86,7 @@ namespace SynapseWorld.Habitat.Building
                 (new Vector3(-half.x - t * 0.5f, half.y, 0f), new Vector3(t, size.y, size.z)),
                 (new Vector3(0f, size.y + t * 0.5f, 0f), new Vector3(size.x + 2f * t, t, size.z + 2f * t)),
             };
-            foreach (var (centre, extent) in walls) Solid("Glass", MeshKit.Box(extent), _materials.Glass, centre, Quaternion.identity, extent, false);
+            foreach (var (centre, extent) in walls) Solid("Glass", MeshKit.Box(extent), _materials.Glass, centre, Quaternion.identity, extent, false).layer = _glassLayer;
 
             var frame = 7f;
             var rims = new[]
@@ -591,10 +593,11 @@ namespace SynapseWorld.Habitat.Building
             return go;
         }
 
-        private void Solid(string name, Mesh mesh, Material material, Vector3 centre, Quaternion rotation, Vector3 colliderSize, bool shadows)
+        private GameObject Solid(string name, Mesh mesh, Material material, Vector3 centre, Quaternion rotation, Vector3 colliderSize, bool shadows)
         {
             var go = Visual(name, mesh, material, centre, rotation, shadows);
             if (colliderSize != Vector3.zero) go.AddComponent<BoxCollider>().size = colliderSize;
+            return go;
         }
 
         private GameObject Owned(GameObject go)

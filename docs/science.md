@@ -85,7 +85,7 @@ beating steer the helical swimming path; chaetal muscles spread the bristles (st
 
 Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/s), transport by air flow, ventilation
 (1.5 air changes per minute), relaxation to the climate set-points, evaporation over water and wet soil. Light: lamp with
-ray-cast shadows, 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
+ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
 moist substrate spread as Gaussian profiles around each item. Taps decay over 45 mm and 0.12 s; sound pressure is converted
 to particle velocity (v = p/ρc).
 

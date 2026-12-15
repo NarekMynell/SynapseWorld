@@ -60,7 +60,7 @@ namespace SynapseWorld.Organisms.Fly
             _items = items;
             _species = species;
             _random = new Random(seed);
-            _surfaceMask = LayerMask.GetMask(HabitatLayers.Habitat);
+            _surfaceMask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Glass);
             _position = position + Vector3.up * StandHeight;
             _rotation = Quaternion.Euler(0f, (float)_random.NextDouble() * 360f, 0f);
             _arousal = (float)_random.NextDouble();

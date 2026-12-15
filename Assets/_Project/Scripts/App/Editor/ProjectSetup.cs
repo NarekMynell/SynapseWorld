@@ -263,7 +263,7 @@ namespace SynapseWorld.App.Editor
             var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             var layers = tags.FindProperty("layers");
             layers.GetArrayElementAtIndex(8).stringValue = HabitatLayers.Habitat;
-            layers.GetArrayElementAtIndex(9).stringValue = string.Empty;
+            layers.GetArrayElementAtIndex(9).stringValue = HabitatLayers.Glass;
             layers.GetArrayElementAtIndex(10).stringValue = HabitatLayers.Organisms;
             tags.ApplyModifiedPropertiesWithoutUndo();
         }
