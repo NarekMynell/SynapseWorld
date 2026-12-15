@@ -157,7 +157,8 @@ namespace SynapseWorld.Interaction
 
         private void Zoom(float scroll, Vector2 screen)
         {
-            var factor = Mathf.Exp(-scroll * _config.ZoomPerScrollUnit * (Mathf.Abs(scroll) > 20f ? 1f : 40f));
+            // The Input System reports one wheel notch as 1 on every platform; touchpads give fractions.
+            var factor = Mathf.Exp(-scroll * _config.ZoomPerNotch);
             var target = Mathf.Clamp(_distanceTarget * factor, _config.MinDistance, _config.MaxDistance);
             if (factor < 1f && _followed == null && Physics.Raycast(Camera.ScreenPointToRay(screen), out var hit, 5000f, _pickMask, QueryTriggerInteraction.Collide))
             {

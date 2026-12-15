@@ -8,7 +8,7 @@ namespace SynapseWorld.Interaction.Configs
         [SerializeField, Min(0.1f)] private float _minDistance = 0.5f;
         [SerializeField, Min(10f)] private float _maxDistance = 650f;
         [SerializeField, Min(0.01f)] private float _orbitDegreesPerPixel = 0.22f;
-        [SerializeField, Min(0.0001f)] private float _zoomPerScrollUnit = 0.0014f;
+        [SerializeField, Min(0.01f)] private float _zoomPerNotch = 0.15f;
         [SerializeField, Min(0.01f)] private float _smoothingSeconds = 0.09f;
         [SerializeField] private Vector3 _overviewPivot = new Vector3(0f, 38f, -6f);
         [SerializeField, Min(10f)] private float _overviewDistance = 360f;
@@ -21,7 +21,7 @@ namespace SynapseWorld.Interaction.Configs
 
         public float OrbitDegreesPerPixel => _orbitDegreesPerPixel;
 
-        public float ZoomPerScrollUnit => _zoomPerScrollUnit;
+        public float ZoomPerNotch => _zoomPerNotch;
 
         public float SmoothingSeconds => _smoothingSeconds;
 
