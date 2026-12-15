@@ -19,6 +19,8 @@ namespace SynapseWorld.Organisms.Core
         private const float SpikingStep = 0.001f;
         // Rate of background synaptic events of either sign in the whole-brain model; their size is the species' noise.
         private const float FlyNoiseHertz = 250f;
+        // Decay of spike-frequency adaptation, the after-hyperpolarisation that builds up while a cell keeps firing.
+        private const float AdaptationSeconds = 0.3f;
 
         private readonly OrganismsConfig _config;
         private readonly IConnectomeLibrary _connectomes;
@@ -127,7 +129,13 @@ namespace SynapseWorld.Organisms.Core
                 case SpeciesKind.Nematode:
                     return _networks.CreateGraded(connectome, new GradedNetworkSettings { TimeStep = GradedStep, NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
                 case SpeciesKind.Fly:
-                    var shiu = new SpikingNetworkSettings { BackgroundRate = FlyNoiseHertz, BackgroundWeight = species.NeuralNoise };
+                    var shiu = new SpikingNetworkSettings
+                    {
+                        BackgroundRate = FlyNoiseHertz,
+                        BackgroundWeight = species.NeuralNoise,
+                        AdaptationIncrement = species.Adaptation,
+                        AdaptationTimeConstant = AdaptationSeconds,
+                    };
                     if (_networks.TryCreateGpuSpiking(connectome, shiu, out var gpu)) return gpu;
                     throw new NotSupportedException("The whole-brain fly model needs WebGPU compute shaders, which this browser or device does not provide.");
                 default:
@@ -138,7 +146,7 @@ namespace SynapseWorld.Organisms.Core
                         BackgroundRate = species.NeuralNoise,
                         BackgroundWeight = 3f,
                         AdaptationIncrement = species.Adaptation,
-                        AdaptationTimeConstant = 0.3f,
+                        AdaptationTimeConstant = AdaptationSeconds,
                         Seed = (uint)id,
                     });
             }

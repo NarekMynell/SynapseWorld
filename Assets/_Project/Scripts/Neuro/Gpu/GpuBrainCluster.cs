@@ -50,6 +50,9 @@ namespace SynapseWorld.Neuro.Gpu
         private static readonly int RefractoryStepsId = Shader.PropertyToID("_RefractorySteps");
         private static readonly int CalciumDecayId = Shader.PropertyToID("_CalciumDecay");
         private static readonly int CalciumPerSpikeId = Shader.PropertyToID("_CalciumPerSpike");
+        private static readonly int AdaptationDecayId = Shader.PropertyToID("_AdaptationDecay");
+        private static readonly int AdaptationPerSpikeId = Shader.PropertyToID("_AdaptationPerSpike");
+        private static readonly int AdaptationLeakId = Shader.PropertyToID("_AdaptationLeak");
         private static readonly int CellSlotsId = Shader.PropertyToID("_CellSlots");
         private static readonly int RatesId = Shader.PropertyToID("_Rates");
         private static readonly int StateId = Shader.PropertyToID("_State");
@@ -312,6 +315,9 @@ namespace SynapseWorld.Neuro.Gpu
             cmd.SetComputeFloatParam(shader, RefractoryStepsId, _refractorySteps);
             cmd.SetComputeFloatParam(shader, CalciumDecayId, Mathf.Exp(-dt / 0.4f));
             cmd.SetComputeFloatParam(shader, CalciumPerSpikeId, 0.3f);
+            cmd.SetComputeFloatParam(shader, AdaptationDecayId, Mathf.Exp(-dt / _settings.AdaptationTimeConstant));
+            cmd.SetComputeFloatParam(shader, AdaptationPerSpikeId, _settings.AdaptationIncrement);
+            cmd.SetComputeFloatParam(shader, AdaptationLeakId, 1f - Mathf.Exp(-dt / _settings.MembraneTimeConstant));
 
             cmd.SetComputeBufferParam(shader, _integrate, CellSlotsId, _cellSlots);
             cmd.SetComputeBufferParam(shader, _integrate, RatesId, _rates);

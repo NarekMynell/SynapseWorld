@@ -21,7 +21,7 @@ StructuredBuffer<uint> _Edges;         // low 18 bits target cell, high 14 bits 
 StructuredBuffer<int2> _CellSlots;     // per cell: x drive slot or -1, y monitor slot or -1
 StructuredBuffer<float> _Rates;        // [animal * drives + slot], Poisson drive in Hz
 
-RWStructuredBuffer<float4> _State;     // [animal * cells + cell]: v - v0, g, calcium trace, refractory steps
+RWStructuredBuffer<float4> _State;     // [animal * cells + cell]: v - v0, g, calcium trace, refractory steps * 64 + adaptation
 RWStructuredBuffer<int> _InputRing;    // [(animal * ring + slot) * cells + cell], signed synapse counts
 RWStructuredBuffer<uint> _Spikes;      // [0], [1]: counts; then two lists of animal << 23 | step in window << 18 | cell
 RWStructuredBuffer<uint> _MonitorCounts; // [animal * monitors + slot]
@@ -53,6 +53,9 @@ float4 _NoiseWeights[2];             // per animal: size of one background event
 float _RefractorySteps;
 float _CalciumDecay;
 float _CalciumPerSpike;
+float _AdaptationDecay;
+float _AdaptationPerSpike;
+float _AdaptationLeak;
 
 uint Hash(uint x)
 {
@@ -95,7 +98,9 @@ void Integrate(uint3 id : SV_DispatchThreadID)
     float u = s.x;
     float g = s.y;
     float calcium = s.z;
-    float refractory = s.w;
+    // Spike-frequency adaptation (mV below rest, under 64) shares a component with the refractory count.
+    float refractory = floor(s.w / 64.0);
+    float adaptation = s.w - refractory * 64.0;
 
     int2 slots = _CellSlots[cell];
     float chance = slots.x >= 0 ? _Rates[animal * _Drives + slots.x] * _Dt : 0.0;
@@ -128,6 +133,7 @@ void Integrate(uint3 id : SV_DispatchThreadID)
         }
 
         calcium *= _CalciumDecay;
+        adaptation *= _AdaptationDecay;
 
         if (refractory > 0.5)
         {
@@ -136,15 +142,17 @@ void Integrate(uint3 id : SV_DispatchThreadID)
         }
 
         float crossed = _Cross * g;
-        u = crossed * _SynapticDecay + (u - crossed) * _MembraneDecay;
+        u = crossed * _SynapticDecay + (u - crossed) * _MembraneDecay - adaptation * _AdaptationLeak;
         g *= _SynapticDecay;
 
         if (u > _Threshold)
         {
             u = _Reset;
             g = 0.0;
-            refractory = _RefractorySteps;
+            refractory = round(_RefractorySteps);
             calcium = min(1.5, calcium + _CalciumPerSpike);
+            // A receptor's adaptation belongs to its transduction, which sets the rate it is asked to fire at.
+            if (!receptor) adaptation = min(60.0, adaptation + _AdaptationPerSpike);
             spikes++;
             uint at;
             InterlockedAdd(_Spikes[_Parity], 1u, at);
@@ -153,7 +161,7 @@ void Integrate(uint3 id : SV_DispatchThreadID)
     }
 
     if (spikes > 0u && slots.y >= 0) InterlockedAdd(_MonitorCounts[animal * _Monitors + (uint)slots.y], spikes);
-    _State[index] = float4(u, g, calcium, refractory);
+    _State[index] = float4(u, g, calcium, refractory * 64.0 + adaptation);
 }
 
 [numthreads(GROUP, 1, 1)]
