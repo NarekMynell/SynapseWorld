@@ -3,8 +3,8 @@
 **Behaviour from wiring.** A 3D simulator that runs in the browser, in which four model organisms live in a small
 paludarium and behave according to their published synaptic wiring diagrams.
 
-**Run it:** serve the `site/` folder with any static web server (for example `npx serve site`) and open it in a browser
-with WebGPU (current Chrome or Edge, Safari 26, Firefox 141+ on Windows).
+**Open it:** [synapseworld.netlify.app](https://synapseworld.netlify.app) — needs a browser with WebGPU (current Chrome or
+Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` folder with any static web server.
 
 ![SynapseWorld](docs/screenshot.jpg)
 
