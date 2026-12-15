@@ -62,10 +62,10 @@ namespace SynapseWorld.App.Editor
             var app = Asset<AppConfig>(Configs + "/App/AppConfig.asset");
             app.Configure(new[]
             {
-                new StarterGroup(species[0], new Vector3(-78f, 0f, -26f), 10f, 4),
-                new StarterGroup(species[2], new Vector3(60f, 14f, -18f), 16f, 2),
-                new StarterGroup(species[3], new Vector3(60f, 14f, -18f), 20f, 3),
-                new StarterGroup(species[1], new Vector3(-40f, 0f, 10f), 30f, 2),
+                new StarterGroup(species[0], new Vector3(-78f, 0f, -26f), 10f, 1),
+                new StarterGroup(species[2], new Vector3(60f, 14f, -18f), 16f, 1),
+                new StarterGroup(species[3], new Vector3(60f, 14f, -18f), 20f, 1),
+                new StarterGroup(species[1], new Vector3(-40f, 0f, 10f), 30f, 1),
             });
             EditorUtility.SetDirty(app);
 

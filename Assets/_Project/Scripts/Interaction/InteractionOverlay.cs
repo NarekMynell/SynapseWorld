@@ -25,15 +25,17 @@ namespace SynapseWorld.Interaction
         private readonly IPlacement _placement;
         private readonly IStimulusReadout _stimuli;
         private readonly IPropGrab _grab;
+        private readonly ICameraRig _rig;
         private readonly Material _material;
         private readonly Mesh _ring;
         private readonly Mesh _sphere;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
 
-        public InteractionOverlay(InteractionConfig config, ISelection selection, IPlacement placement, IStimulusReadout stimuli, IPropGrab grab)
+        public InteractionOverlay(InteractionConfig config, ISelection selection, IPlacement placement, IStimulusReadout stimuli, IPropGrab grab, ICameraRig rig)
         {
             _grab = grab;
+            _rig = rig;
             _selection = selection;
             _placement = placement;
             _stimuli = stimuli;
@@ -45,8 +47,10 @@ namespace SynapseWorld.Interaction
 
         public void LateTick()
         {
-            if (_selection.Selected != null) DrawRing(_selection.Selected, Selected);
-            if (_selection.Hovered != null && _selection.Hovered != _selection.Selected) DrawRing(_selection.Hovered, Hovered);
+            // The pinned animal fills the view; a ring round it would only get in the way.
+            var pinned = _rig.Followed;
+            if (_selection.Selected != null && _selection.Selected != pinned) DrawRing(_selection.Selected, Selected);
+            if (_selection.Hovered != null && _selection.Hovered != _selection.Selected && _selection.Hovered != pinned) DrawRing(_selection.Hovered, Hovered);
             var loose = _grab.Held ?? _grab.Hovered;
             if (loose != null)
             {

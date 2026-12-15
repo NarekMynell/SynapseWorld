@@ -86,10 +86,10 @@ namespace SynapseWorld.UI.Presenters
             if (_placement.Armed != null) return $"Click in the tank to put a {_placement.Armed.CommonName.ToLowerInvariant()} there · Esc to cancel";
             if (_grab.Held != null) return $"Carrying {_grab.Held.Label.ToLowerInvariant()} · release to put it down";
             if (_tools.Active != ToolKind.Select) return "Esc or V returns to the pointer · right-drag moves the view · wheel zooms";
-            if (_selection.Hovered != null) return $"{_selection.Hovered.Label} · click to select · double-click to follow";
+            if (_selection.Hovered != null) return $"{_selection.Hovered.Label} · click to select · double-click to pin the camera";
             if (_grab.Hovered != null) return $"{_grab.Hovered.Label} · drag to move it";
             return _rig.IsFollowing
-                ? "Following · drag to look round the animal · wheel zooms · Esc lets go"
+                ? "Pinned · drag to turn round the animal · wheel sets the distance · Esc releases"
                 : "Drag to turn the view about the point under the pointer · right-drag moves it · wheel zooms · double-click flies there";
         }
     }

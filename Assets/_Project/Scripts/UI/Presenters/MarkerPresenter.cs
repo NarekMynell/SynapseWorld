@@ -8,19 +8,21 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // Marks drawn over the view: a ring where each animal is while it is too small on screen to be seen, with its name
-    // when it is selected or under the pointer, and a scale bar that reads the size of things at the focus distance.
+    // Marks drawn over the view: a ring and a name where an animal is, only while it is being pointed out from the
+    // list and for a few seconds after it was picked there, and a scale bar that reads the size of things at the
+    // focus distance.
     internal sealed class MarkerPresenter : IMarkers, IStartable, ILateTickable
     {
-        // An animal this many panel pixels long or longer needs no mark.
-        private const float SeenAt = 26f;
         private const float ScaleBarTarget = 120f;
+        private const float HighlightSeconds = 3f;
 
         private readonly float[] _lengths = { 0.01f, 0.02f, 0.05f, 0.1f, 0.2f, 0.5f, 1f, 2f, 5f, 10f, 20f, 50f, 100f };
         private readonly IUiLayout _layout;
         private readonly IOrganismRegistry _registry;
         private readonly ISelection _selection;
         private readonly ICameraRig _rig;
+        private readonly Dictionary<IOrganism, float> _until = new Dictionary<IOrganism, float>();
+        private readonly List<IOrganism> _expired = new List<IOrganism>();
         private readonly List<(MarkerElement Ring, Label Name)> _pool = new List<(MarkerElement, Label)>();
         private VisualElement _bar;
         private Label _barText;
@@ -33,9 +35,14 @@ namespace SynapseWorld.UI.Presenters
             _rig = rig;
         }
 
-        public bool Shown { get; private set; } = true;
+        private IOrganism _pointed;
 
-        public void Toggle() => Shown = !Shown;
+        public void Highlight(IOrganism organism)
+        {
+            if (organism != null) _until[organism] = Time.unscaledTime + HighlightSeconds;
+        }
+
+        public void Point(IOrganism organism) => _pointed = organism;
 
         public void Start()
         {
@@ -57,26 +64,26 @@ namespace SynapseWorld.UI.Presenters
             var perPixel = PanelMillimetresPerPixel(camera, panel);
             ShowScale(perPixel);
 
-            var organisms = _registry.Organisms;
             var used = 0;
-            for (var i = 0; i < organisms.Count && Shown; i++)
+            _expired.Clear();
+            foreach (var pair in _until) if (pair.Value < Time.unscaledTime) _expired.Add(pair.Key);
+            foreach (var gone in _expired) _until.Remove(gone);
+            var organisms = _registry.Organisms;
+            for (var i = 0; i < organisms.Count; i++)
             {
                 var organism = organisms[i];
+                // A pinned animal fills the view; nothing needs to point at it.
+                if (organism == _rig.Followed) continue;
+                if (organism != _pointed && !_until.ContainsKey(organism)) continue;
                 var screen = camera.WorldToScreenPoint(organism.Position);
                 if (screen.z <= 0f || !camera.pixelRect.Contains(screen)) continue;
-                var chosen = organism == _selection.Selected || organism == _selection.Hovered;
-                var distance = Vector3.Dot(organism.Position - camera.transform.position, camera.transform.forward);
-                var sizeOnScreen = organism.Species.BodyLength / (perPixel * Mathf.Max(distance, 1e-3f) / Mathf.Max(_rig.Distance, 1e-3f));
-                if (sizeOnScreen > SeenAt) continue;
 
                 var (ring, name) = Take(used++, overlay);
                 var point = overlay.WorldToLocal(RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y)));
                 ring.style.left = point.x;
                 ring.style.top = point.y;
-                ring.style.color = chosen ? StyleKeyword.Null : new StyleColor(organism.Species.Accent);
                 ring.EnableInClassList("sw-on", organism == _selection.Selected);
-                name.EnableInClassList("sw-hidden", !chosen);
-                if (chosen) name.text = organism.Label;
+                name.text = organism.Label;
             }
 
             for (var i = used; i < _pool.Count; i++) _pool[i].Ring.EnableInClassList("sw-hidden", true);

@@ -24,6 +24,7 @@ namespace SynapseWorld.UI.Presenters
         private readonly IPlacement _placement;
         private readonly ISelection _selection;
         private readonly ICameraRig _rig;
+        private readonly IMarkers _markers;
         private readonly ISubscriber<OrganismAdded> _added;
         private readonly ISubscriber<OrganismRemoved> _removed;
         private readonly List<Block> _blocks = new List<Block>();
@@ -36,7 +37,7 @@ namespace SynapseWorld.UI.Presenters
         private float _refresh;
 
         public RosterPresenter(IUiLayout layout, IOrganismSpawner spawner, IOrganismRegistry registry, IPlacement placement, ISelection selection,
-            ICameraRig rig, ISubscriber<OrganismAdded> added, ISubscriber<OrganismRemoved> removed)
+            ICameraRig rig, IMarkers markers, ISubscriber<OrganismAdded> added, ISubscriber<OrganismRemoved> removed)
         {
             _layout = layout;
             _spawner = spawner;
@@ -44,6 +45,7 @@ namespace SynapseWorld.UI.Presenters
             _placement = placement;
             _selection = selection;
             _rig = rig;
+            _markers = markers;
             _added = added;
             _removed = removed;
         }
@@ -169,16 +171,19 @@ namespace SynapseWorld.UI.Presenters
             row.Add(Widgets.Text(organism.Label, "sw-item-name"));
             var state = Widgets.Text(organism.Behaviour, "sw-item-state");
             row.Add(state);
-            row.Add(Widgets.Button(Glyph.Follow, null, "Fly to this animal and follow it", () =>
+            row.Add(Widgets.Button(Glyph.Follow, null, "Pin the camera to this animal", () =>
             {
                 _selection.Select(organism);
                 _rig.Follow(organism);
             }, "sw-flat"));
             row.Add(Widgets.Button(Glyph.Remove, null, "Remove this animal from the tank", () => _spawner.Despawn(organism), "sw-flat", "sw-danger"));
+            row.RegisterCallback<PointerEnterEvent>(_ => _markers.Point(organism));
+            row.RegisterCallback<PointerLeaveEvent>(_ => _markers.Point(null));
             row.RegisterCallback<ClickEvent>(e =>
             {
                 if (e.target is Button) return;
                 _selection.Select(organism);
+                _markers.Highlight(organism);
                 _rig.Attend(organism);
                 if (e.clickCount >= 2) _rig.Follow(organism);
             });

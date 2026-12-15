@@ -9,9 +9,9 @@ namespace SynapseWorld.UI.Presenters
         {
             ("Drag", "Turn the view about the point under the pointer"), ("Right drag", "Move the view"),
             ("Wheel", "Zoom toward the pointer"), ("W A S D Q E", "Glide"),
-            ("Click", "Select an animal"), ("Double-click", "Follow an animal, or fly to a spot"),
+            ("Click", "Select an animal"), ("Double-click", "Pin the camera to an animal, or fly to a spot"),
             ("Drag a thing", "Move a pebble, twig, leaf or food"), ("Delete", "Remove the selected animal"),
-            ("F / Home", "Follow selection / whole tank"), ("Esc", "Let go, cancel"),
+            ("F / Home", "Pin the selection / whole tank"), ("Esc", "Release the pinned animal, cancel"),
             ("Space, 1 – 5", "Pause, speed"), ("V T P H L K G X", "Tools"),
             ("N", "Natural or nervous-system view"), ("M / Tab", "Bio-acoustics / side panels"),
         };

@@ -11,6 +11,9 @@ namespace SynapseWorld.Interaction
 
         bool IsFollowing { get; }
 
+        // The animal the view is pinned to, if any.
+        IOrganism Followed { get; }
+
         // Moves the view to look at a point from the given distance.
         void Focus(Vector3 point, float distance);
 

@@ -164,3 +164,10 @@
 .sw-scroll .unity-base-slider__dragger-border { display: none; }
 .sw-toggle-row .unity-toggle { margin: 0; }
 .sw-toggle-row .unity-toggle__checkmark { width: 16px; height: 16px; background-color: var(--chrome-sunken); border-width: 1px; border-top-color: var(--edge-dark); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-light); border-radius: var(--radius-s); -unity-background-image-tint-color: var(--accent); }
+
+/* Pinned camera */
+.sw-pin { position: absolute; top: 10px; left: 50%; translate: -50% 0; flex-direction: row; align-items: center; padding: 4px 6px 4px 12px; background-color: var(--chrome); border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); }
+.sw-pin > Label { margin-right: 10px; }
+.sw-pin-name { color: var(--ink); font-size: var(--text-s); }
+.sw-pin .sw-button { margin-right: 6px; }
+.sw-pin > .sw-key { margin-right: 4px; padding: 1px 5px; border-width: 1px; border-color: var(--line); border-radius: var(--radius-s); font-size: var(--text-xs); color: var(--ink-3); -unity-font-definition: var(--font-mono); }

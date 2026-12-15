@@ -14,6 +14,7 @@ namespace SynapseWorld.UI
             builder.RegisterEntryPoint<NeuralViewPresenter>().As<INeuralView>();
             builder.RegisterEntryPoint<HelpPresenter>().As<IHelpView>();
             builder.RegisterEntryPoint<MarkerPresenter>().As<IMarkers>();
+            builder.RegisterEntryPoint<PinPresenter>();
             builder.RegisterEntryPoint<TopBarPresenter>();
             builder.RegisterEntryPoint<RosterPresenter>();
             builder.RegisterEntryPoint<StatusBarPresenter>();

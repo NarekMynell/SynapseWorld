@@ -129,7 +129,7 @@ namespace SynapseWorld.UI.Presenters
             head.Add(state);
             var actions = Widgets.Box("sw-actions");
             var organism = _shown;
-            actions.Add(Widgets.Button(Glyph.Follow, "Follow", "Keep the camera on this animal (F)", () => _rig.Follow(organism)));
+            actions.Add(Widgets.Button(Glyph.Follow, "Pin", "Pin the camera to this animal (F). Esc lets it go.", () => _rig.Follow(organism)));
             actions.Add(Widgets.Button(Glyph.Neural, "Neurons", "Nervous-system view (N)", () => _neural.Toggle()));
             actions.Add(Widgets.Button(Glyph.Remove, "Remove", "Take this animal out of the habitat", () => _spawner.Despawn(organism)));
             head.Add(actions);

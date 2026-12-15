@@ -18,16 +18,15 @@ namespace SynapseWorld.UI.Presenters
         private readonly ISoundscape _sound;
         private readonly ICameraRig _rig;
         private readonly INeuralView _neural;
-        private readonly IMarkers _markers;
         private readonly IHelpView _help;
         private readonly Button[] _speedButtons = new Button[5];
         private Label _clockLabel, _factorLabel;
-        private Button _natural, _nervous, _markerButton, _monitorButton, _panelButton;
+        private Button _natural, _nervous, _monitorButton, _panelButton;
         private GlyphElement _playGlyph;
         private float _refresh;
 
         public TopBarPresenter(IUiLayout layout, ISimulationClock clock, ISimulationControl control, ISoundscape sound, ICameraRig rig, INeuralView neural,
-            IMarkers markers, IHelpView help)
+            IHelpView help)
         {
             _layout = layout;
             _clock = clock;
@@ -35,7 +34,6 @@ namespace SynapseWorld.UI.Presenters
             _sound = sound;
             _rig = rig;
             _neural = neural;
-            _markers = markers;
             _help = help;
         }
 
@@ -79,10 +77,8 @@ namespace SynapseWorld.UI.Presenters
             bar.Add(view);
 
             var right = Widgets.Box("sw-cluster");
-            _markerButton = Widgets.Button(Glyph.Follow, "Markers", "Ring each animal that is too small to see at this distance", _markers.Toggle);
             _monitorButton = Widgets.Button(Glyph.Sound, "Bio-acoustics", "Hear the vibrations the animals make in the substrate and the water (M)", () => _sound.BioacousticMonitor = !_sound.BioacousticMonitor);
             _panelButton = Widgets.Button(null, "Panels", "Hide or show the side panels (Tab)", () => _layout.ShowPanels(!_layout.PanelsShown));
-            right.Add(_markerButton);
             right.Add(_monitorButton);
             right.Add(Widgets.Box("sw-divider"));
             right.Add(Widgets.Button(Glyph.Overview, null, "Whole tank (Home)", _rig.Overview));
@@ -104,7 +100,6 @@ namespace SynapseWorld.UI.Presenters
             _playGlyph.Set(_clock.IsPaused ? Glyph.Play : Glyph.Pause);
             Widgets.SetOn(_natural, !_neural.IsOn);
             Widgets.SetOn(_nervous, _neural.IsOn);
-            Widgets.SetOn(_markerButton, _markers.Shown);
             Widgets.SetOn(_monitorButton, _sound.BioacousticMonitor);
             Widgets.SetOn(_panelButton, _layout.PanelsShown);
         }

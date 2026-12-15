@@ -10,22 +10,27 @@ using VContainer.Unity;
 namespace SynapseWorld.Interaction
 {
     // The camera works the way the hand expects on something this small: everything is anchored to what the pointer
-    // is on. Dragging turns the view around that point, the wheel moves toward or away from it, the right button drags
-    // the world by it. WASD/QE glide, F follows the selection, Home returns to the overview. The camera never enters
-    // anything solid.
+    // is on. Dragging turns the view around that point, the wheel (or a pinch) moves toward or away from exactly that
+    // point, the right button (or two fingers) drags the world by it. WASD/QE glide, F pins the selection, Home returns
+    // to the overview. The camera never enters anything solid.
+    //
+    // Pinned to an animal the view is a plain turntable round its centre: drag turns it, the wheel sets the distance,
+    // and any move of the view itself (Esc, Home, WASD, right-drag) lets the animal go.
     //
     // The lens behaves like a macro lens with the aperture chosen for the subject: whatever was last pointed at, or
-    // the followed animal, is kept sharp, and the depth that stays sharp is a fixed fraction of the distance at any
+    // the pinned animal, is kept sharp, and the depth that stays sharp is a fixed fraction of the distance at any
     // magnification, so the subject is never lost in the blur. At overview distance everything is sharp.
     internal sealed class CameraRig : ICameraRig, IViewport, ILateTickable
     {
         private const float PickRadiusPixels = 26f;
+        private const float ZoomSnapPixels = 12f;
         private const float DragThresholdPixels = 4f;
         // Blur grows by this share of the largest blur for each doubling of distance away from the focus.
         private const float MacroBlur = 1f;
         private const float MacroFullDistance = 25f;
         private const float MacroNoneDistance = 240f;
         private const float FocusSeconds = 0.16f;
+        private const int CastBuffer = 8;
 
         private readonly InteractionConfig _config;
         private readonly IPointerBlocker _blocker;
@@ -38,6 +43,7 @@ namespace SynapseWorld.Interaction
         private readonly DepthOfField _depthOfField;
         private readonly int _anchorMask;
         private readonly int _solidMask;
+        private readonly RaycastHit[] _hits = new RaycastHit[CastBuffer];
         private Vector3 _pivot, _pivotTarget;
         private float _distance, _distanceTarget, _clearDistance;
         private float _yaw, _pitch, _yawTarget, _pitchTarget;
@@ -51,6 +57,10 @@ namespace SynapseWorld.Interaction
         private Vector3 _orbitAnchor, _orbitLocal;
         private float _panDepth;
         private Vector2 _pressPosition;
+        // The zoom still to be made, as a log of the distance ratio, and the point it is made about.
+        private float _zoomLeft;
+        private Vector3 _zoomAnchor;
+        private bool _pinching;
 
         public CameraRig(InteractionConfig config, Camera camera, Volume volume, IPointerBlocker blocker, ISelection selection, IToolbox tools,
             IPlacement placement, IPropGrab grab, IOrganismRegistry registry, IHabitatLayout layout)
@@ -77,6 +87,8 @@ namespace SynapseWorld.Interaction
 
         public bool IsFollowing => _followed != null;
 
+        public IOrganism Followed => _followed;
+
         public void SetArea(Rect pixels)
         {
             if (Screen.width <= 0 || Screen.height <= 0 || pixels.width < 16f || pixels.height < 16f) return;
@@ -86,6 +98,7 @@ namespace SynapseWorld.Interaction
         public void Focus(Vector3 point, float distance)
         {
             _anchored = false;
+            _zoomLeft = 0f;
             _pivotTarget = point;
             _distanceTarget = Mathf.Clamp(distance, _config.MinDistance, _config.MaxDistance);
             Attend(point);
@@ -109,9 +122,11 @@ namespace SynapseWorld.Interaction
             _followed = organism;
             if (organism == null) return;
             _anchored = false;
+            _orbiting = _panning = false;
+            _zoomLeft = 0f;
             Attend(organism);
             _pivotTarget = organism.Position;
-            _distanceTarget = Mathf.Clamp(organism.Species.BodyLength * 7f, _config.MinDistance, 40f);
+            _distanceTarget = Mathf.Clamp(organism.Species.BodyLength * 7f, MinFollowDistance(organism), 40f);
         }
 
         public void StopFollowing() => _followed = null;
@@ -122,6 +137,7 @@ namespace SynapseWorld.Interaction
             _attended = null;
             _hasAttendedPoint = false;
             _anchored = false;
+            _zoomLeft = 0f;
             _pivotTarget = _config.OverviewPivot;
             _distanceTarget = _config.OverviewDistance;
             _pitchTarget = _config.OverviewAngles.x;
@@ -132,9 +148,14 @@ namespace SynapseWorld.Interaction
         {
             var dt = Time.unscaledDeltaTime;
             ReadInput(dt);
-            if (_followed != null) _pivotTarget = _followed.Position;
+            if (_followed != null)
+            {
+                if (IsAlive(_followed)) _pivotTarget = _followed.Position;
+                else _followed = null;
+            }
 
             var k = 1f - Mathf.Exp(-dt / _config.SmoothingSeconds);
+            ApplyZoom(k);
             _yaw = Mathf.LerpAngle(_yaw, _yawTarget, k);
             _pitch = Mathf.Lerp(_pitch, _pitchTarget, k);
             _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_distance), Mathf.Log(_distanceTarget), k));
@@ -152,22 +173,81 @@ namespace SynapseWorld.Interaction
             Apply(dt);
         }
 
+        // One pointer, whatever the device: the mouse, or the first finger.
+        private readonly struct Pointing
+        {
+            public readonly Vector2 Position;
+            public readonly Vector2 Delta;
+            public readonly bool Pressed, Held;
+
+            public Pointing(Vector2 position, Vector2 delta, bool pressed, bool held)
+            {
+                Position = position;
+                Delta = delta;
+                Pressed = pressed;
+                Held = held;
+            }
+        }
+
         private void ReadInput(float dt)
         {
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;
-            if (mouse == null) return;
-            var position = mouse.position.ReadValue();
+            var touch = Touchscreen.current;
+
+            var fingers = 0;
+            if (touch != null) for (var i = 0; i < touch.touches.Count; i++) if (touch.touches[i].isInProgress) fingers++;
+
+            if (fingers >= 2)
+            {
+                ReadPinch(touch);
+                return;
+            }
+
+            if (_pinching)
+            {
+                // The second finger left: the first must not jump the view.
+                _pinching = false;
+                _leftPending = _orbiting = _panning = false;
+            }
+
+            Pointing left;
+            bool right = false, rightPressed = false, middle = false, middlePressed = false, shift = false, alt = false;
+            var scroll = 0f;
+            if (fingers == 1)
+            {
+                var primary = touch.primaryTouch;
+                left = new Pointing(primary.position.ReadValue(), primary.delta.ReadValue(), primary.press.wasPressedThisFrame, primary.press.isPressed);
+            }
+            else if (mouse != null)
+            {
+                left = new Pointing(mouse.position.ReadValue(), mouse.delta.ReadValue(), mouse.leftButton.wasPressedThisFrame, mouse.leftButton.isPressed);
+                right = mouse.rightButton.isPressed;
+                rightPressed = mouse.rightButton.wasPressedThisFrame;
+                middle = mouse.middleButton.isPressed;
+                middlePressed = mouse.middleButton.wasPressedThisFrame;
+                scroll = mouse.scroll.ReadValue().y;
+            }
+            else
+            {
+                left = default;
+            }
+
+            if (keyboard != null)
+            {
+                shift = keyboard.shiftKey.isPressed;
+                alt = keyboard.altKey.isPressed;
+            }
+
+            var position = left.Position;
             var overInterface = _blocker.IsOverInterface(position);
-            var delta = mouse.delta.ReadValue();
-            var shift = keyboard != null && keyboard.shiftKey.isPressed;
-            var alt = keyboard != null && keyboard.altKey.isPressed;
+            var delta = left.Delta;
 
             if (!overInterface)
             {
-                if (mouse.rightButton.wasPressedThisFrame) BeginPan(position);
-                if (mouse.middleButton.wasPressedThisFrame) BeginOrbit(position);
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (rightPressed) BeginPan(position);
+                if (middlePressed) BeginOrbit(position);
+                if (left.Pressed)
                 {
                     var free = _tools.Active == ToolKind.Select && _placement.Armed == null && _selection.Hovered == null && _grab.Hovered == null;
                     if (shift) BeginPan(position);
@@ -180,17 +260,17 @@ namespace SynapseWorld.Interaction
             }
 
             // A press becomes a drag only after the pointer has moved, so a click still selects.
-            if (_leftPending && mouse.leftButton.isPressed && (position - _pressPosition).magnitude > DragThresholdPixels)
+            if (_leftPending && left.Held && (position - _pressPosition).magnitude > DragThresholdPixels)
             {
                 _leftPending = false;
                 BeginOrbit(_pressPosition);
                 delta = Vector2.zero;
             }
 
-            var anyHeld = mouse.leftButton.isPressed || mouse.middleButton.isPressed || mouse.rightButton.isPressed;
-            if (!mouse.leftButton.isPressed) _leftPending = false;
-            if (!mouse.leftButton.isPressed && !mouse.middleButton.isPressed) _orbiting = false;
-            if (!mouse.rightButton.isPressed && !(mouse.leftButton.isPressed && shift)) _panning = false;
+            var anyHeld = left.Held || middle || right;
+            if (!left.Held) _leftPending = false;
+            if (!left.Held && !middle) _orbiting = false;
+            if (!right && !(left.Held && shift)) _panning = false;
             if (!anyHeld) _orbiting = _panning = false;
 
             if (_orbiting)
@@ -199,14 +279,13 @@ namespace SynapseWorld.Interaction
                 _pitchTarget = Mathf.Clamp(_pitchTarget - delta.y * _config.OrbitDegreesPerPixel, -8f, 89f);
                 _pivotTarget = _orbitAnchor + Quaternion.Euler(_pitchTarget, _yawTarget, 0f) * _orbitLocal;
             }
-            else if (_panning)
-            {
-                var scale = _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f / Camera.pixelHeight;
-                _pivotTarget -= (Camera.transform.right * delta.x + Camera.transform.up * delta.y) * scale;
-            }
+            else if (_panning) Pan(delta);
 
-            var scroll = mouse.scroll.ReadValue().y;
-            if (!overInterface && Mathf.Abs(scroll) > 0.01f) Zoom(scroll, position);
+            if (!overInterface && Mathf.Abs(scroll) > 0.01f)
+            {
+                // The Input System reports one wheel notch as 1 on every platform; touchpads give fractions.
+                ZoomBy(Mathf.Exp(-scroll * _config.ZoomPerNotch), position);
+            }
 
             if (keyboard == null || overInterface && !keyboard.anyKey.isPressed) return;
             var move = Vector3.zero;
@@ -230,11 +309,59 @@ namespace SynapseWorld.Interaction
             ClampPivot();
         }
 
+        // Two fingers: the gap between them zooms about their midpoint, the midpoint itself drags the world.
+        private void ReadPinch(Touchscreen touch)
+        {
+            Vector2 a = default, b = default, da = default, db = default;
+            var found = 0;
+            for (var i = 0; i < touch.touches.Count && found < 2; i++)
+            {
+                var t = touch.touches[i];
+                if (!t.isInProgress) continue;
+                if (found == 0)
+                {
+                    a = t.position.ReadValue();
+                    da = t.delta.ReadValue();
+                }
+                else
+                {
+                    b = t.position.ReadValue();
+                    db = t.delta.ReadValue();
+                }
+
+                found++;
+            }
+
+            var mid = (a + b) * 0.5f;
+            if (!_pinching)
+            {
+                _pinching = true;
+                _leftPending = _orbiting = false;
+                if (_blocker.IsOverInterface(mid)) return;
+                BeginPan(mid);
+                _panning = true;
+                return;
+            }
+
+            if (!_panning) return;
+            var before = ((a - da) - (b - db)).magnitude;
+            var now = (a - b).magnitude;
+            if (before > 8f && now > 8f) ZoomBy(before / now, mid);
+            Pan((da + db) * 0.5f);
+            ClampPivot();
+        }
+
+        private void Pan(Vector2 delta)
+        {
+            var scale = _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f / Camera.pixelHeight;
+            _pivotTarget -= (Camera.transform.right * delta.x + Camera.transform.up * delta.y) * scale;
+        }
+
         private void BeginOrbit(Vector2 screen)
         {
             _orbiting = true;
             _panning = false;
-            // Following an animal, the view turns about the animal; otherwise about what the pointer is on.
+            // Pinned, the view turns about the animal; otherwise about what the pointer is on.
             var anchor = _followed != null ? _followed.Position : Pick(screen, out var point) ? point : _pivotTarget;
             if (_followed == null) Attend(anchor);
             _orbitAnchor = anchor;
@@ -255,25 +382,64 @@ namespace SynapseWorld.Interaction
             _panDepth = Pick(screen, out var point) ? Mathf.Max(0.05f, Vector3.Dot(point - transform.position, transform.forward)) : _distance;
         }
 
-        // The point under the pointer stays under the pointer while the view moves in or out.
-        private void Zoom(float scroll, Vector2 screen)
+        // The point under the pointer stays exactly under the pointer while the view moves in or out: the whole rig
+        // is scaled about that point, a little each frame, so the path is straight and ends where the pointer is.
+        private void ZoomBy(float ratio, Vector2 screen)
         {
-            // The Input System reports one wheel notch as 1 on every platform; touchpads give fractions.
-            var target = Mathf.Clamp(_distanceTarget * Mathf.Exp(-scroll * _config.ZoomPerNotch), _config.MinDistance, _config.MaxDistance);
-            var ratio = target / _distanceTarget;
-            _distanceTarget = target;
+            var current = _distanceTarget * Mathf.Exp(_zoomLeft);
+            var min = _followed != null ? MinFollowDistance(_followed) : _config.MinDistance;
+            var wanted = Mathf.Clamp(current * ratio, min, _config.MaxDistance);
+            _zoomLeft = Mathf.Log(wanted / _distanceTarget);
             if (_followed != null) return;
             _anchored = false;
-            if (!Pick(screen, out var point)) return;
-            _pivotTarget = point + (_pivotTarget - point) * ratio;
+            _zoomAnchor = Aim(screen);
+        }
+
+        private void ApplyZoom(float k)
+        {
+            if (Mathf.Abs(_zoomLeft) < 1e-4f)
+            {
+                _zoomLeft = 0f;
+                return;
+            }
+
+            var step = _zoomLeft * k;
+            _zoomLeft -= step;
+            var s = Mathf.Exp(step);
+            _distance *= s;
+            _distanceTarget *= s;
+            if (_followed != null) return;
+            _pivot = _zoomAnchor + (_pivot - _zoomAnchor) * s;
+            _pivotTarget = _zoomAnchor + (_pivotTarget - _zoomAnchor) * s;
             ClampPivot();
         }
 
-        // What the pointer is on: an animal if one is near it, else the surface behind it. Also what the lens focuses on.
-        private bool Pick(Vector2 screen, out Vector3 point)
+        private bool IsAlive(IOrganism organism)
+        {
+            var organisms = _registry.Organisms;
+            for (var i = 0; i < organisms.Count; i++) if (organisms[i] == organism) return true;
+            return false;
+        }
+
+        private float MinFollowDistance(IOrganism organism) => Mathf.Max(_config.MinDistance, organism.Species.BodyLength * 1.2f);
+
+        // What the pointer is on, as a point: a near animal, else the surface behind it, else the depth the view is
+        // focused at. The lens focuses on it too.
+        private Vector3 Aim(Vector2 screen)
+        {
+            if (Pick(screen, out var point, ZoomSnapPixels)) return point;
+            var ray = Camera.ScreenPointToRay(screen);
+            var plane = new Plane(Camera.transform.forward, _pivot);
+            return plane.Raycast(ray, out var along) ? ray.GetPoint(along) : _pivot;
+        }
+
+        private bool Pick(Vector2 screen, out Vector3 point) => Pick(screen, out point, PickRadiusPixels);
+
+        // An animal if one is near the pointer, else the surface behind it.
+        private bool Pick(Vector2 screen, out Vector3 point, float radiusPixels)
         {
             IOrganism near = null;
-            var best = PickRadiusPixels;
+            var best = radiusPixels;
             var organisms = _registry.Organisms;
             for (var i = 0; i < organisms.Count; i++)
             {
@@ -326,11 +492,19 @@ namespace SynapseWorld.Interaction
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
             var back = rotation * Vector3.back;
 
-            // The camera stays out of solid things: it comes forward at once and eases back out.
+            // The camera stays out of solid things: it comes forward at once and eases back out. Stems and blades are
+            // capsules and too thin to matter; the view passes through them instead of jumping.
             var radius = Mathf.Clamp(_distance * 0.04f, 0.02f, 3f);
-            var clear = Physics.SphereCast(_pivot, radius, back, out var hit, _distance, _solidMask, QueryTriggerInteraction.Ignore)
-                ? Mathf.Max(hit.distance, Mathf.Min(_distance, _config.MinDistance))
-                : _distance;
+            var clear = _distance;
+            var hits = Physics.SphereCastNonAlloc(_pivot, radius, back, _hits, _distance, _solidMask, QueryTriggerInteraction.Ignore);
+            var nearest = float.MaxValue;
+            for (var i = 0; i < hits; i++)
+            {
+                if (_hits[i].collider is CapsuleCollider || _hits[i].distance <= 0f) continue;
+                nearest = Mathf.Min(nearest, _hits[i].distance);
+            }
+
+            if (nearest < float.MaxValue) clear = Mathf.Max(nearest, Mathf.Min(_distance, _config.MinDistance));
             _clearDistance = clear < _clearDistance || dt <= 0f ? clear : Mathf.Min(clear, Mathf.Lerp(_clearDistance, clear, 1f - Mathf.Exp(-dt / 0.2f)));
             var position = _pivot + back * _clearDistance;
 
@@ -344,7 +518,7 @@ namespace SynapseWorld.Interaction
         {
             if (_depthOfField == null) return;
 
-            // Focus on the followed animal, else on what was last pointed at while it is in view, else straight ahead.
+            // Focus on the pinned animal, else on what was last pointed at while it is in view, else straight ahead.
             var subject = _followed ?? _attended;
             var target = _clearDistance;
             if (subject != null) target = Vector3.Dot(subject.Position - position, forward);
