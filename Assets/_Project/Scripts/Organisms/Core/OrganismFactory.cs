@@ -16,13 +16,15 @@ namespace SynapseWorld.Organisms.Core
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly IOrganismViewFactory _views;
+        private readonly ISurface _surface;
 
-        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views)
+        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface)
         {
             _probe = probe;
             _layout = layout;
             _items = items;
             _views = views;
+            _surface = surface;
         }
 
         public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Action<INeuralNetwork> release)
@@ -33,22 +35,22 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
-                    var worm = new WormModel(network, _probe, _layout, _items, species, position, seed);
+                    var worm = new WormModel(network, _probe, _layout, _items, _surface, species, position, seed);
                     model = worm;
                     view = _views.CreateWorm(worm);
                     break;
                 case SpeciesKind.Fly:
-                    var fly = new FlyModel(network, _probe, _layout, _items, species, position, seed);
+                    var fly = new FlyModel(network, _probe, _layout, _items, _surface, species, position, seed);
                     model = fly;
                     view = _views.CreateFly(fly);
                     break;
                 case SpeciesKind.Ascidian:
-                    var ciona = new CionaModel(network, _probe, _layout, species, position, seed);
+                    var ciona = new CionaModel(network, _probe, _layout, _surface, species, position, seed);
                     model = ciona;
                     view = _views.CreateCiona(ciona);
                     break;
                 case SpeciesKind.Annelid:
-                    var larva = new PlatynereisModel(network, _probe, _layout, species, position, seed);
+                    var larva = new PlatynereisModel(network, _probe, _layout, _surface, species, position, seed);
                     model = larva;
                     view = _views.CreatePlatynereis(larva);
                     break;

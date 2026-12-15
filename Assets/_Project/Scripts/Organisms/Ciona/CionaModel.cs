@@ -24,7 +24,7 @@ namespace SynapseWorld.Organisms.Ciona
         private readonly SpeciesDefinition _species;
         private readonly SwimmerBody _body;
         private readonly IHabitatLayout _layout;
-        private readonly Random _random;
+        private readonly ISurface _surface;
         private readonly SensorReading[] _readings = new SensorReading[5];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly int[] _prI, _prII, _prIII, _antenna, _papilla, _anteriorTouch, _tailTouch, _coronet, _left, _right, _motorGanglion;
@@ -34,14 +34,16 @@ namespace SynapseWorld.Organisms.Ciona
         private float _swim;
         private float _tail;
 
-        public CionaModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, SpeciesDefinition species, Vector3 position, int seed)
+        public CionaModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, ISurface surface, SpeciesDefinition species, Vector3 position, int seed)
         {
             _network = network;
             _probe = probe;
             _species = species;
-            _random = new Random(seed);
             _layout = layout;
-            _body = new SwimmerBody(position, Quaternion.Euler((float)_random.NextDouble() * 60f - 30f, (float)_random.NextDouble() * 360f, 0f), BodyRadius);
+            _surface = surface;
+            // Placement only: which way the larva happens to point when it is released.
+            var placement = new Random(seed);
+            _body = new SwimmerBody(position, Quaternion.Euler((float)placement.NextDouble() * 60f - 30f, (float)placement.NextDouble() * 360f, 0f), BodyRadius);
             var c = network.Connectome;
             _prI = CellGroups.OrEmpty(c, "photo.PR-I");
             _prII = CellGroups.OrEmpty(c, "photo.PR-II");
@@ -135,7 +137,12 @@ namespace SynapseWorld.Organisms.Ciona
             var thrust = SwimSpeed * _swim;
             var yaw = bias * 3f + _swim * 0.6f * Mathf.Sin(_phase * 0.07f);
             var roll = _swim * 6f;
-            _body.Step(_layout, dt, thrust, yaw, 0f, roll, _swim > 0.05f ? 0f : 0.15f, 0.05f);
+            if (_body.Step(_layout, _surface, dt, thrust, yaw, 0f, roll, _swim > 0.05f ? 0f : 0.15f, 0.05f, out var contact) && _swim > 0.05f)
+            {
+                // Running into something presses on whichever end met it: papillae and trunk in front, the tail behind.
+                Touch(contact.Point, 0.6f);
+            }
+
             Behaviour = _swim > 0.05f ? (Mathf.Abs(bias) > 0.2f ? "Swimming, turning" : "Swimming bout") : "Resting, sinking slowly";
         }
 

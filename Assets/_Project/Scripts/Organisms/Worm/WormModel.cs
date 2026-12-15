@@ -13,11 +13,15 @@ namespace SynapseWorld.Organisms.Worm
     // Body: a 24-segment centreline driven by preferred curvature; its motion is the force-free solution of resistive
     // force theory (tangential and normal drag Ct, Cn), so undulation propels the worm only as far as the substrate's
     // drag anisotropy allows (Cn/Ct ~ 40 on wet agar or soil, ~1.5 in water).
-    // Nervous system: the full graded connectome. Sensory transduction writes currents into the identified sensory
-    // neurons; B-type motor neurons receive proprioceptive current from the bending of the body ahead of them (Wen et
-    // al. 2012). Locomotor direction, speed and head steering are decoded from the command interneurons (AVA, AVD, AVE
-    // vs AVB, PVC) and head motor neurons (SMD, RMD); the ventral-cord rhythm itself is a wave generator whose
-    // wavelength and frequency adapt to drag (Fang-Yen et al. 2010), standing in for the cord's central pattern generator.
+    // Nervous system: the full graded connectome with channel noise. Sensory transduction writes currents into the
+    // identified sensory neurons. Nothing here chooses a behaviour: direction is the balance of the command
+    // interneurons (AVB, PVC against AVA, AVD, AVE), which noise tips over now and then as in the animal (Roberts et
+    // al. 2016); speed follows the winning command and is slowed by the dopamine neurons that feel a bacterial lawn
+    // (Sawin et al. 2000); the head bends with the head muscles of the connectome.
+    // The one stand-in is the rhythm of the ventral cord: a travelling wave whose wavelength and frequency adapt to
+    // drag (Fang-Yen et al. 2010). The bending it produces is fed back as proprioceptive current into the B-type
+    // motor neurons while the worm moves forward (Wen et al. 2012) and the A-type ones while it backs up (Gao et al.
+    // 2018), so the motor circuit supports whichever command is running, as it does through their gap junctions.
     internal sealed class WormModel : IOrganismModel, IWormPose
     {
         private const int Segments = 24;
@@ -30,17 +34,20 @@ namespace SynapseWorld.Organisms.Worm
         private const float SwimCurvature = 4.5f;
         private const float MuscleSeconds = 0.08f;
         private const float BodySubstep = 1f / 120f;
-        private const float DecisionGain = 30f;
         private const float SteeringGain = 22f;
+        private const float HeadMuscleGain = 14f;
+        // Command balance (forward minus reversal activity) at which a reversal ends; it starts at zero.
+        private const float ForwardAgain = 0.03f;
         private const float GroundRefreshSeconds = 0.1f;
+        // A rise this steep within one body width is a wall, not a slope.
+        private const float WallRise = 0.3f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly SpeciesDefinition _species;
-        private readonly Random _random;
-        private readonly int _groundMask;
+        private readonly ISurface _surface;
         private readonly float _length;
         private readonly float _segment;
         private readonly Vector3[] _nodes = new Vector3[Segments + 1];
@@ -53,13 +60,14 @@ namespace SynapseWorld.Organisms.Worm
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly int[] _forward, _reverse, _steerDorsal, _steerVentral, _touchAnterior, _touchPosterior, _harsh, _nose;
         private readonly int[] _saltOn, _saltOff, _awa, _awb, _awc, _noci, _afd, _oxygen, _co2, _light, _foodMechano, _foodChemo, _pharynx;
-        private readonly int[] _dorsalB, _ventralB;
+        private readonly int[] _dorsalB, _ventralB, _dorsalA, _ventralA, _headDorsal, _headVentral;
         private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _lightFilter;
         private float _phase;
         private float _direction = 1f;
-        private float _reversalTime;
-        private float _omega;
         private float _steer;
+        private float _balance;
+        private float _dopamine;
+        private float _tempo = 1f;
         private float _speed;
         private float _drive;
         private float _touchAnteriorLevel, _touchPosteriorLevel, _harshLevel, _noseLevel, _vibration;
@@ -69,16 +77,17 @@ namespace SynapseWorld.Organisms.Worm
         private float _wetness;
         private float _cultivation = 20f;
 
-        public WormModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, SpeciesDefinition species,
-            Vector3 position, int seed)
+        public WormModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface,
+            SpeciesDefinition species, Vector3 position, int seed)
         {
             _network = network;
             _probe = probe;
             _layout = layout;
             _items = items;
             _species = species;
-            _random = new Random(seed);
-            _groundMask = LayerMask.GetMask(HabitatLayers.Habitat);
+            _surface = surface;
+            // Placement only: which way the animal happens to point when it is set down.
+            var placement = new Random(seed);
             _length = species.BodyLength;
             _segment = _length / Segments;
 
@@ -106,6 +115,11 @@ namespace SynapseWorld.Organisms.Worm
             _pharynx = CellGroups.OrEmpty(c, "feeding.pharynx");
             _dorsalB = CellGroups.OrEmpty(c, "proprio.dorsal");
             _ventralB = CellGroups.OrEmpty(c, "proprio.ventral");
+            _dorsalA = CellGroups.Named(c, "DA1", "DA2", "DA3", "DA4", "DA5", "DA6", "DA7", "DA8", "DA9");
+            _ventralA = CellGroups.Named(c, "VA1", "VA2", "VA3", "VA4", "VA5", "VA6", "VA7", "VA8", "VA9", "VA10", "VA11", "VA12");
+            // The eight anterior muscles of each quadrant bend the head and neck.
+            _headDorsal = HeadMuscles(c, "MDL", "MDR");
+            _headVentral = HeadMuscles(c, "MVL", "MVR");
 
             _channels.Add(new NeuralChannel("Touch receptors", "ALM, AVM, PLM, PVM", NeuralChannelKind.Sensory, Concat(_touchAnterior, _touchPosterior)));
             _channels.Add(new NeuralChannel("Chemosensory", "ASE, AWA, AWC", NeuralChannelKind.Sensory, Concat(_saltOn, _saltOff, _awa, _awc)));
@@ -114,19 +128,23 @@ namespace SynapseWorld.Organisms.Worm
             _channels.Add(new NeuralChannel("Forward command", "AVB, PVC", NeuralChannelKind.Central, _forward));
             _channels.Add(new NeuralChannel("Reversal command", "AVA, AVD, AVE", NeuralChannelKind.Central, _reverse));
             _channels.Add(new NeuralChannel("Head motor", "SMD, RMD", NeuralChannelKind.Motor, Concat(_steerDorsal, _steerVentral)));
-            _channels.Add(new NeuralChannel("B motor neurons", "DB, VB", NeuralChannelKind.Motor, Concat(_dorsalB, _ventralB)));
+            _channels.Add(new NeuralChannel("B motor neurons", "DB, VB, forward", NeuralChannelKind.Motor, Concat(_dorsalB, _ventralB)));
+            _channels.Add(new NeuralChannel("A motor neurons", "DA, VA, backward", NeuralChannelKind.Motor, Concat(_dorsalA, _ventralA)));
+            _channels.Add(new NeuralChannel("Head muscles", "anterior body wall", NeuralChannelKind.Motor, Concat(_headDorsal, _headVentral)));
+            _channels.Add(new NeuralChannel("Dopamine neurons", "CEP, ADE, PDE", NeuralChannelKind.Central, _foodMechano));
 
-            var heading = (float)(_random.NextDouble() * Math.PI * 2.0);
+            var heading = (float)(placement.NextDouble() * Math.PI * 2.0);
             var forward = new Vector3(Mathf.Cos(heading), 0f, Mathf.Sin(heading));
             for (var i = 0; i <= Segments; i++)
             {
                 var s = (float)i / Segments;
                 _radii[i] = BodyRadius * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Lerp(0.06f, 0.94f, s)), 0.55f) * (s > 0.8f ? Mathf.Lerp(1f, 0.35f, (s - 0.8f) / 0.2f) : 1f);
                 _nodes[i] = position - forward * (s * _length);
-                _groundOffset[i] = _layout.GroundHeight(_nodes[i].x, _nodes[i].z);
+                _groundOffset[i] = _surface.Ground(_nodes[i] + Vector3.up * 2f, 4f);
+                _nodes[i].y = _groundOffset[i] + _radii[i];
             }
 
-            _phase = (float)_random.NextDouble() * Mathf.PI * 2f;
+            _phase = (float)placement.NextDouble() * Mathf.PI * 2f;
             SnapToGround();
         }
 
@@ -225,9 +243,15 @@ namespace SynapseWorld.Organisms.Worm
             _harshLevel *= decay;
             _noseLevel *= decay;
 
-            // Proprioception: B-type motor neurons sense the curvature of the body ahead (Wen et al. 2012).
-            for (var i = 0; i < _dorsalB.Length; i++) _network.SetDrive(_dorsalB[i], 18f * Mathf.Max(0f, Curvature(0.2f + 0.65f * i / Mathf.Max(1, _dorsalB.Length - 1))));
-            for (var i = 0; i < _ventralB.Length; i++) _network.SetDrive(_ventralB[i], 18f * Mathf.Max(0f, -Curvature(0.12f + 0.75f * i / Mathf.Max(1, _ventralB.Length - 1))));
+            // Proprioception: the motor neurons that carry the running rhythm sense the bending of the body beside them.
+            var forwards = _direction > 0f;
+            Proprioception(_dorsalB, 0.2f, 0.65f, forwards ? 1f : 0f, 1f);
+            Proprioception(_ventralB, 0.12f, 0.75f, forwards ? 1f : 0f, -1f);
+            Proprioception(_dorsalA, 0.15f, 0.7f, forwards ? 0f : 1f, 1f);
+            Proprioception(_ventralA, 0.1f, 0.8f, forwards ? 0f : 1f, -1f);
+
+            // Metabolic rate, and with it the tempo of muscle, roughly doubles for every 10 C (Q10 about 2).
+            _tempo = Mathf.Pow(2f, (Mathf.Clamp(env.Temperature, 8f, 32f) - 20f) / 10f);
 
             _readings[0] = new SensorReading("Temperature", env.Temperature, "°C", Mathf.InverseLerp(10f, 35f, env.Temperature));
             _readings[1] = new SensorReading("NaCl", taste.Salt, "mM", Mathf.Clamp01(taste.Salt / 200f));
@@ -312,37 +336,26 @@ namespace SynapseWorld.Organisms.Worm
         {
             var forward = CellGroups.MeanActivity(_network, _forward);
             var reverse = CellGroups.MeanActivity(_network, _reverse);
-            var decision = Mathf.Clamp((forward - reverse) * DecisionGain, -1f, 1f);
-            _drive = Mathf.Lerp(_drive, decision, 1f - Mathf.Exp(-dt / 0.3f));
-            var steer = (CellGroups.MeanActivity(_network, _steerDorsal) - CellGroups.MeanActivity(_network, _steerVentral)) * SteeringGain;
-            _steer = Mathf.Lerp(_steer, Mathf.Clamp(steer, -1f, 1f), 1f - Mathf.Exp(-dt / 0.5f));
+            _balance = Mathf.Lerp(_balance, forward - reverse, 1f - Mathf.Exp(-dt / 0.3f));
+            // The cord follows whichever command leads. Coming back needs a small margin, because the motor neurons of
+            // the running direction hold their own command up through gap junctions.
+            if (_direction > 0f && _balance < 0f) _direction = -1f;
+            else if (_direction < 0f && _balance > ForwardAgain) _direction = 1f;
+            _drive = Mathf.Clamp01((_direction > 0f ? forward : reverse) * 4f);
+
+            // Head and neck: the head motor neurons, and the anterior body-wall muscles they and the rest of the
+            // connectome drive. A strong one-sided pull is a deep bend, which is how the worm turns sharply.
+            var motor = (CellGroups.MeanActivity(_network, _steerDorsal) - CellGroups.MeanActivity(_network, _steerVentral)) * SteeringGain;
+            var muscle = (CellGroups.MeanActivity(_network, _headDorsal) - CellGroups.MeanActivity(_network, _headVentral)) * HeadMuscleGain;
+            _steer = Mathf.Lerp(_steer, Mathf.Clamp(motor + muscle, -1.6f, 1.6f), 1f - Mathf.Exp(-dt / 0.5f));
+
+            // Dopamine from the neurons that feel the bacterial lawn slows the motor circuit (basal slowing response).
+            _dopamine = Mathf.Lerp(_dopamine, Mathf.Clamp01(CellGroups.MeanActivity(_network, _foodMechano) * 3f), 1f - Mathf.Exp(-dt / 1.5f));
             PharynxActivity = Mathf.Clamp01(CellGroups.MeanActivity(_network, _pharynx) * 10f + _bacteria);
 
-            if (_omega > 0f)
-            {
-                _omega -= dt;
-                Behaviour = "Omega turn";
-                return;
-            }
-
-            if (_direction > 0f && _drive < -0.25f)
-            {
-                _direction = -1f;
-                _reversalTime = 0f;
-            }
-            else if (_direction < 0f)
-            {
-                _reversalTime += dt;
-                if (_drive > 0.05f || _reversalTime > 6f)
-                {
-                    _direction = 1f;
-                    // Long reversals usually end in a deep ventral omega bend (Gray et al. 2005).
-                    if (_reversalTime > 1.2f && _random.NextDouble() < Mathf.Clamp01(_reversalTime / 4f)) _omega = 1.6f;
-                }
-            }
-
-            Behaviour = _direction < 0f ? "Reversing" : _bacteria > 0.3f ? "Feeding on bacteria" : _drive > 0.3f ? "Crawling fast" : "Crawling forward";
-            if (_wetness > 0.95f && _layout.IsSubmerged(_nodes[0])) Behaviour = "Swimming";
+            var turning = Mathf.Abs(_steer) > 0.9f;
+            Behaviour = _direction < 0f ? "Reversing" : turning ? "Turning sharply" : _dopamine > 0.35f ? "Slow, on food" : _drive > 0.6f ? "Crawling fast" : "Crawling forward";
+            if (_wetness > 0.95f && _layout.IsSubmerged(_nodes[0])) Behaviour = _direction < 0f ? "Swimming backward" : "Swimming";
         }
 
         private float Curvature(float s)
@@ -358,8 +371,7 @@ namespace SynapseWorld.Organisms.Worm
             var frequency = Mathf.Lerp(CrawlFrequency, SwimFrequency, swim);
             var wavelength = Mathf.Lerp(CrawlWavelength, SwimWavelength, swim);
             var amplitude = Mathf.Lerp(CrawlCurvature, SwimCurvature, swim) / _length;
-            var vigour = _direction > 0f ? Mathf.Lerp(0.55f, 1.2f, (_drive + 1f) * 0.5f) : 1.1f;
-            if (_bacteria > 0.3f && _direction > 0f) vigour *= 0.35f;
+            var vigour = Mathf.Lerp(0.5f, 1.2f, _drive) * (1f - 0.65f * _dopamine) * _tempo;
 
             _phase += 2f * Mathf.PI * frequency * vigour * dt;
             var k = 2f * Mathf.PI / wavelength;
@@ -367,8 +379,7 @@ namespace SynapseWorld.Organisms.Worm
             {
                 var s = (float)i / Segments;
                 var target = amplitude * Mathf.Sin(_phase - _direction * k * s);
-                if (s < 0.3f) target += _steer * amplitude * 0.8f * (1f - s / 0.3f);
-                if (_omega > 0f) target = -amplitude * 1.9f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(s * 1.1f));
+                if (s < 0.45f) target += _steer * amplitude * 1.1f * (1f - s / 0.45f);
                 _curvature[i] += (target - _curvature[i]) * (1f - Mathf.Exp(-dt / MuscleSeconds));
             }
 
@@ -387,6 +398,7 @@ namespace SynapseWorld.Organisms.Worm
                 _nodes[i] = new Vector3(p.x, _nodes[i].y, p.y);
             }
 
+            StopAtWalls(before);
             KeepInside();
             _speed = Mathf.Lerp(_speed, Vector3.Distance(before, _nodes[0]) / dt, 0.05f);
         }
@@ -476,6 +488,19 @@ namespace SynapseWorld.Organisms.Worm
             return (new Vector2((float)vx, (float)vy), (float)om, centre);
         }
 
+        // The worm climbs slopes but not walls: a stone or a stem in front of its nose stops it, and the nose feels it.
+        private void StopAtWalls(Vector3 before)
+        {
+            var head = _nodes[0];
+            var moved = new Vector3(head.x - before.x, 0f, head.z - before.z);
+            if (moved.sqrMagnitude < 1e-10f) return;
+            var ahead = head + moved.normalized * (BodyRadius * 2f);
+            var rise = _surface.Ground(new Vector3(ahead.x, before.y, ahead.z), 1.2f) - (before.y - _radii[0]);
+            if (rise < WallRise) return;
+            for (var i = 0; i <= Segments; i++) _nodes[i] -= moved;
+            _noseLevel = Mathf.Max(_noseLevel, 0.8f);
+        }
+
         private void KeepInside()
         {
             var bounds = _layout.Interior;
@@ -492,18 +517,7 @@ namespace SynapseWorld.Organisms.Worm
 
         private void RefreshGround()
         {
-            for (var i = 0; i <= Segments; i += 2)
-            {
-                var n = _nodes[i];
-                var height = _layout.GroundHeight(n.x, n.z);
-                if (Physics.Raycast(new Vector3(n.x, n.y + 6f, n.z), Vector3.down, out var hit, 12f, _groundMask, QueryTriggerInteraction.Ignore))
-                {
-                    height = hit.point.y;
-                }
-
-                _groundOffset[i] = height;
-                if (i > 0) _groundOffset[i - 1] = (_groundOffset[i - 2] + height) * 0.5f;
-            }
+            for (var i = 0; i <= Segments; i++) _groundOffset[i] = _surface.Ground(_nodes[i], 1.2f);
         }
 
         private void SnapToGround()
@@ -511,10 +525,33 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i <= Segments; i++)
             {
                 var n = _nodes[i];
-                var surface = Mathf.Max(_groundOffset[i], _layout.GroundHeight(n.x, n.z));
+                var surface = _groundOffset[i];
                 if (_layout.IsInPool(n.x, n.z)) surface = Mathf.Max(surface, _layout.WaterLevel - 0.02f);
-                _nodes[i] = new Vector3(n.x, surface + _radii[i], n.z);
+                // Bodies settle onto the ground within a few hundredths of a second rather than jumping with it.
+                var y = Mathf.Lerp(n.y, surface + _radii[i], 0.5f);
+                _nodes[i] = new Vector3(n.x, Mathf.Max(y, surface + _radii[i] * 0.6f), n.z);
             }
+        }
+
+        private void Proprioception(int[] cells, float from, float span, float gate, float sign)
+        {
+            for (var i = 0; i < cells.Length; i++)
+            {
+                var bend = sign * Curvature(from + span * i / Mathf.Max(1, cells.Length - 1));
+                _network.SetDrive(cells[i], gate * 18f * Mathf.Max(0f, bend));
+            }
+        }
+
+        private static int[] HeadMuscles(IConnectome c, string left, string right)
+        {
+            var names = new List<string>();
+            for (var m = 1; m <= 8; m++)
+            {
+                names.Add(left + m.ToString("00"));
+                names.Add(right + m.ToString("00"));
+            }
+
+            return CellGroups.Named(c, names.ToArray());
         }
 
         private void Feed(float dt)

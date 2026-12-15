@@ -4,7 +4,8 @@ using UnityEngine;
 namespace SynapseWorld.Organisms.Core
 {
     // Rigid swimmer at low Reynolds number: velocity and turning follow propulsion almost instantly (inertia is
-    // negligible), the body rolls about its long axis while swimming, and sinks when propulsion stops.
+    // negligible), the body rolls about its long axis while swimming, and sinks when propulsion stops. It cannot pass
+    // through anything solid: it stops against it and slides along it.
     internal sealed class SwimmerBody
     {
         private readonly float _radius;
@@ -23,13 +24,18 @@ namespace SynapseWorld.Organisms.Core
         public Vector3 Velocity { get; private set; }
 
         // Thrust along the body's +Z (mm/s), turning rates about body Y and X (rad/s), roll about Z (rad/s), sinking (mm/s).
-        public void Step(IHabitatLayout layout, float dt, float thrust, float yaw, float pitch, float roll, float sinking, float responseSeconds)
+        // Returns true, with the contact, when the body ran into something this step.
+        public bool Step(IHabitatLayout layout, ISurface surface, float dt, float thrust, float yaw, float pitch, float roll, float sinking,
+            float responseSeconds, out SurfaceContact contact)
         {
             Rotation *= Quaternion.Euler(pitch * Mathf.Rad2Deg * dt, yaw * Mathf.Rad2Deg * dt, roll * Mathf.Rad2Deg * dt);
             var target = Rotation * Vector3.forward * thrust + Vector3.down * sinking;
             Velocity = Vector3.Lerp(Velocity, target, 1f - Mathf.Exp(-dt / Mathf.Max(responseSeconds, 1e-3f)));
-            Position += Velocity * dt;
+            var touched = surface.Sweep(Position, Position + Velocity * dt, _radius, out var reached, out contact);
+            if (touched) Velocity = Vector3.ProjectOnPlane(Velocity, contact.Normal);
+            Position = reached;
             Contain(layout);
+            return touched;
         }
 
         private void Contain(IHabitatLayout layout)
