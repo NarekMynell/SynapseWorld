@@ -18,7 +18,7 @@ namespace SynapseWorld.Organisms
             if (_organismRoot == null) throw new MissingReferenceException($"{name}: organism root is not assigned.");
             builder.RegisterInstance(_config);
             builder.Register<OrganismMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register(r => new OrganismViewFactory(r.Resolve<IOrganismMaterials>(), _organismRoot), Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register(r => new OrganismViewFactory(_config, r.Resolve<IOrganismMaterials>(), _organismRoot), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismFactory>(Lifetime.Singleton).As<IOrganismFactory>();
             builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismContact>(Lifetime.Singleton).AsImplementedInterfaces();

@@ -12,8 +12,6 @@ namespace SynapseWorld.Organisms.Core
 
         Material FlyThorax { get; }
 
-        Material FlyAbdomen { get; }
-
         Material FlyLeg { get; }
 
         Material FlyEye { get; }

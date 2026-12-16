@@ -151,6 +151,7 @@ namespace SynapseWorld.Habitat.Building
             var nz = Mathf.CeilToInt(bounds.size.z / TerrainStep) + 1;
             var vertices = new Vector3[nx * nz];
             var uvs = new Vector2[vertices.Length];
+            var colours = new Color[vertices.Length];
             for (var iz = 0; iz < nz; iz++)
             {
                 for (var ix = 0; ix < nx; ix++)
@@ -159,35 +160,49 @@ namespace SynapseWorld.Habitat.Building
                     var z = Mathf.Min(bounds.min.z + iz * TerrainStep, bounds.max.z);
                     vertices[iz * nx + ix] = new Vector3(x, _layout.GroundHeight(x, z), z);
                     uvs[iz * nx + ix] = new Vector2(x, z) * 0.05f;
+                    colours[iz * nx + ix] = new Color(0f, Shore(x, z), 0f, 1f);
                 }
             }
 
-            var soil = new List<int>();
-            var sand = new List<int>();
+            var triangles = new int[(nx - 1) * (nz - 1) * 6];
+            var t = 0;
             for (var iz = 0; iz < nz - 1; iz++)
             {
                 for (var ix = 0; ix < nx - 1; ix++)
                 {
                     var i = iz * nx + ix;
-                    var quad = new[] { i, i + nx, i + 1, i + 1, i + nx, i + nx + 1 };
-                    var under = vertices[i].y < _layout.WaterLevel + 0.8f && vertices[i + nx + 1].y < _layout.WaterLevel + 0.8f;
-                    (under ? sand : soil).AddRange(quad);
+                    triangles[t++] = i;
+                    triangles[t++] = i + nx;
+                    triangles[t++] = i + 1;
+                    triangles[t++] = i + 1;
+                    triangles[t++] = i + nx;
+                    triangles[t++] = i + nx + 1;
                 }
             }
 
-            var mesh = new Mesh { name = "Terrain", indexFormat = IndexFormat.UInt32, subMeshCount = 2 };
+            var mesh = new Mesh { name = "Terrain", indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(soil, 0);
-            mesh.SetTriangles(sand, 1);
+            mesh.SetColors(colours);
+            mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var go = Owned(new GameObject("Terrain") { layer = _layer });
             go.AddComponent<MeshFilter>().sharedMesh = Own(mesh);
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { _materials.Surface(SurfaceKind.Soil), _materials.Surface(SurfaceKind.Sand) };
+            go.AddComponent<MeshRenderer>().sharedMaterial = _materials.Surface(SurfaceKind.Soil);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
 
             BuildSoilProfile(nx, nz, vertices);
+        }
+
+        // How far the ground here is beach: all of it under the pool, none of it a few millimetres up the bank.
+        private float Shore(float x, float z)
+        {
+            var dx = (x - _layout.PoolCentre.x) / _layout.PoolRadii.x;
+            var dz = (z - _layout.PoolCentre.z) / _layout.PoolRadii.y;
+            var near = Mathf.InverseLerp(1.5f, 1.2f, Mathf.Sqrt(dx * dx + dz * dz));
+            var low = Mathf.InverseLerp(3.2f, 0.4f, _layout.GroundHeight(x, z) - _layout.WaterLevel);
+            return Mathf.Min(near, low);
         }
 
         // The cut face of the substrate seen through the glass.

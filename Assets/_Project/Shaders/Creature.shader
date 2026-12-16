@@ -90,15 +90,27 @@ Shader "SynapseWorld/Creature"
                 }
                 else
                 {
-                    float bands = _BandFrequency > 0.0 ? pow(saturate(sin(q.z * _BandFrequency * 6.2831) * 0.5 + 0.5), _BandSharpness) : 0.0;
-                    float pores = SWCells(input.positionWS * 26.0);
-                    float speckle = smoothstep(0.12, 0.04, pores);
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, bands);
-                    col = lerp(col, _SecondColor.rgb * 0.7, speckle * 0.6);
-                    if (input.instanceColor.a > 0.0) col *= input.instanceColor.rgb;
+                    if (pattern == 2)
+                    {
+                        o.albedo = _BaseColor.rgb;
+                        o.smoothness = _Smoothness;
+                        return;
+                    }
+
+                    // Cuticle: red of the vertex colour is dark pigment, green is thin pale skin that light gets into. The
+                    // pattern sits in the body's own frame, so it goes with the animal.
+                    float dark = saturate(input.color.r);
+                    float pale = saturate(input.color.g);
+                    float mottle = SWFbm(q * 14.0, 3);
+                    float down = SWCells(q * 60.0);
+                    float3 col = lerp(_BaseColor.rgb * (0.82 + mottle * 0.36), _ThirdColor.rgb, pale * 0.75);
+                    col = lerp(col, _SecondColor.rgb, smoothstep(0.02, 0.95, dark));
                     o.albedo = col;
-                    o.smoothness = _Smoothness;
-                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, pores * 0.02 + bands * 0.01, _BumpStrength);
+                    o.smoothness = _Smoothness * (1.0 - 0.35 * pale);
+                    o.translucency = 0.35 * pale * (1.0 - dark);
+                    // The finest down of the cuticle breaks the shine up.
+                    float close = saturate(1.5 - length(fwidth(q)) * 60.0);
+                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, down * 0.0035 * close + mottle * 0.004, 1.0);
                 }
             }
             ENDHLSL

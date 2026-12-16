@@ -2,38 +2,52 @@ using UnityEngine;
 
 namespace SynapseWorld.Organisms.Fly
 {
-    // Body plan of a female Drosophila in millimetres, thorax centre at the origin, +Z anterior, +Y dorsal, +X right
-    // (proportions after the NeuroMechFly body model, Lobato-Rios et al. 2022). Legs: 0..2 left front to hind, 3..5 right.
+    // Body plan of an adult Drosophila in millimetres, thorax centre at the origin, +Z anterior, +Y dorsal, +X right.
+    // Segment lengths and joints are those of the micro-CT scanned female of NeuroMechFly (Lobato-Rios et al. 2022).
+    // Legs: 0..2 left front to hind, 3..5 right.
     public static class FlyAnatomy
     {
-        public const float CoxaLength = 0.30f;
-        public const float FemurLength = 0.66f;
-        public const float TibiaLength = 0.62f;
-        public const float TarsusLength = 0.58f;
+        private static readonly float[] Coxae = { 0.365f, 0.181f, 0.199f };
+        private static readonly float[] Femurs = { 0.705f, 0.784f, 0.836f };
+        private static readonly float[] Tibiae = { 0.518f, 0.667f, 0.684f };
+        private static readonly float[] Tarsi = { 0.674f, 0.715f, 0.8f };
 
         // Half the width of thorax and abdomen, mm.
         public const float BodyGirth = 0.5f;
 
         // Thorax centre above the substrate in the standing posture.
-        public const float StandHeight = 0.85f;
+        public const float StandHeight = 0.92f;
 
-        // The brain sits in the head, about a millimetre ahead of the thorax centre.
-        public static Vector3 BrainOffset => new Vector3(0f, 0.16f, 0.98f);
+        // From the scan's own origin, at the neck, to the thorax centre.
+        public static Vector3 ScanOrigin => new Vector3(0f, 0.05f, 0.47f);
+
+        public static Vector3 Neck => ScanOrigin + new Vector3(0f, 0.0007f, 0.0287f);
+
+        // The middle of the brain, between the eyes.
+        public static Vector3 BrainOffset => Neck + new Vector3(0f, 0.06f, 0.2f);
 
         // Antennae, at the front of the head.
-        public static Vector3 Antenna(float side) => new Vector3(0.11f * side, 0.2f, 1.28f);
+        public static Vector3 Antenna(float side) => Neck + new Vector3(0.1f * side, 0.05f, 0.5f);
 
         // Tip of the proboscis: folded under the head, or extended down to the substrate.
-        public static Vector3 Labellum(float extension) => new Vector3(0f, Mathf.Lerp(-0.2f, -StandHeight + 0.02f, extension), Mathf.Lerp(1.05f, 1.2f, extension));
+        public static Vector3 Labellum(float extension) => new Vector3(0f, Mathf.Lerp(-0.26f, -StandHeight + 0.02f, extension), Mathf.Lerp(0.88f, 0.98f, extension));
+
+        public static float Coxa(int leg) => Coxae[leg % 3];
+
+        public static float Femur(int leg) => Femurs[leg % 3];
+
+        public static float Tibia(int leg) => Tibiae[leg % 3];
+
+        public static float Tarsus(int leg) => Tarsi[leg % 3];
 
         public static Vector3 Hip(int leg)
         {
             var side = leg < 3 ? -1f : 1f;
-            return (leg % 3) switch
+            return ScanOrigin + (leg % 3) switch
             {
-                0 => new Vector3(0.17f * side, -0.30f, 0.36f),
-                1 => new Vector3(0.21f * side, -0.34f, 0.06f),
-                _ => new Vector3(0.19f * side, -0.32f, -0.22f),
+                0 => new Vector3(0.172f * side, -0.23f, -0.161f),
+                1 => new Vector3(0.125f * side, -0.482f, -0.557f),
+                _ => new Vector3(0.087f * side, -0.497f, -0.784f),
             };
         }
 
@@ -43,9 +57,9 @@ namespace SynapseWorld.Organisms.Fly
             var side = leg < 3 ? -1f : 1f;
             return (leg % 3) switch
             {
-                0 => new Vector3(0.78f * side, -StandHeight, 1.15f),
-                1 => new Vector3(1.25f * side, -StandHeight, 0.12f),
-                _ => new Vector3(0.95f * side, -StandHeight, -1.1f),
+                0 => new Vector3(0.82f * side, -StandHeight, 1.22f),
+                1 => new Vector3(1.36f * side, -StandHeight, 0.02f),
+                _ => new Vector3(1.02f * side, -StandHeight, -1.36f),
             };
         }
 

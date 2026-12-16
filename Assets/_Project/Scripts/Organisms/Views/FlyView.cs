@@ -8,7 +8,8 @@ using UnityEngine;
 namespace SynapseWorld.Organisms.Views
 {
     // Places the fly's body and poses each leg from hip to the simulated foot: the coxa hangs from the thorax, femur
-    // and tibia fold at the knee, and the tarsus lies along the surface to the foot.
+    // and tibia fold at the knee, and the tarsus comes down to the surface and runs along it to the foot. Every segment
+    // keeps its measured length; the leg reaches its foot by bending, not by stretching.
     [DisallowMultipleComponent]
     public sealed class FlyView : MonoBehaviour, IOrganismView
     {
@@ -56,13 +57,14 @@ namespace SynapseWorld.Organisms.Views
             {
                 var side = leg < 3 ? -1f : 1f;
                 var outward = rotation * new Vector3(side, 0f, 0f);
+                var tarsus = FlyAnatomy.Tarsus(leg);
                 var hip = transform.TransformPoint(FlyAnatomy.Hip(leg));
                 var foot = feet[leg];
                 if (_pose.Grooming > 0.01f && leg % 3 == 0)
                 {
                     // Front legs come up and rub along the antennae.
                     var rub = Mathf.Sin(_pose.Time * 22f + (leg < 3 ? 0f : 1.6f)) * 0.09f;
-                    var raised = transform.TransformPoint(new Vector3(0.14f * side + rub * side, 0.12f + rub, 1.24f));
+                    var raised = transform.TransformPoint(new Vector3(0.12f * side + rub * side, 0.06f + rub, 1.06f));
                     foot = Vector3.Lerp(foot, raised, _pose.Grooming);
                 }
 
@@ -71,13 +73,15 @@ namespace SynapseWorld.Organisms.Views
                 var reach = along.sqrMagnitude > 1e-6f ? along.normalized : outward;
 
                 // The coxa points down and a little toward the foot; the tarsus runs the last stretch along the surface.
-                var coxaEnd = hip + (reach * 0.45f - up * 0.9f).normalized * FlyAnatomy.CoxaLength;
-                var ankle = foot + up * 0.14f - reach * (FlyAnatomy.TarsusLength * 0.72f);
-                var knee = SolveKnee(coxaEnd, ankle, FlyAnatomy.FemurLength, FlyAnatomy.TibiaLength, (up * 1.6f + outward * 0.5f).normalized);
-                Place(_coxae[leg], hip, coxaEnd, 0.075f);
-                Place(_femurs[leg], coxaEnd, knee, 0.062f);
-                Place(_tibiae[leg], knee, ankle, 0.04f);
-                Place(_tarsi[leg], ankle, foot, 0.026f);
+                var coxaEnd = hip + (reach * 0.45f - up * 0.9f).normalized * FlyAnatomy.Coxa(leg);
+                // Standing, the tarsus meets the surface at a low angle; with the foot close in, it stands steeper.
+                var ankle = foot + (up * 0.4f - reach * 0.92f).normalized * tarsus;
+                var knee = SolveKnee(coxaEnd, ankle, FlyAnatomy.Femur(leg), FlyAnatomy.Tibia(leg), (up * 1.6f + outward * 0.5f).normalized);
+                var heel = knee + (ankle - knee).normalized * FlyAnatomy.Tibia(leg);
+                Place(_coxae[leg], hip, coxaEnd, rotation);
+                Place(_femurs[leg], coxaEnd, knee, rotation);
+                Place(_tibiae[leg], knee, heel, rotation);
+                Place(_tarsi[leg], heel, heel + (foot - heel).normalized * tarsus, rotation);
             }
 
             if (_pose.Flying)
@@ -88,15 +92,16 @@ namespace SynapseWorld.Organisms.Views
             }
             else
             {
-                // At rest the wings lie flat over the abdomen, one over the other.
-                _leftWing.localRotation = Quaternion.Euler(-7f, -175f, -3f);
-                _rightWing.localRotation = Quaternion.Euler(-8f, 175f, 3f);
+                // At rest the wings lie back over the abdomen, one over the other, each tilted down to its own side.
+                _leftWing.localRotation = Quaternion.LookRotation(new Vector3(0.13f, 0.10f, -1f), new Vector3(-0.3f, 1f, 0.1f));
+                _rightWing.localRotation = Quaternion.LookRotation(new Vector3(-0.13f, 0.125f, -1f), new Vector3(0.3f, 1f, 0.1f));
             }
 
-            // Folded, the proboscis is tucked under the head; extended, rostrum and haustellum straighten downward.
+            // Scanned folded: the rostrum points back under the head and the haustellum forward again. Extending, the
+            // rostrum swings down and the haustellum unfolds until both point at the ground.
             var e = Mathf.SmoothStep(0f, 1f, _pose.Proboscis);
-            _rostrum.localRotation = Quaternion.Euler(Mathf.Lerp(20f, 78f, e), 0f, 0f);
-            _haustellum.localRotation = Quaternion.Euler(Mathf.Lerp(-150f, 12f, e), 0f, 0f);
+            _rostrum.localRotation = Quaternion.AngleAxis(Mathf.Lerp(0f, -104f, e), Vector3.right);
+            _haustellum.localRotation = Quaternion.AngleAxis(Mathf.Lerp(0f, 190f, e), Vector3.right);
         }
 
         public void AppendShapes(List<DrawnShape> shapes)
@@ -122,11 +127,15 @@ namespace SynapseWorld.Organisms.Views
             return from + direction * (upper * Mathf.Cos(angle)) + side * (upper * Mathf.Sin(angle));
         }
 
-        private static void Place(Transform segment, Vector3 from, Vector3 to, float radius)
+        // A segment hangs along its own -Y from its upper joint, with its front toward the front of the body.
+        private static void Place(Transform segment, Vector3 from, Vector3 to, Quaternion body)
         {
-            var delta = to - from;
-            segment.SetPositionAndRotation(from, delta.sqrMagnitude > 1e-10f ? Quaternion.LookRotation(delta) : Quaternion.identity);
-            segment.localScale = new Vector3(radius, radius, delta.magnitude);
+            var along = from - to;
+            if (along.sqrMagnitude < 1e-10f) return;
+            along.Normalize();
+            var front = Vector3.ProjectOnPlane(body * Vector3.forward, along);
+            if (front.sqrMagnitude < 1e-4f) front = Vector3.ProjectOnPlane(body * Vector3.up, along);
+            segment.SetPositionAndRotation(from, Quaternion.LookRotation(front.normalized, along));
         }
     }
 }

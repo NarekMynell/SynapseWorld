@@ -24,6 +24,9 @@ namespace SynapseWorld.Habitat.Building
         private static readonly int WindId = Shader.PropertyToID("_WindAmplitude");
         private static readonly int DecayId = Shader.PropertyToID("_Decay");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
+        private static readonly int ShoreId = Shader.PropertyToID("_Shore");
+        private static readonly int ShoreBaseId = Shader.PropertyToID("_ShoreBase");
+        private static readonly int ShoreSecondId = Shader.PropertyToID("_ShoreSecond");
 
         private readonly HabitatConfig _config;
         private readonly Dictionary<SurfaceKind, Material> _surfaces = new Dictionary<SurfaceKind, Material>();
@@ -49,7 +52,7 @@ namespace SynapseWorld.Habitat.Building
             if (_surfaces.TryGetValue(kind, out var material)) return material;
             material = kind switch
             {
-                SurfaceKind.Soil => Nature("Soil", 0, Hex(0x4A3526), Hex(0x2B1E15), Hex(0x7A6550), 0.22f, 1.6f, 1.4f, 0.12f, 0.9f, 1f, 0f, 0f, 2),
+                SurfaceKind.Soil => Shore(Nature("Soil", 0, Hex(0x4F3A2A), Hex(0x302218), Hex(0x7A6550), 0.22f, 1.6f, 1.4f, 0.12f, 0.75f, 1f, 0f, 0f, 2)),
                 SurfaceKind.SoilProfile => Nature("Soil profile", 0, Hex(0x3B2A1E), Hex(0x1E1510), Hex(0x6E5A45), 0.18f, 1.8f, 2.0f, 0.08f, 1.0f, 0.6f, 0f, 0f, 0),
                 SurfaceKind.Sand => Nature("Sand", 0, Hex(0xB9A483), Hex(0x9A8565), Hex(0xD8CCB2), 0.4f, 3.0f, 1.0f, 0.2f, 0.5f, 0.4f, 0f, 0f, 2),
                 SurfaceKind.Rock => Nature("Rock", 0, Hex(0x77726A), Hex(0x55514B), Hex(0x9C978D), 0.1f, 0.6f, 1.3f, 0.25f, 0.7f, 0.6f, 0f, 0f, 2),
@@ -84,7 +87,7 @@ namespace SynapseWorld.Habitat.Building
             {
                 SubstanceShape.Slice => secondary
                     ? Nature(substance.DisplayName + " skin", 0, a, a * 0.7f, b, 0.8f, 6f, 1.2f, 0.45f, 0.4f, 0f, 0f, 0f, 2)
-                    : Nature(substance.DisplayName, 3, a, Color.Lerp(a, Color.white, 0.25f), Hex(0x5B3A1C), 0.25f, 3.2f, 1f, 0.5f, 0.5f, 0f, 0.35f, 0.55f, 2),
+                    : Nature(substance.DisplayName, 3, a, Color.Lerp(a, Color.white, 0.3f), Hex(0x9A6A3A), 0.6f, 3.2f, substance.Hardness > 0.35f ? 5f : 3f, 0.55f, 0.5f, 0f, 0.35f, 0.6f, 2),
                 SubstanceShape.Crystal => Nature(substance.DisplayName, 0, a, Color.Lerp(a, Color.white, 0.6f), Color.white, 2f, 6f, 0.6f, 0.85f, 0.2f, 0f, 0.4f, 0f, 2),
                 SubstanceShape.Lawn => Nature(substance.DisplayName, 4, a, b, a, 0.9f, 2f, 1f, 0.55f, 0.15f, 0f, 0.5f, 0f, 2),
                 SubstanceShape.Paste => Nature(substance.DisplayName, 4, a, b, a, 1.4f, 2f, 1f, 0.45f, 0.5f, 0f, 0.35f, 0f, 2),
@@ -98,6 +101,15 @@ namespace SynapseWorld.Habitat.Building
         {
             foreach (var material in _owned) material.SafeDestroy();
             _owned.Clear();
+        }
+
+        // The soil's own colours, and the sand it turns into at the pool.
+        private static Material Shore(Material soil)
+        {
+            soil.SetFloat(ShoreId, 1f);
+            soil.SetColor(ShoreBaseId, Hex(0xB9A483));
+            soil.SetColor(ShoreSecondId, Hex(0x94805F));
+            return soil;
         }
 
         // Stems are closed tubes, so only their outside is drawn; a leaf is a sheet and shows both sides.

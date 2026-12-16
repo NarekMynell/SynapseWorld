@@ -18,6 +18,9 @@ Shader "SynapseWorld/Nature"
         _WindAmplitude ("Wind amplitude (mm)", Float) = 0
         _WindFrequency ("Wind frequency (Hz)", Float) = 0.8
         _Decay ("Decay", Range(0, 1)) = 0
+        _Shore ("Blends into the shore colours by vertex green", Range(0, 1)) = 0
+        _ShoreBase ("Shore base", Color) = (0.72, 0.64, 0.51, 1)
+        _ShoreSecond ("Shore second", Color) = (0.60, 0.52, 0.40, 1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -43,6 +46,9 @@ Shader "SynapseWorld/Nature"
             float _WindAmplitude;
             float _WindFrequency;
             float _Decay;
+            float _Shore;
+            float4 _ShoreBase;
+            float4 _ShoreSecond;
             float _Cull;
         CBUFFER_END
 
@@ -112,7 +118,15 @@ Shader "SynapseWorld/Nature"
                     float micro = SWFbm(p * _GrainScale * 9.0 + 5.0, 3);
                     float grains = lerp(0.5, crumb, detail) * 0.55 + lerp(0.5, fine, fineDetail) * 0.25 + lerp(0.5, micro, microDetail) * 0.2;
                     float height = n * 0.45 + grains * 0.55;
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate((n - 0.5) * _Contrast + 0.5));
+                    float blend = saturate((n - 0.5) * _Contrast + 0.5);
+                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, blend);
+                    if (_Shore > 0.0)
+                    {
+                        // Soil runs out into sand at the water's edge, in tongues as uneven as the ground is.
+                        float shore = saturate((input.color.g * 1.5 - 0.25 + (n - 0.5) * 1.1 + (SWValueNoise(p * 0.45) - 0.5) * 0.5) * 1.6);
+                        col = lerp(col, lerp(_ShoreBase.rgb, _ShoreSecond.rgb, blend), shore * _Shore);
+                        wet *= 1.0 - 0.45 * shore;
+                    }
                     col = lerp(col, _ThirdColor.rgb, smoothstep(0.8, 0.97, SWValueNoise(p * _GrainScale * 0.41 + 3.3)) * 0.55 * detail);
                     col *= tint * lerp(1.0, 0.55, wet);
                     o.albedo = col;
@@ -125,7 +139,9 @@ Shader "SynapseWorld/Nature"
                 {
                     float2 uv = input.uv;
                     float across = abs(uv.x - 0.5) * 2.0;
-                    float veinFade = saturate(1.5 - length(fwidth(uv)) * 40.0);
+                    // Veins are never drawn thinner than a pixel; where they would be, they fade out instead of breaking up.
+                    float2 footprint = fwidth(uv);
+                    float veinFade = saturate(1.4 - length(footprint) * 22.0);
                     // Mottling in millimetres of leaf, so it has the same grain on a long blade as on a round leaflet.
                     float mottle = SWFbm(input.positionOS * 0.32 + seed * 17.0, 3);
                     float veins;
@@ -136,9 +152,9 @@ Shader "SynapseWorld/Nature"
                         float wander = (SWValueNoise(float3(input.positionOS.y * 0.2, seed * 31.0, 0.5)) - 0.5) * 0.45;
                         float ridge = abs(frac(uv.x * 7.0 + wander) - 0.5) * 2.0;
                         // The veins are hairlines, barely darker than the blade: seen as texture, not as stripes.
-                        float fine = (1.0 - smoothstep(0.0, 0.2, ridge)) * veinFade;
-                        float midrib = 1.0 - smoothstep(0.0, 0.1, across);
-                        veins = saturate(fine * 0.08 + midrib * 0.5);
+                        float fine = (1.0 - smoothstep(0.0, 0.2 + footprint.x * 20.0, ridge)) * saturate(1.3 - footprint.x * 26.0);
+                        float midrib = 1.0 - smoothstep(0.0, 0.1 + footprint.x * 3.0, across);
+                        veins = midrib * 0.25 * saturate(1.5 - footprint.x * 8.0);
                         col = lerp(_BaseColor.rgb, _SecondColor.rgb, smoothstep(0.0, 1.0, saturate(uv.y + (mottle - 0.5) * 0.4)));
                         col *= 1.0 - fine * 0.045;
                         col = lerp(col, _ThirdColor.rgb, midrib * 0.22);
@@ -147,9 +163,12 @@ Shader "SynapseWorld/Nature"
                     else
                     {
                         // Broad leaves: a midrib with side veins branching toward the margin.
-                        float midrib = 1.0 - smoothstep(0.0, 0.06, across);
-                        float lateral = 1.0 - smoothstep(0.0, 0.09, abs(frac(uv.y * 7.0 - across * 0.9) - 0.5) * 2.0 - 0.82);
-                        veins = saturate(midrib + lateral * 0.55 * (1.0 - across)) * veinFade;
+                        float midrib = 1.0 - smoothstep(0.015, 0.06 + footprint.x * 3.0, across);
+                        // Side veins curve toward the tip as they near the margin.
+                        float bow = uv.y * 8.0 - across * 1.1 - across * across * 0.35;
+                        float soft = footprint.y * 9.0 + footprint.x * 4.0;
+                        float lateral = 1.0 - smoothstep(0.02, 0.1 + soft, abs(frac(bow) - 0.5) * 2.0);
+                        veins = saturate(midrib + lateral * 0.5 * (1.0 - across * across)) * veinFade;
                         col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate(uv.y * 0.9 + (mottle - 0.5) * 0.5));
                         col = lerp(col, _ThirdColor.rgb, veins * 0.45);
                     }
@@ -157,7 +176,7 @@ Shader "SynapseWorld/Nature"
                     col = lerp(col, col * float3(0.75, 0.62, 0.35), _Decay * smoothstep(0.35, 0.65, mottle));
                     o.albedo = col * tint;
                     o.smoothness = _Smoothness;
-                    o.normalWS = SWBumpNormal(p, o.normalWS, veins * 0.35 + mottle * 0.1, _BumpStrength);
+                    o.normalWS = SWBumpNormal(p, o.normalWS, veins * 0.16 + mottle * 0.12, _BumpStrength);
                     o.translucency = _Translucency;
                 }
                 else if (pattern == 2)
@@ -173,18 +192,32 @@ Shader "SynapseWorld/Nature"
                 }
                 else if (pattern == 3)
                 {
-                    float3 q = input.positionOS;
-                    float r = length(q.xz);
+                    // A cut across a fruit: uv is the cut face, centre to rim. _Contrast is the number of seed chambers: five in
+                    // an apple, three in a banana.
+                    float2 c = input.uv * 2.0 - 1.0;
+                    float r = length(c);
+                    float angle = atan2(c.y, c.x);
+                    float lobes = max(_Contrast, 1.0);
+                    float apple = step(4.0, lobes);
+                    float sector = (frac(angle / 6.2831853 * lobes) - 0.5) * 6.2831853 / lobes;
                     float pulp = SWFbm(p * _NoiseScale + seed, 4);
-                    float rot = smoothstep(0.55 - _Decay * 0.5, 0.75 - _Decay * 0.4, SWFbm(p * _NoiseScale * 0.35 + 9.1, 3) + _Decay * 0.35);
-                    float seedRing = smoothstep(0.08, 0.0, abs(r - _GrainScale)) * step(0.62, SWValueNoise(float3(atan2(q.z, q.x) * 6.0, 0, seed)));
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, pulp);
-                    col = lerp(col, _ThirdColor.rgb, rot);
-                    col = lerp(col, float3(0.08, 0.05, 0.03), seedRing);
+                    // Fibres run from the core to the skin.
+                    float fibre = SWValueNoise(float3(angle * lerp(16.0, 9.0, apple), r * 3.0, seed)) * smoothstep(0.1, 0.5, r);
+                    float2 chamber = float2(cos(sector), sin(sector)) * r;
+                    float2 seedAt = (chamber - float2(lerp(0.2, 0.2, apple), 0.0)) / float2(lerp(0.05, 0.1, apple), lerp(0.022, 0.045, apple));
+                    float pip = 1.0 - smoothstep(0.75, 1.0, length(seedAt));
+                    float core = (1.0 - smoothstep(0.0, 0.05, abs(r - (0.2 + 0.12 * cos(sector * 2.0 * apple + 0.0))) - 0.015)) * apple;
+                    float strands = (1.0 - smoothstep(0.015, 0.05, length(chamber - float2(0.55, 0.0)))) * apple;
+                    // A cut face browns from the rim and from the bruises inward, more the longer it has lain.
+                    float brown = saturate(smoothstep(0.72, 1.0, r) * 0.5 + smoothstep(0.52, 0.72, SWFbm(p * _NoiseScale * 0.5 + 9.1, 3))) * _Decay;
+                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, pulp * 0.5 + fibre * 0.5);
+                    col = lerp(col, col * float3(0.86, 0.80, 0.55), core * 0.6 + strands * 0.5);
+                    col = lerp(col, _ThirdColor.rgb, brown);
+                    col = lerp(col, float3(0.11, 0.055, 0.025), pip * lerp(0.75, 1.0, apple));
                     o.albedo = col * tint;
-                    o.smoothness = lerp(0.62, 0.3, rot);
-                    o.normalWS = SWBumpNormal(p, o.normalWS, pulp * 0.5 - rot * 0.3, _BumpStrength);
-                    o.translucency = _Translucency * (1.0 - rot);
+                    o.smoothness = lerp(_Smoothness, 0.3, brown);
+                    o.normalWS = SWBumpNormal(p, o.normalWS, pulp * 0.12 + fibre * 0.08 + pip * 0.25 - core * 0.1, _BumpStrength);
+                    o.translucency = _Translucency * (1.0 - brown);
                 }
                 else
                 {

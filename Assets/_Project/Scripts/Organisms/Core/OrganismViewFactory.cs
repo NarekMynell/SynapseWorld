@@ -4,7 +4,7 @@ using SynapseWorld.Core.Extensions;
 using SynapseWorld.Core.Meshes;
 using SynapseWorld.Habitat;
 using SynapseWorld.Organisms.Ciona;
-using SynapseWorld.Organisms.Fly;
+using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Platynereis;
 using SynapseWorld.Organisms.Views;
 using SynapseWorld.Organisms.Worm;
@@ -15,15 +15,17 @@ namespace SynapseWorld.Organisms.Core
 {
     // Builds the visible bodies. Shared meshes are made once and destroyed with the factory; per-animal meshes belong
     // to their view.
-    internal sealed class OrganismViewFactory : IOrganismViewFactory, IDisposable
+    internal sealed partial class OrganismViewFactory : IOrganismViewFactory, IDisposable
     {
+        private readonly OrganismsConfig _config;
         private readonly IOrganismMaterials _materials;
         private readonly Transform _root;
         private readonly int _layer;
         private readonly Dictionary<string, Mesh> _shared = new Dictionary<string, Mesh>();
 
-        public OrganismViewFactory(IOrganismMaterials materials, Transform root)
+        public OrganismViewFactory(OrganismsConfig config, IOrganismMaterials materials, Transform root)
         {
+            _config = config;
             _materials = materials;
             _root = root;
             _layer = LayerMask.NameToLayer(HabitatLayers.Organisms);
@@ -39,142 +41,6 @@ namespace SynapseWorld.Organisms.Core
             hitbox.isTrigger = true;
             view.Bind(pose, _materials.Worm, filter, renderer, hitbox);
             return view;
-        }
-
-        // Drosophila melanogaster, female, about 2.6 mm: thorax centre at the origin, head forward (+Z).
-        public IOrganismView CreateFly(IFlyPose pose)
-        {
-            var go = Root("D. melanogaster");
-            var body = go.transform;
-            Part(body, "Thorax", Shared("fly-thorax", () => MeshKit.Loft(new[]
-            {
-                new LoftSection(-0.56f, 0.10f, 0.12f, 0.08f, 0.10f), new LoftSection(-0.46f, 0.26f, 0.30f, 0.22f, 0.07f),
-                new LoftSection(-0.28f, 0.41f, 0.43f, 0.36f, 0.03f), new LoftSection(-0.02f, 0.47f, 0.48f, 0.42f, 0.02f),
-                new LoftSection(0.22f, 0.44f, 0.45f, 0.40f, 0.02f), new LoftSection(0.42f, 0.33f, 0.33f, 0.30f, 0.03f),
-                new LoftSection(0.55f, 0.17f, 0.17f, 0.15f, 0.05f), new LoftSection(0.62f, 0.09f, 0.09f, 0.08f, 0.07f),
-            }, 24)), _materials.FlyThorax, Vector3.zero, Quaternion.identity);
-            Part(body, "Scutellum", Shared("fly-scutellum", () => MeshKit.Ellipsoid(new Vector3(0.24f, 0.11f, 0.17f), 20, 12)), _materials.FlyThorax,
-                new Vector3(0f, 0.3f, -0.5f), Quaternion.Euler(12f, 0f, 0f));
-            Part(body, "Abdomen", Shared("fly-abdomen", () => MeshKit.Loft(new[]
-            {
-                new LoftSection(-1.88f, 0.05f, 0.05f, 0.05f, -0.16f), new LoftSection(-1.78f, 0.16f, 0.15f, 0.14f, -0.15f),
-                new LoftSection(-1.58f, 0.33f, 0.30f, 0.27f, -0.12f), new LoftSection(-1.32f, 0.45f, 0.40f, 0.37f, -0.09f),
-                new LoftSection(-1.04f, 0.50f, 0.44f, 0.41f, -0.06f), new LoftSection(-0.78f, 0.46f, 0.41f, 0.37f, -0.04f),
-                new LoftSection(-0.58f, 0.33f, 0.30f, 0.26f, -0.02f), new LoftSection(-0.46f, 0.18f, 0.17f, 0.15f, 0f),
-            }, 24)), _materials.FlyAbdomen, Vector3.zero, Quaternion.identity);
-
-            var head = Part(body, "Head", Shared("fly-head", () => MeshKit.Loft(new[]
-            {
-                new LoftSection(-0.2f, 0.16f, 0.14f, 0.13f), new LoftSection(-0.13f, 0.36f, 0.30f, 0.27f), new LoftSection(-0.02f, 0.42f, 0.34f, 0.31f),
-                new LoftSection(0.1f, 0.36f, 0.31f, 0.28f), new LoftSection(0.2f, 0.22f, 0.21f, 0.2f), new LoftSection(0.26f, 0.09f, 0.1f, 0.1f),
-            }, 22)), _materials.FlyThorax, new Vector3(0f, 0.14f, 0.84f), Quaternion.identity);
-            var eye = Shared("fly-eye", () => MeshKit.Ellipsoid(new Vector3(0.2f, 0.3f, 0.25f), 32, 24));
-            var antennaBase = Shared("fly-pedicel", () => MeshKit.Ellipsoid(new Vector3(0.045f, 0.045f, 0.05f), 12, 8));
-            var funiculus = Shared("fly-funiculus", () => MeshKit.Ellipsoid(new Vector3(0.042f, 0.075f, 0.042f), 12, 10));
-            var arista = Shared("fly-arista", BuildArista);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                Part(head, "Eye", eye, _materials.FlyEye, new Vector3(0.27f * side, 0.03f, 0f), Quaternion.Euler(0f, 24f * side, -8f * side));
-                Part(head, "Pedicel", antennaBase, _materials.FlyLeg, new Vector3(0.075f * side, 0.06f, 0.26f), Quaternion.identity);
-                Part(head, "Funiculus", funiculus, _materials.FlyLeg, new Vector3(0.08f * side, -0.02f, 0.3f), Quaternion.Euler(-20f, 0f, 0f));
-                Part(head, "Arista", arista, _materials.Pigment, new Vector3(0.09f * side, 0.02f, 0.31f), Quaternion.Euler(-28f, 42f * side, 0f));
-            }
-
-            var ocellus = Shared("fly-ocellus", () => MeshKit.Ellipsoid(Vector3.one * 0.026f, 10, 8));
-            foreach (var p in new[] { new Vector3(0f, 0.335f, 0.03f), new Vector3(-0.05f, 0.33f, -0.03f), new Vector3(0.05f, 0.33f, -0.03f) })
-            {
-                Part(head, "Ocellus", ocellus, _materials.FlyEye, p, Quaternion.identity);
-            }
-
-            var rostrum = Part(head, "Rostrum", Shared("fly-rostrum", () => MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0f, 0.3f) }, new[] { 0.1f, 0.075f }, 10)),
-                _materials.FlyThorax, new Vector3(0f, -0.24f, 0.1f), Quaternion.identity);
-            var haustellum = Part(rostrum, "Haustellum", Shared("fly-haustellum", () => MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0f, 0.27f) }, new[] { 0.07f, 0.055f }, 10)),
-                _materials.FlyLeg, new Vector3(0f, 0f, 0.3f), Quaternion.identity);
-            Part(haustellum, "Labellum", Shared("fly-labellum", () => MeshKit.Ellipsoid(new Vector3(0.11f, 0.075f, 0.06f), 14, 10)), _materials.FlyLeg,
-                new Vector3(0f, 0f, 0.29f), Quaternion.identity);
-
-            Part(body, "Bristles", Shared("fly-bristles", BuildBristles), _materials.Pigment, Vector3.zero, Quaternion.identity, false);
-
-            var wing = Shared("fly-wing", () => MeshKit.Leaf(2.35f, 1.02f, 14, 0.015f, 0f, 0.62f));
-            var leftWing = Part(body, "Wing L", wing, _materials.Wing, new Vector3(-0.2f, 0.36f, 0.12f), Quaternion.identity, false);
-            var rightWing = Part(body, "Wing R", wing, _materials.Wing, new Vector3(0.2f, 0.37f, 0.12f), Quaternion.identity, false);
-            foreach (var side in new[] { -1f, 1f })
-            {
-                Part(body, "Haltere", Shared("fly-haltere", () => MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0.03f, -0.13f), new Vector3(0f, 0.05f, -0.17f) }, new[] { 0.014f, 0.016f, 0.05f }, 8)),
-                    _materials.FlyLeg, new Vector3(0.3f * side, 0.14f, -0.36f), Quaternion.Euler(0f, -35f * side, 0f));
-            }
-
-            var segment = Shared("fly-leg-segment", () => MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0f, 0.5f), Vector3.forward }, new[] { 0.9f, 1f, 0.72f }, 8));
-            var tarsus = Shared("fly-tarsus", () => MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0f, 0.8f), Vector3.forward }, new[] { 1f, 0.8f, 0.35f }, 6));
-            var coxae = new Transform[6];
-            var femurs = new Transform[6];
-            var tibiae = new Transform[6];
-            var tarsi = new Transform[6];
-            for (var leg = 0; leg < 6; leg++)
-            {
-                coxae[leg] = Part(body, "Coxa", segment, _materials.FlyLeg, Vector3.zero, Quaternion.identity);
-                femurs[leg] = Part(body, "Femur", segment, _materials.FlyLeg, Vector3.zero, Quaternion.identity);
-                tibiae[leg] = Part(body, "Tibia", segment, _materials.FlyLeg, Vector3.zero, Quaternion.identity);
-                tarsi[leg] = Part(body, "Tarsus", tarsus, _materials.FlyLeg, Vector3.zero, Quaternion.identity);
-            }
-
-            var hitbox = go.AddComponent<CapsuleCollider>();
-            hitbox.radius = 0.6f;
-            hitbox.height = 2.8f;
-            hitbox.direction = 2;
-            hitbox.center = new Vector3(0f, 0f, -0.35f);
-            hitbox.isTrigger = true;
-            var view = go.AddComponent<FlyView>();
-            view.Bind(pose, coxae, femurs, tibiae, tarsi, leftWing, rightWing, rostrum, haustellum, hitbox);
-            return view;
-        }
-
-        // The feathery sense hair of the antenna: a shaft with side branches.
-        private static Mesh BuildArista()
-        {
-            var meshes = new List<Mesh>();
-            var transforms = new List<Matrix4x4>();
-            meshes.Add(MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0.04f, 0.16f), new Vector3(0f, 0.1f, 0.3f) }, new[] { 0.011f, 0.007f, 0.003f }, 5));
-            transforms.Add(Matrix4x4.identity);
-            var branch = MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0.09f, 0.03f) }, new[] { 0.005f, 0.002f }, 4);
-            for (var i = 0; i < 6; i++)
-            {
-                var t = 0.25f + i * 0.12f;
-                var at = new Vector3(0f, 0.04f * t / 0.5f, 0.3f * t);
-                meshes.Add(branch);
-                transforms.Add(Matrix4x4.TRS(at, Quaternion.Euler(0f, 0f, i % 2 == 0 ? 35f : -145f), Vector3.one * (1f - t * 0.4f)));
-            }
-
-            var arista = MeshKit.Combine(meshes, transforms, "Arista");
-            foreach (var m in meshes) m.SafeDestroy();
-            return arista;
-        }
-
-        // The large bristles of the back of the thorax, the scutellum and the top of the head.
-        private static Mesh BuildBristles()
-        {
-            var bristle = MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, 0.16f, -0.06f), new Vector3(0f, 0.27f, -0.17f) }, new[] { 0.012f, 0.008f, 0.002f }, 5);
-            var meshes = new List<Mesh>();
-            var transforms = new List<Matrix4x4>();
-            var roots = new[]
-            {
-                new Vector3(0.14f, 0.45f, 0.18f), new Vector3(0.24f, 0.4f, 0.02f), new Vector3(0.13f, 0.47f, -0.1f), new Vector3(0.22f, 0.38f, -0.26f),
-                new Vector3(0.3f, 0.3f, 0.2f), new Vector3(0.1f, 0.38f, -0.56f), new Vector3(0.2f, 0.33f, -0.5f),
-                new Vector3(0.1f, 0.46f, 0.92f), new Vector3(0.16f, 0.42f, 0.8f),
-            };
-            foreach (var root in roots)
-            {
-                foreach (var side in new[] { -1f, 1f })
-                {
-                    var p = new Vector3(root.x * side, root.y, root.z);
-                    meshes.Add(bristle);
-                    transforms.Add(Matrix4x4.TRS(p, Quaternion.Euler(-10f, 0f, -22f * side * Mathf.Sign(root.x)), Vector3.one * (root.z > 0.6f ? 0.6f : 1f)));
-                }
-            }
-
-            var all = MeshKit.Combine(meshes, transforms, "Bristles");
-            bristle.SafeDestroy();
-            return all;
         }
 
         // Ciona intestinalis tadpole larva, about 1.1 mm: an ovoid trunk with three adhesive papillae in front and

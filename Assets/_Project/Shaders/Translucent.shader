@@ -14,6 +14,7 @@ Shader "SynapseWorld/Translucent"
         _Opacity ("Opacity", Range(0, 1)) = 0.45
         _CiliaSpeed ("Cilia beat (Hz)", Float) = 12
         _CiliaActivity ("Cilia activity", Range(0, 1)) = 1
+        _DetailMap ("Wing: veins in red, membrane thickness in green", 2D) = "black" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -37,6 +38,9 @@ Shader "SynapseWorld/Translucent"
             float _CiliaActivity;
             float _Cull;
         CBUFFER_END
+
+        TEXTURE2D(_DetailMap);
+        SAMPLER(sampler_DetailMap);
 
         struct Attributes
         {
@@ -159,15 +163,16 @@ Shader "SynapseWorld/Translucent"
                 }
                 else
                 {
-                    // Membrane thickness varies across the wing; interference shifts hue with viewing angle.
-                    float thickness = 0.55 + SWFbm(float3(i.uv * 6.0, 0), 2) * 0.5;
-                    float phase = thickness * (2.2 - ndv * 1.2) * 6.2831;
+                    // A clear membrane with brown veins. Only where it mirrors the light does the thin film show its
+                    // colours, which shift with the thickness of the membrane and the angle of view.
+                    float4 map = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv);
+                    float phase = (0.7 + map.g * 1.1) * (1.15 + ndv * 0.85) * 6.2831;
                     float3 film = 0.5 + 0.5 * cos(phase + float3(0.0, 2.1, 4.2));
-                    float veins = 1.0 - smoothstep(0.0, 0.012, min(abs(frac(i.uv.y * 4.0) - 0.5) * 0.25, abs(i.uv.x - 0.5 + 0.18 * sin(i.uv.y * 3.0)) * 0.6));
-                    col = lerp(film * 0.35 + 0.08, _SecondColor.rgb, veins);
-                    float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 48.0);
-                    col = col * (lit * 0.6 + 0.2) + spec * light.color * 0.6;
-                    alpha = saturate(_Opacity + veins * 0.6 + fresnel * 0.3);
+                    float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 26.0);
+                    float mirror = saturate(fresnel * 0.55 + spec * 0.8) * (1.0 - map.r);
+                    col = lerp(_BaseColor.rgb, _SecondColor.rgb, map.r) * lit;
+                    col = lerp(col, lerp(float3(1.0, 1.0, 1.0), film * 1.5, 0.55) * (light.color * 0.5 + ambient * 0.5), mirror);
+                    alpha = saturate(_Opacity + map.r * 0.8 + mirror * 0.55);
                 }
 
                 col = lerp(col, col * 0.2, _SW_XRay * 0.7);

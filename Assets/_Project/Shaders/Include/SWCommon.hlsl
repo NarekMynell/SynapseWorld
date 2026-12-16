@@ -109,10 +109,11 @@ float SWCells(float3 p)
 // Bump from a scalar height field using screen-space derivatives (surface gradient, Mikkelsen 2010).
 float3 SWBumpNormal(float3 positionWS, float3 normalWS, float height, float strength)
 {
-    float3 dpdx = ddx(positionWS);
-    float3 dpdy = ddy(positionWS);
-    float dhdx = ddx(height);
-    float dhdy = ddy(height);
+    // Fine derivatives: the coarse ones are the same for four pixels at a time and break thin relief into dashes.
+    float3 dpdx = ddx_fine(positionWS);
+    float3 dpdy = ddy_fine(positionWS);
+    float dhdx = ddx_fine(height);
+    float dhdy = ddy_fine(height);
     float3 r1 = cross(dpdy, normalWS);
     float3 r2 = cross(normalWS, dpdx);
     float det = dot(dpdx, r1);

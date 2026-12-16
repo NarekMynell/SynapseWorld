@@ -46,6 +46,7 @@ namespace SynapseWorld.App.Editor
             Set(organisms, "_creatureShader", Shader("Creature"));
             Set(organisms, "_translucentShader", Shader("Translucent"));
             Set(organisms, "_overlayShader", Shader("Overlay"));
+            Set(organisms, "_flyBody", AssetDatabase.LoadAssetAtPath<BodyMeshes>(Root + "/Models/Drosophila.swbody"));
 
             var neuro = Asset<NeuroConfig>(Configs + "/Neuro/NeuroConfig.asset");
             Set(neuro, "_spikingBrain", AssetDatabase.LoadAssetAtPath<ComputeShader>(Root + "/Shaders/Compute/SpikingBrain.compute"));

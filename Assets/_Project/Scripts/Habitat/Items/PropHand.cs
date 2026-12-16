@@ -113,23 +113,31 @@ namespace SynapseWorld.Habitat.Items
             room.Expand(new Vector3(-2f * Mathf.Min(reach, room.extents.x * 0.9f), 0f, -2f * Mathf.Min(reach, room.extents.z * 0.9f)));
             ray = Into(room, ray);
             place = _free;
-            var start = room.Contains(ray.origin) ? 0f : room.IntersectRay(ray, out var enter) ? Mathf.Max(0f, enter) + 0.01f : -1f;
-            if (start < 0f) return false;
+            var start = room.Contains(ray.origin) || !room.IntersectRay(ray, out var enter) ? 0f : Mathf.Max(0f, enter) + 0.01f;
 
+            var direction = ray.direction;
             for (var attempt = 0; attempt < Attempts; attempt++)
             {
-                var from = ray.GetPoint(start);
-                if (!room.Contains(from)) return false;
+                var from = room.ClosestPoint(ray.GetPoint(start));
+                // Pointing at the cut face of the soil behind the glass means the edge of the ground above it.
+                var soil = _layout.GroundHeight(from.x, from.z) + reach;
+                if (from.y < soil)
+                {
+                    from.y = soil + 1f;
+                    direction = Vector3.down;
+                }
+
                 if (IsFree(loose, from))
                 {
                     Put(loose, from);
-                    var far = loose.Body.SweepTest(ray.direction, out var hit, 2000f, QueryTriggerInteraction.Ignore) ? hit.distance : 0f;
-                    place = Inside(room, from + ray.direction * Mathf.Max(0f, far - Skin));
+                    var far = loose.Body.SweepTest(direction, out var hit, 2000f, QueryTriggerInteraction.Ignore) ? hit.distance : 0f;
+                    place = Inside(room, from + direction * Mathf.Max(0f, far - Skin));
                     return MakeRoom(loose, ref place);
                 }
 
-                // The near side is taken (a stone against the glass): look a little farther along.
-                start += reach * 0.5f;
+                // The near side is taken (a stone against the glass): look a little farther along, or higher.
+                if (direction == Vector3.down) ray.origin += Vector3.up * (reach * 0.5f);
+                else start += reach * 0.5f;
             }
 
             return false;

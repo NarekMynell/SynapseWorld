@@ -9,6 +9,7 @@ namespace SynapseWorld.Organisms.Configs
         [SerializeField] private Shader _creatureShader;
         [SerializeField] private Shader _translucentShader;
         [SerializeField] private Shader _overlayShader;
+        [SerializeField] private BodyMeshes _flyBody;
 
         public SpeciesDefinition[] Species => _species;
 
@@ -17,5 +18,7 @@ namespace SynapseWorld.Organisms.Configs
         public Shader TranslucentShader => _translucentShader;
 
         public Shader OverlayShader => _overlayShader;
+
+        public BodyMeshes FlyBody => _flyBody;
     }
 }
