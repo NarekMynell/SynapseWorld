@@ -16,8 +16,9 @@ namespace SynapseWorld.Habitat.Building
     // Generates the paludarium from the layout: glass tank, soil with its profile visible through the glass, a seawater
     // pool, stones, a fallen branch, a fern, flowering daisies, clover, mushrooms, sea lettuce, and scattered grass,
     // moss, grains, pebbles, twigs and leaf litter. Tall plants stand at the back and sides so the ground in front
-    // stays in view. Everything drawn as solid is solid: it has a collider or a place in the relief map, and loose
-    // things (pebbles, twigs, dead leaves) can be picked up. Everything is deterministic for the configured seed.
+    // stays in view. Everything drawn as solid is solid: its collider is its own visible surface, or it has a place in
+    // the relief map. Loose things (pebbles, twigs, dead leaves, food) have weight, are strewn a little above the ground
+    // and fall to where they lie before the tank is shown. Everything is deterministic for the configured seed.
     internal sealed class TerrariumFactory : IHabitatBuilder, IDisposable
     {
         private const float TerrainStep = 1.25f;
@@ -30,17 +31,19 @@ namespace SynapseWorld.Habitat.Building
         private readonly IHabitatItems _items;
         private readonly IReliefMap _relief;
         private readonly IPropRegistry _props;
-        private readonly IRigidPropFactory _rigid;
+        private readonly ILooseBodyFactory _bodies;
+        private readonly ISettling _settling;
         private readonly Transform _root;
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly List<Vector3> _reserved = new List<Vector3>();
         private readonly int _layer;
         private readonly int _waterLayer;
         private readonly int _glassLayer;
+        private readonly int _foliageLayer;
         private Random _random;
 
         public TerrariumFactory(HabitatConfig config, IHabitatLayout layout, IHabitatMaterials materials, IInstancedScatter scatter,
-            IHabitatItems items, IReliefMap relief, IPropRegistry props, IRigidPropFactory rigid, Transform root)
+            IHabitatItems items, IReliefMap relief, IPropRegistry props, ILooseBodyFactory bodies, ISettling settling, Transform root)
         {
             _config = config;
             _layout = layout;
@@ -49,11 +52,13 @@ namespace SynapseWorld.Habitat.Building
             _items = items;
             _relief = relief;
             _props = props;
-            _rigid = rigid;
+            _bodies = bodies;
+            _settling = settling;
             _root = root;
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
             _waterLayer = LayerMask.NameToLayer(HabitatLayers.Water);
             _glassLayer = LayerMask.NameToLayer(HabitatLayers.Glass);
+            _foliageLayer = LayerMask.NameToLayer(HabitatLayers.Foliage);
         }
 
         public async UniTask BuildAsync(CancellationToken cancellationToken)
@@ -70,13 +75,16 @@ namespace SynapseWorld.Habitat.Building
             BuildClover(new Vector2(-28f, -46f));
             BuildMushrooms(new Vector2(-62f, 30f));
             await UniTask.Yield(cancellationToken);
-            PlaceFood();
             ScatterGrass();
             ScatterMoss();
+            Physics.SyncTransforms();
+            PlaceFood();
             ScatterGround();
             ScatterLitter();
             ScatterTwigs();
             Physics.SyncTransforms();
+            await _settling.SettleAsync(cancellationToken);
+            PlaceYeast();
             BakeReflections();
         }
 
@@ -286,18 +294,7 @@ namespace SynapseWorld.Habitat.Building
 
             var mesh = MeshKit.Tube(path, radii, 14);
             var go = Visual("Branch", mesh, _materials.Surface(SurfaceKind.Bark), Vector3.zero, Quaternion.identity, true);
-            for (var i = 0; i < path.Count - 1; i += 4)
-            {
-                var a = path[i];
-                var b = path[Mathf.Min(i + 4, path.Count - 1)];
-                var child = new GameObject("Branch segment") { layer = _layer };
-                child.transform.SetParent(go.transform, false);
-                child.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.right, (b - a).normalized));
-                var segment = child.AddComponent<CapsuleCollider>();
-                segment.radius = radii[i];
-                segment.height = Vector3.Distance(a, b) + radii[i] * 2f;
-                segment.direction = 0;
-            }
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
         private void BuildFern(Vector2 at)
@@ -341,10 +338,10 @@ namespace SynapseWorld.Habitat.Building
 
             var fern = MeshKit.Combine(leaves, leafTransforms, "Fern");
             Tint(fern, 0.35f);
-            Collide(Visual("Fern", fern, _materials.Surface(SurfaceKind.Fern), Ground(at.x, at.y), Quaternion.identity, true), fern);
+            CollideLeaf(Visual("Fern", fern, _materials.Surface(SurfaceKind.Fern), Ground(at.x, at.y), Quaternion.identity, true), fern);
             var stems = MeshKit.Combine(stalks, stalkTransforms, "Fern stalks");
             Tint(stems, 0.35f);
-            Collide(Visual("Fern stalks", stems, _materials.Surface(SurfaceKind.Stem), Ground(at.x, at.y), Quaternion.identity, true), stems);
+            CollideLeaf(Visual("Fern stalks", stems, _materials.Surface(SurfaceKind.Stem), Ground(at.x, at.y), Quaternion.identity, true), stems);
             foreach (var m in stalks) m.SafeDestroy();
             pinna.SafeDestroy();
             _reserved.Add(new Vector3(at.x, 30f, at.y));
@@ -359,7 +356,7 @@ namespace SynapseWorld.Habitat.Building
             for (var i = 0; i < 9; i++) { meshes.Add(leaf); transforms.Add(Matrix4x4.TRS(Vector3.up * 0.5f, Quaternion.Euler(-12f, i * 40f, 0f), Vector3.one)); }
             var rosette = MeshKit.Combine(meshes, transforms, "Daisy leaves");
             Tint(rosette, 0.1f);
-            Collide(Visual("Daisy leaves", rosette, _materials.Surface(SurfaceKind.Clover), Ground(at.x, at.y), Quaternion.identity, true), rosette);
+            CollideLeaf(Visual("Daisy leaves", rosette, _materials.Surface(SurfaceKind.Clover), Ground(at.x, at.y), Quaternion.identity, true), rosette);
 
             var heights = new[] { 42f, 55f, 34f };
             for (var h = 0; h < heights.Length; h++)
@@ -382,7 +379,7 @@ namespace SynapseWorld.Habitat.Building
                 }
 
                 var flower = MeshKit.Combine(petals, placements, "Daisy petals");
-                Collide(Visual("Daisy flower", flower, _materials.Surface(SurfaceKind.Petal), head, Quaternion.Euler(0f, h * 40f, 0f), false), flower);
+                CollideLeaf(Visual("Daisy flower", flower, _materials.Surface(SurfaceKind.Petal), head, Quaternion.Euler(0f, h * 40f, 0f), false), flower);
                 var disc = MeshKit.Ellipsoid(new Vector3(2.4f, 1.2f, 2.4f), 20, 10);
                 var discObject = Visual("Daisy disc", disc, _materials.Surface(SurfaceKind.FlowerDisc), head, Quaternion.identity, false);
                 Collide(discObject, disc);
@@ -420,10 +417,10 @@ namespace SynapseWorld.Habitat.Building
 
             var clover = MeshKit.Combine(leaves, leafTransforms, "Clover");
             Tint(clover, 0.15f);
-            Collide(Visual("Clover", clover, _materials.Surface(SurfaceKind.Clover), Ground(at.x, at.y), Quaternion.identity, true), clover);
+            CollideLeaf(Visual("Clover", clover, _materials.Surface(SurfaceKind.Clover), Ground(at.x, at.y), Quaternion.identity, true), clover);
             var stems = MeshKit.Combine(stalks, stalkTransforms, "Clover stalks");
             Tint(stems, 0.15f);
-            Collide(Visual("Clover stalks", stems, _materials.Surface(SurfaceKind.Stem), Ground(at.x, at.y), Quaternion.identity, true), stems);
+            CollideLeaf(Visual("Clover stalks", stems, _materials.Surface(SurfaceKind.Stem), Ground(at.x, at.y), Quaternion.identity, true), stems);
             foreach (var m in stalks) m.SafeDestroy();
             leaflet.SafeDestroy();
             _reserved.Add(new Vector3(at.x, 16f, at.y));
@@ -453,16 +450,25 @@ namespace SynapseWorld.Habitat.Building
 
         private void PlaceFood()
         {
-            var banana = Ground(-50f, 24f);
-            if (_config.Banana != null) _items.Place(_config.Banana, banana, Vector3.up);
-            if (_config.Yeast != null) _items.Place(_config.Yeast, banana + new Vector3(3f, _config.Banana != null ? _config.Banana.Radius * 0.35f : 0f, 2f), Vector3.up);
-            if (_config.Apple != null) _items.Place(_config.Apple, Ground(-12f, -36f), Vector3.up);
-            if (_config.Bacteria != null) _items.Place(_config.Bacteria, Ground(-80f, -26f) + Vector3.up * 0.05f, Vector3.up);
-            if (_config.Candy != null) _items.Place(_config.Candy, Ground(-4f, -50f), Vector3.up);
+            // Solid food is set down just above the ground and finds its own rest.
+            var above = Vector3.up * 1.5f;
+            if (_config.Banana != null) _items.Place(_config.Banana, Ground(-50f, 24f) + above, Vector3.up);
+            if (_config.Apple != null) _items.Place(_config.Apple, Ground(-12f, -36f) + above, Vector3.up);
+            if (_config.Bacteria != null) _items.Place(_config.Bacteria, Ground(-80f, -26f), Vector3.up);
+            if (_config.Candy != null) _items.Place(_config.Candy, Ground(-4f, -50f) + above, Vector3.up);
             _reserved.Add(new Vector3(-50f, 16f, 24f));
             _reserved.Add(new Vector3(-12f, 14f, -36f));
             _reserved.Add(new Vector3(-80f, 18f, -26f));
             _reserved.Add(new Vector3(-4f, 6f, -50f));
+        }
+
+        // The yeast goes on the banana once the banana lies still.
+        private void PlaceYeast()
+        {
+            if (_config.Yeast == null) return;
+            var over = Ground(-47f, 26f) + Vector3.up * 30f;
+            var found = Physics.Raycast(over, Vector3.down, out var hit, 60f, LayerMask.GetMask(HabitatLayers.Habitat), QueryTriggerInteraction.Ignore);
+            _items.Place(_config.Yeast, found ? hit.point : Ground(-47f, 26f), found ? hit.normal : Vector3.up);
         }
 
         // Tall grass grows at the back and along the sides, shorter sedge in the middle ground, nothing in front, so
@@ -471,7 +477,7 @@ namespace SynapseWorld.Habitat.Building
         {
             var tall = new[] { (Width: 2.2f, Height: 44f, Curl: 0.32f, Twist: 0.3f), (Width: 1.8f, Height: 58f, Curl: 0.45f, Twist: 0.5f), (Width: 2.6f, Height: 30f, Curl: 0.2f, Twist: 0.1f) };
             var sedge = new[] { (Width: 1.5f, Height: 17f, Curl: 0.35f, Twist: 0.4f), (Width: 1.3f, Height: 12f, Curl: 0.5f, Twist: 0.2f) };
-            var colliders = Owned(new GameObject("Grass blades") { layer = _layer });
+            var colliders = Owned(new GameObject("Grass blades") { layer = _foliageLayer });
             ScatterTufts(tall, 15, 9, 8, colliders.transform, (x, z) =>
             {
                 var back = Mathf.InverseLerp(18f, 50f, z);
@@ -485,10 +491,12 @@ namespace SynapseWorld.Habitat.Building
             Transform colliders, Func<float, float, float> suitability)
         {
             var meshes = new Mesh[kinds.Length];
+            var solids = new Mesh[kinds.Length];
             var sets = new ScatterSet[kinds.Length];
             for (var k = 0; k < kinds.Length; k++)
             {
                 meshes[k] = Own(MeshKit.Blade(kinds[k].Width, kinds[k].Height, 8, kinds[k].Curl, kinds[k].Twist));
+                solids[k] = Own(NatureShapes.TwoSided(meshes[k]));
                 sets[k] = NewSet();
             }
 
@@ -517,30 +525,15 @@ namespace SynapseWorld.Habitat.Building
                     sets[k].Matrices.Add(matrix);
                     sets[k].Colours.Add(tint);
                     sets[k].Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
-                    BladeCollider(colliders, matrix, kinds[k].Width * scale, kinds[k].Height, kinds[k].Curl);
+                    var blade = new GameObject("Blade") { layer = _foliageLayer };
+                    blade.transform.SetParent(colliders, false);
+                    blade.transform.SetPositionAndRotation(p, rotation);
+                    blade.transform.localScale = Vector3.one * scale;
+                    blade.AddComponent<MeshCollider>().sharedMesh = solids[k];
                 }
             }
 
             for (var k = 0; k < kinds.Length; k++) _scatter.Add(meshes[k], _materials.Surface(SurfaceKind.Grass), sets[k].Matrices, sets[k].Colours, sets[k].Parameters, ShadowCastingMode.On);
-        }
-
-        // Two capsules along the blade's curve, matching MeshKit.Blade.
-        private void BladeCollider(Transform parent, Matrix4x4 matrix, float width, float height, float curl)
-        {
-            Vector3 Centre(float t) => matrix.MultiplyPoint3x4(new Vector3(0f, t * height * (1f - curl * 0.25f * t), curl * t * t * height));
-            var points = new[] { Centre(0.02f), Centre(0.55f), Centre(0.97f) };
-            for (var i = 0; i < 2; i++)
-            {
-                var a = points[i];
-                var b = points[i + 1];
-                var segment = new GameObject("Blade") { layer = _layer };
-                segment.transform.SetParent(parent, false);
-                segment.transform.SetPositionAndRotation((a + b) * 0.5f, Quaternion.FromToRotation(Vector3.up, (b - a).normalized));
-                var capsule = segment.AddComponent<CapsuleCollider>();
-                capsule.radius = width * (i == 0 ? 0.42f : 0.3f);
-                capsule.height = Vector3.Distance(a, b) + capsule.radius * 2f;
-                capsule.direction = 1;
-            }
         }
 
         private void ScatterMoss()
@@ -580,10 +573,8 @@ namespace SynapseWorld.Habitat.Building
         private void ScatterGround()
         {
             var grain = Own(MeshKit.Rock(1f, 3, 0.45f, 0));
-            var pebble = Own(MeshKit.Rock(1f, 11, 0.3f, 1));
             var grains = NewSet();
             var sand = NewSet();
-            var pebbles = NewSet();
             var bounds = _layout.Interior;
             for (var i = 0; i < 16000; i++)
             {
@@ -600,47 +591,92 @@ namespace SynapseWorld.Habitat.Building
                 _relief.Add(p, size, size * 0.85f);
             }
 
-            var stones = Owned(new GameObject("Pebbles") { layer = _layer });
-            var sizes = new List<float>();
-            for (var i = 0; i < 260; i++)
-            {
-                var x = Mathf.Lerp(bounds.min.x + 3f, bounds.max.x - 3f, (float)_random.NextDouble());
-                var z = Mathf.Lerp(bounds.min.z + 3f, bounds.max.z - 3f, (float)_random.NextDouble());
-                var size = 1.2f + (float)Math.Pow(_random.NextDouble(), 1.6) * 3.2f;
-                var p = new Vector3(x, _layout.GroundHeight(x, z) + size * 0.25f, z);
-                pebbles.Matrices.Add(Matrix4x4.TRS(p, UnityEngine.Random.rotationUniform, new Vector3(size, size * 0.65f, size * 0.9f)));
-                var submerged = _layout.IsInPool(x, z);
-                pebbles.Colours.Add(submerged ? new Vector4(1.1f, 1.08f, 1f, 1f) : new Vector4(0.8f + (float)_random.NextDouble() * 0.3f, 0.8f, 0.78f, 1f));
-                pebbles.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
-                sizes.Add(size);
-            }
+            ScatterPebbles(bounds);
 
             _scatter.Add(grain, _materials.Surface(SurfaceKind.Grain), grains.Matrices, grains.Colours, grains.Parameters, ShadowCastingMode.Off);
             _scatter.Add(grain, _materials.Surface(SurfaceKind.Sand), sand.Matrices, sand.Colours, sand.Parameters, ShadowCastingMode.Off);
-            var slots = _scatter.Add(pebble, _materials.Surface(SurfaceKind.Pebble), pebbles.Matrices, pebbles.Colours, pebbles.Parameters, ShadowCastingMode.On, Roaming());
-            for (var i = 0; i < slots.Length; i++) LooseBody("Pebble", stones.transform, pebble, pebbles.Matrices[i], sizes[i], slots[i]);
+        }
+
+        private void ScatterPebbles(Bounds bounds)
+        {
+            var parent = Owned(new GameObject("Pebbles") { layer = _layer }).transform;
+            const int kinds = 4;
+            for (var kind = 0; kind < kinds; kind++)
+            {
+                var pebble = Own(NatureShapes.Pebble(11 + kind * 7, 2));
+                var solid = new[] { Own(NatureShapes.Pebble(11 + kind * 7, 1)) };
+                var set = NewSet();
+                for (var i = 0; i < 190 / kinds; i++)
+                {
+                    var x = Mathf.Lerp(bounds.min.x + 5f, bounds.max.x - 5f, (float)_random.NextDouble());
+                    var z = Mathf.Lerp(bounds.min.z + 5f, bounds.max.z - 5f, (float)_random.NextDouble());
+                    if (Near(x, z, 0f) && !_layout.IsInPool(x, z)) continue;
+                    var size = 1.1f + (float)Math.Pow(_random.NextDouble(), 1.8) * 3.4f;
+                    var tilt = Quaternion.Euler((float)_random.NextDouble() * 30f - 15f, (float)_random.NextDouble() * 360f, (float)_random.NextDouble() * 30f - 15f);
+                    set.Matrices.Add(Matrix4x4.TRS(new Vector3(x, _layout.GroundHeight(x, z) + size * 0.75f, z), tilt, Vector3.one * size));
+                    // Mostly greys and browns, a few pale quartz ones and a few rust-red.
+                    var pick = (float)_random.NextDouble();
+                    var shade = 0.7f + (float)_random.NextDouble() * 0.45f;
+                    set.Colours.Add(pick < 0.12f ? new Vector4(1.55f, 1.5f, 1.4f, 1f) : pick < 0.25f ? new Vector4(1.15f * shade, 0.82f * shade, 0.66f * shade, 1f)
+                        : new Vector4(shade, shade * 0.97f, shade * 0.93f, 1f));
+                    set.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
+                }
+
+                var slots = _scatter.Add(pebble, _materials.Surface(SurfaceKind.Pebble), set.Matrices, set.Colours, set.Parameters, ShadowCastingMode.On, Roaming());
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    var size = set.Matrices[i].lossyScale.x;
+                    Strew("Pebble", parent, pebble, solid, set.Matrices[i], size, 2.6f, 2.1f * size * size * size, slots[i]);
+                }
+            }
         }
 
         private void ScatterLitter()
         {
-            var leaf = Own(MeshKit.Leaf(14f, 7f, 8, 0.18f, 0.35f, 0.9f));
-            var set = NewSet();
-            var scales = new List<float>();
-            for (var i = 0; i < 110; i++)
+            var parent = Owned(new GameObject("Leaf litter") { layer = _layer }).transform;
+            const int along = 12;
+            const int across = 6;
+            // Three kinds of small leaf in different stages of drying: broad, pointed and narrow.
+            var kinds = new[]
             {
-                if (!LandPoint(out var p, 4f)) continue;
-                var scale = 0.6f + (float)_random.NextDouble() * 0.8f;
-                var rotation = Quaternion.Euler((float)_random.NextDouble() * 30f - 15f, (float)_random.NextDouble() * 360f, (float)_random.NextDouble() * 30f - 15f);
-                set.Matrices.Add(Matrix4x4.TRS(new Vector3(p.x, _layout.GroundHeight(p.x, p.y) + 0.35f, p.y), rotation, Vector3.one * scale));
-                var hue = (float)_random.NextDouble();
-                set.Colours.Add(new Vector4(0.8f + hue * 0.5f, 0.75f + hue * 0.3f, 0.7f, 1f));
-                set.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
-                scales.Add(scale);
-            }
+                (Length: 13f, Width: 8.5f, Widest: 0.48f, Roll: 0.9f, Cup: 0.55f), (Length: 15f, Width: 7.5f, Widest: 0.36f, Roll: -0.7f, Cup: 0.8f),
+                (Length: 16f, Width: 4.2f, Widest: 0.45f, Roll: 1.5f, Cup: 0.5f), (Length: 11f, Width: 8f, Widest: 0.5f, Roll: 0.4f, Cup: -0.45f),
+            };
+            for (var kind = 0; kind < kinds.Length; kind++)
+            {
+                var k = kinds[kind];
+                var leaf = Own(NatureShapes.DeadLeaf(k.Length, k.Width, k.Widest, k.Roll, k.Cup, 5 + kind * 3, along, across));
+                var pieces = NatureShapes.LeafPieces(leaf, along, across, 3);
+                foreach (var piece in pieces) Own(piece);
+                var set = NewSet();
+                for (var i = 0; i < 17; i++)
+                {
+                    if (!LandPoint(out var p, 7f)) continue;
+                    var scale = 0.65f + (float)_random.NextDouble() * 0.55f;
+                    var rotation = Quaternion.Euler((float)_random.NextDouble() * 24f - 12f, (float)_random.NextDouble() * 360f, (float)_random.NextDouble() * 24f - 12f + (_random.NextDouble() < 0.4 ? 180f : 0f));
+                    set.Matrices.Add(Matrix4x4.TRS(new Vector3(p.x, _layout.GroundHeight(p.x, p.y) + 1.6f, p.y), rotation, Vector3.one * scale));
+                    set.Colours.Add(LitterTint());
+                    set.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
+                }
 
-            var leaves = Owned(new GameObject("Leaf litter") { layer = _layer });
-            var slots = _scatter.Add(leaf, _materials.Surface(SurfaceKind.Litter), set.Matrices, set.Colours, set.Parameters, ShadowCastingMode.On, Roaming());
-            for (var i = 0; i < slots.Length; i++) LooseBody("Dead leaf", leaves.transform, leaf, set.Matrices[i], 7f * scales[i], slots[i]);
+                var slots = _scatter.Add(leaf, _materials.Surface(SurfaceKind.Litter), set.Matrices, set.Colours, set.Parameters, ShadowCastingMode.On, Roaming());
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    var scale = set.Matrices[i].lossyScale.x;
+                    Strew("Dead leaf", parent, leaf, pieces, set.Matrices[i], k.Length * 0.5f * scale, 0.5f, k.Length * k.Width * 0.2f * scale * scale, slots[i]);
+                }
+            }
+        }
+
+        // Dead leaves go from yellow through brown to grey.
+        private Vector4 LitterTint()
+        {
+            var pick = (float)_random.NextDouble();
+            var shade = 0.85f + (float)_random.NextDouble() * 0.35f;
+            if (pick < 0.22f) return new Vector4(1.75f, 1.45f, 0.8f, 1f) * shade + new Vector4(0f, 0f, 0f, 1f - shade);
+            if (pick < 0.45f) return new Vector4(1.35f * shade, 0.82f * shade, 0.62f * shade, 1f);
+            if (pick < 0.62f) return new Vector4(0.82f * shade, 0.86f * shade, 0.92f * shade, 1f);
+            return new Vector4(shade, 0.92f * shade, 0.85f * shade, 1f);
         }
 
         // Short pieces of dead wood lying on the ground.
@@ -662,33 +698,41 @@ namespace SynapseWorld.Habitat.Building
                     radii.Add(radius * Mathf.Lerp(1f, 0.7f, t) * (1f + 0.06f * Mathf.Sin(t * 19f)));
                 }
 
-                var mesh = Own(MeshKit.Tube(path, radii, 9));
+                var mesh = Own(MeshKit.Tube(path, radii, 12));
                 var go = new GameObject("Twig") { layer = _layer };
                 go.transform.SetParent(twigs.transform, false);
-                var ground = _layout.GroundHeight(p.x, p.y);
-                go.transform.SetPositionAndRotation(new Vector3(p.x, ground + radius, p.y), Quaternion.Euler(0f, (float)_random.NextDouble() * 360f, 0f));
+                go.transform.SetPositionAndRotation(new Vector3(p.x, _layout.GroundHeight(p.x, p.y) + radius + 1.5f, p.y), Quaternion.Euler(0f, (float)_random.NextDouble() * 360f, 0f));
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = _materials.Surface(SurfaceKind.Bark);
-                var collider = go.AddComponent<MeshCollider>();
-                collider.sharedMesh = mesh;
-                collider.convex = true;
-                _props.Register(collider, new BodyProp("Twig", length * 0.5f, go.transform, radius, _rigid));
+                foreach (var piece in NatureShapes.StickPieces(path, radii, 8, 2))
+                {
+                    var collider = go.AddComponent<MeshCollider>();
+                    collider.sharedMesh = Own(piece);
+                    collider.convex = true;
+                }
+
+                var loose = _bodies.Create(go, 0.6f, length * radius * radius * 2.4f);
+                _props.Register(loose.Shape, new BodyProp("Twig", length * 0.5f, mesh, loose));
             }
         }
 
-        // The collider of one scattered instance, and its registration as something that can be carried.
-        private void LooseBody(string label, Transform parent, Mesh mesh, Matrix4x4 matrix, float radius, ScatterSlot slot)
+        // The solid body of one scattered instance, which carries the instance with it wherever it goes.
+        private void Strew(string label, Transform parent, Mesh mesh, Mesh[] pieces, Matrix4x4 matrix, float radius, float density, float volume, ScatterSlot slot)
         {
             var go = new GameObject(label) { layer = _layer };
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(matrix.GetColumn(3), matrix.rotation);
             go.transform.localScale = matrix.lossyScale;
-            var collider = go.AddComponent<MeshCollider>();
-            collider.sharedMesh = mesh;
-            collider.convex = true;
-            var position = go.transform.position;
-            var lift = position.y - _layout.GroundHeight(position.x, position.z);
-            _props.Register(collider, new BodyProp(label, radius, go.transform, lift, _rigid, slot.Batch, slot.Index));
+            foreach (var piece in pieces)
+            {
+                var collider = go.AddComponent<MeshCollider>();
+                collider.sharedMesh = piece;
+                collider.convex = true;
+            }
+
+            var place = go.transform;
+            var loose = _bodies.Create(go, density, volume, () => slot.Batch.SetMatrix(slot.Index, place.localToWorldMatrix));
+            _props.Register(loose.Shape, new BodyProp(label, radius, mesh, loose));
         }
 
         // Loose things may be carried anywhere in the tank, so their batches are never culled by position.
@@ -700,6 +744,14 @@ namespace SynapseWorld.Habitat.Building
         }
 
         private static void Collide(GameObject go, Mesh mesh) => go.AddComponent<MeshCollider>().sharedMesh = mesh;
+
+        // A living leaf holds up an animal on either side, and gives way to everything else.
+        private void CollideLeaf(GameObject go, Mesh mesh)
+        {
+            var solid = new GameObject(go.name + " solid") { layer = _foliageLayer };
+            solid.transform.SetParent(go.transform, false);
+            solid.AddComponent<MeshCollider>().sharedMesh = Own(NatureShapes.TwoSided(mesh));
+        }
 
         private void BakeReflections()
         {

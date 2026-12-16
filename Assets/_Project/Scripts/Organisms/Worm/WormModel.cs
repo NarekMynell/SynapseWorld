@@ -61,6 +61,11 @@ namespace SynapseWorld.Organisms.Worm
         private const float GroundRefreshSeconds = 0.1f;
         // A rise this steep within one body width is a wall, not a slope.
         private const float WallRise = 0.3f;
+        // How steeply the body can lie, as rise over its own length. The rest of the length lies along the ground, so the
+        // animal is as long on a slope as on the flat.
+        private const float SteepestLie = 0.85f;
+        // A surface turned this far from level stands in the way of the flank instead of carrying it.
+        private const float FlankNormal = 0.55f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
@@ -78,6 +83,11 @@ namespace SynapseWorld.Organisms.Worm
         private readonly float[] _radii = new float[Segments + 1];
         private float _fallSpeed;
         private readonly float[] _groundOffset = new float[Segments + 1];
+        // Height of the body over each node of it, and how far apart along the ground the nodes are because of it.
+        private readonly float[] _lie = new float[Segments + 1];
+        private readonly float[] _run = new float[Segments];
+        // Where each node was when the way was last known to be free.
+        private readonly Vector3[] _clear = new Vector3[Segments + 1];
         private readonly SensorReading[] _readings = new SensorReading[8];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly int[] _forward, _reverse, _steerDorsal, _steerVentral, _touchAnterior, _touchPosterior;
@@ -176,8 +186,10 @@ namespace SynapseWorld.Organisms.Worm
                 _nodes[i].y = _groundOffset[i] + _radii[i];
             }
 
+            for (var i = 0; i < Segments; i++) _run[i] = _segment;
             _phase = (float)placement.NextDouble() * Mathf.PI * 2f;
-            SnapToGround(0f);
+            for (var i = 0; i < 20; i++) LieOnGround(0f);
+            Array.Copy(_nodes, _clear, _nodes.Length);
         }
 
         public Vector3 Position => _nodes[Segments / 2];
@@ -312,10 +324,11 @@ namespace SynapseWorld.Organisms.Worm
             if (_groundTimer <= 0f)
             {
                 _groundTimer = GroundRefreshSeconds;
+                KeepOutOfThings();
                 RefreshGround();
             }
 
-            SnapToGround(dt);
+            LieOnGround(dt);
             Feed(dt);
         }
 
@@ -369,7 +382,8 @@ namespace SynapseWorld.Organisms.Worm
                 var f = s - i;
                 var centre = Vector3.Lerp(_nodes[i], _nodes[i + 1], f);
                 var tangent = (_nodes[i] - _nodes[i + 1]).normalized;
-                var right = Vector3.Cross(Vector3.up, tangent).normalized;
+                var right = Vector3.Cross(Vector3.up, tangent);
+                right = right.sqrMagnitude > 1e-6f ? right.normalized : Vector3.right;
                 // Worms crawl on their side: the dorsoventral axis lies in the substrate plane. Across the body the
                 // positions are scaled to the local radius, so no cell or fibre leaves the cuticle.
                 var fit = InsideBody * Mathf.Lerp(_radii[i], _radii[i + 1], f) / FrameReach;
@@ -463,7 +477,7 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i < Segments; i++)
             {
                 angle += _curvature[i] * _segment;
-                _shape[i + 1] = _shape[i] + new Vector2(-Mathf.Cos(angle), -Mathf.Sin(angle)) * _segment;
+                _shape[i + 1] = _shape[i] + new Vector2(-Mathf.Cos(angle), -Mathf.Sin(angle)) * _run[i];
             }
         }
 
@@ -583,28 +597,56 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i <= Segments; i++) _groundOffset[i] = _surface.Ground(_nodes[i], 1.2f);
         }
 
-        private void SnapToGround(float dt)
+        // The flanks of a crawling worm slide along a pebble or a twig; they do not climb over it sideways or pass
+        // through it. A node that has come up against something steep since the last look is put back beside it.
+        private void KeepOutOfThings()
         {
-            // With the ground gone from under the body (the thing it lay on was taken away) the worm falls, with
-            // nothing to slow it but gravity; otherwise it settles onto the ground.
-            var gap = 0f;
+            for (var i = 0; i <= Segments; i++)
+            {
+                if (_surface.Sweep(_clear[i], _nodes[i], _radii[i] * 0.8f, out var reached, out var contact) && contact.Normal.y < FlankNormal)
+                {
+                    var rest = Vector3.ProjectOnPlane(_nodes[i] - reached, contact.Normal);
+                    _nodes[i] = new Vector3(reached.x + rest.x, _nodes[i].y, reached.z + rest.z);
+                    if (i == 0 || i == Segments) Bump(i, ObstacleTouch * 0.5f);
+                }
+
+                _clear[i] = _nodes[i];
+            }
+        }
+
+        // The body lies on the ground by its weight and cannot be stretched. Where the ground drops or rises faster than
+        // the body can bend, the body bridges it: each node is at least as high as its neighbours allow, and the nodes
+        // come closer together along the ground by as much as they differ in height.
+        private void LieOnGround(float dt)
+        {
+            var steepest = SteepestLie * _segment;
             for (var i = 0; i <= Segments; i++)
             {
                 var n = _nodes[i];
                 var surface = _groundOffset[i];
                 if (_layout.IsInPool(n.x, n.z)) surface = Mathf.Max(surface, _layout.WaterLevel - 0.02f);
-                gap = Mathf.Max(gap, n.y - surface - _radii[i]);
+                _lie[i] = surface + _radii[i];
             }
 
+            for (var i = 1; i <= Segments; i++) _lie[i] = Mathf.Max(_lie[i], _lie[i - 1] - steepest);
+            for (var i = Segments - 1; i >= 0; i--) _lie[i] = Mathf.Max(_lie[i], _lie[i + 1] - steepest);
+
+            // With nothing under any part of it (the thing it lay on was taken away) the worm falls, with nothing to slow
+            // it but gravity; otherwise it settles onto the ground.
+            var gap = float.MaxValue;
+            for (var i = 0; i <= Segments; i++) gap = Mathf.Min(gap, _nodes[i].y - _lie[i]);
             _fallSpeed = gap > FallGap && dt > 0f ? _fallSpeed + Gravity * dt : 0f;
+            var drop = Mathf.Min(_fallSpeed * dt, Mathf.Max(0f, gap));
             for (var i = 0; i <= Segments; i++)
             {
-                var n = _nodes[i];
-                var surface = _groundOffset[i];
-                if (_layout.IsInPool(n.x, n.z)) surface = Mathf.Max(surface, _layout.WaterLevel - 0.02f);
-                // Bodies settle onto the ground within a few hundredths of a second rather than jumping with it.
-                var y = _fallSpeed > 0f ? n.y - _fallSpeed * dt : Mathf.Lerp(n.y, surface + _radii[i], 0.5f);
-                _nodes[i] = new Vector3(n.x, Mathf.Max(y, surface + _radii[i] * 0.6f), n.z);
+                var y = _fallSpeed > 0f ? _nodes[i].y - drop : Mathf.Lerp(_nodes[i].y, _lie[i], 0.35f);
+                _nodes[i].y = y;
+            }
+
+            for (var i = 0; i < Segments; i++)
+            {
+                var rise = Mathf.Min(Mathf.Abs(_nodes[i + 1].y - _nodes[i].y), 0.98f * _segment);
+                _run[i] = Mathf.Sqrt(_segment * _segment - rise * rise);
             }
         }
 

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using SynapseWorld.Core.Extensions;
+using SynapseWorld.Core.Meshes;
 using SynapseWorld.Organisms.Core;
 using SynapseWorld.Organisms.Fly;
 using UnityEngine;
@@ -23,6 +25,8 @@ namespace SynapseWorld.Organisms.Views
         private Transform _haustellum;
         private Collider _collider;
 
+        private MeshFilter[] _parts;
+
         public Collider Collider => _collider;
 
         public void Bind(IFlyPose pose, Transform[] coxae, Transform[] femurs, Transform[] tibiae, Transform[] tarsi, Transform leftWing, Transform rightWing,
@@ -38,6 +42,7 @@ namespace SynapseWorld.Organisms.Views
             _rostrum = rostrum;
             _haustellum = haustellum;
             _collider = hitbox;
+            _parts = GetComponentsInChildren<MeshFilter>();
             Present();
         }
 
@@ -92,6 +97,11 @@ namespace SynapseWorld.Organisms.Views
             var e = Mathf.SmoothStep(0f, 1f, _pose.Proboscis);
             _rostrum.localRotation = Quaternion.Euler(Mathf.Lerp(20f, 78f, e), 0f, 0f);
             _haustellum.localRotation = Quaternion.Euler(Mathf.Lerp(-150f, 12f, e), 0f, 0f);
+        }
+
+        public void AppendShapes(List<DrawnShape> shapes)
+        {
+            foreach (var part in _parts) shapes.Add(new DrawnShape(part.sharedMesh, part.transform.localToWorldMatrix));
         }
 
         public void Dispose()

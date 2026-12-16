@@ -16,6 +16,9 @@ namespace SynapseWorld.Habitat
         // Remaining fraction 0..1.
         float Amount { get; }
 
+        // From a point to the item's surface, millimetres; zero where the point touches it or is inside.
+        float DistanceTo(Vector3 point);
+
         void Consume(float fraction);
     }
 }

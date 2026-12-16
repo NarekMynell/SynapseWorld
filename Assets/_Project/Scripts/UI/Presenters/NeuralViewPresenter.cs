@@ -39,8 +39,8 @@ namespace SynapseWorld.UI.Presenters
 
         public void Start()
         {
-            _legend = Widgets.Box("sw-legend", "sw-hidden");
-            _legend.Add(Widgets.Text("NERVOUS SYSTEM", "sw-caps"));
+            _legend = Widgets.Box("sw-legend", "sw-panel", "sw-hidden");
+            _legend.Add(Widgets.Text("What is drawn", "sw-caps"));
             var layers = Widgets.Box("sw-segment", "sw-layers");
             _cells = Widgets.Button(null, "Cell bodies", "Draw every neuron as a dot at its position", () => _renderer.ShowCells = !_renderer.ShowCells);
             _fibres = Widgets.Button(null, "Nerve fibres", "Draw the neurites; where no fibre shapes are published, the synaptic connections", () => _renderer.ShowFibres = !_renderer.ShowFibres);
@@ -53,7 +53,7 @@ namespace SynapseWorld.UI.Presenters
             Row("Motor neuron, muscle, effector", new Color(0.95f, 0.3f, 0.35f));
             Row("Optic lobe", new Color(0.35f, 0.55f, 1f));
             _legend.Add(Widgets.Text("At rest each cell and fibre keeps the colour of its type. Green light is activity, a calcium-indicator-like trace of the cell: it rises with each burst and fades over about a second.", "sw-hint"));
-            _layout.Overlay.Add(_legend);
+            _layout.Viewport.Insert(1, _legend);
         }
 
         public void Toggle()

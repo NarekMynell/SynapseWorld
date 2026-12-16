@@ -1,3 +1,4 @@
+using SynapseWorld.UI.Pages;
 using SynapseWorld.UI.Presenters;
 using VContainer;
 using VContainer.Unity;
@@ -10,21 +11,23 @@ namespace SynapseWorld.UI
         public static void Register(IContainerBuilder builder)
         {
             builder.Register<UiLayout>(Lifetime.Singleton).As<IUiLayout>();
-            builder.Register<EnvironmentPanel>(Lifetime.Singleton).As<IEnvironmentPanel>();
+            builder.Register<AnimalsPage>(Lifetime.Singleton).As<IDockPage>();
+            builder.Register<FoodPage>(Lifetime.Singleton).As<IDockPage>();
+            builder.Register<StimuliPage>(Lifetime.Singleton).As<IDockPage>();
+            builder.Register<ClimatePage>(Lifetime.Singleton).As<IDockPage>();
             builder.RegisterEntryPoint<NeuralViewPresenter>().As<INeuralView>();
             builder.RegisterEntryPoint<HelpPresenter>().As<IHelpView>();
-            builder.RegisterEntryPoint<MarkerPresenter>().As<IMarkers>();
-            builder.RegisterEntryPoint<PinPresenter>();
+            builder.RegisterEntryPoint<ScaleBarPresenter>();
+            builder.RegisterEntryPoint<StripPresenter>();
             builder.RegisterEntryPoint<CompactPresenter>();
             builder.RegisterEntryPoint<TopBarPresenter>();
-            builder.RegisterEntryPoint<RosterPresenter>();
+            builder.RegisterEntryPoint<DockPresenter>();
             builder.RegisterEntryPoint<StatusBarPresenter>();
             builder.RegisterEntryPoint<TooltipPresenter>();
-            builder.RegisterEntryPoint<ToolDockPresenter>();
             builder.RegisterEntryPoint<InspectorPresenter>();
             builder.RegisterEntryPoint<NoticePresenter>();
             builder.RegisterEntryPoint<StartupPresenter>();
-            builder.RegisterEntryPoint<HoverTagPresenter>();
+            builder.RegisterEntryPoint<CalloutPresenter>();
             builder.RegisterEntryPoint<ShortcutPresenter>();
         }
     }

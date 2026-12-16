@@ -1,13 +1,13 @@
 using SynapseWorld.Interaction;
-using SynapseWorld.Organisms;
+using SynapseWorld.Simulation;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // The line under the view: what the pointer would do here, how wide the field of view is, how many animals there
-    // are and how fast the picture is drawn. It also tells the camera which part of the screen is the view.
+    // The line under the view: what the mouse does here, and how well the computer keeps up. It also tells the camera
+    // which part of the screen is the view.
     internal sealed class StatusBarPresenter : IStartable, ITickable
     {
         private readonly IUiLayout _layout;
@@ -16,14 +16,12 @@ namespace SynapseWorld.UI.Presenters
         private readonly ISelection _selection;
         private readonly IToolbox _tools;
         private readonly IPlacement _placement;
-        private readonly IPropGrab _grab;
-        private readonly IOrganismRegistry _registry;
-        private Label _hint, _field, _count, _rate;
+        private readonly ISimulationClock _clock;
+        private Label _hint, _pace, _rate;
         private Rect _area;
         private float _refresh, _frames, _elapsed;
 
-        public StatusBarPresenter(IUiLayout layout, IViewport viewport, ICameraRig rig, ISelection selection, IToolbox tools, IPlacement placement,
-            IPropGrab grab, IOrganismRegistry registry)
+        public StatusBarPresenter(IUiLayout layout, IViewport viewport, ICameraRig rig, ISelection selection, IToolbox tools, IPlacement placement, ISimulationClock clock)
         {
             _layout = layout;
             _viewport = viewport;
@@ -31,8 +29,7 @@ namespace SynapseWorld.UI.Presenters
             _selection = selection;
             _tools = tools;
             _placement = placement;
-            _grab = grab;
-            _registry = registry;
+            _clock = clock;
         }
 
         public void Start()
@@ -41,12 +38,11 @@ namespace SynapseWorld.UI.Presenters
             _hint = Widgets.Text(string.Empty, "sw-status-hint");
             status.Add(_hint);
             var right = Widgets.Box("sw-status-group");
-            _field = Widgets.Text(string.Empty, "sw-mono", "sw-status-item");
-            _count = Widgets.Text(string.Empty, "sw-mono", "sw-status-item");
+            _pace = Widgets.Text(string.Empty, "sw-mono", "sw-status-item");
             _rate = Widgets.Text(string.Empty, "sw-mono", "sw-status-item");
-            right.Add(_field);
-            right.Add(_count);
+            right.Add(_pace);
             right.Add(_rate);
+            right.tooltip = "Simulated seconds per real second, and pictures drawn per second. When the computer cannot keep up, time in the tank slows; no neural step is skipped.";
             status.Add(right);
         }
 
@@ -57,11 +53,9 @@ namespace SynapseWorld.UI.Presenters
             _elapsed += Time.unscaledDeltaTime;
             _refresh -= Time.unscaledDeltaTime;
             if (_refresh > 0f) return;
-            _refresh = 0.25f;
+            _refresh = 0.2f;
             _hint.text = Hint();
-            var width = 2f * _rig.Distance * Mathf.Tan(_rig.Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * _rig.Camera.aspect;
-            _field.text = width < 1f ? $"field {width * 1000f:0} µm" : $"field {width:0.#} mm";
-            _count.text = $"{_registry.Organisms.Count} animals";
+            _pace.text = _clock.IsPaused ? "paused" : $"{_clock.RealTimeFactor:0.00}× real time";
             if (_elapsed < 0.5f) return;
             _rate.text = $"{_frames / _elapsed:0} fps";
             _frames = 0f;
@@ -83,14 +77,12 @@ namespace SynapseWorld.UI.Presenters
 
         private string Hint()
         {
-            if (_placement.Armed != null) return $"Click in the tank to put a {_placement.Armed.CommonName.ToLowerInvariant()} there · Esc to cancel";
-            if (_grab.Held != null) return $"Carrying {_grab.Held.Label.ToLowerInvariant()} · release to put it down";
-            if (_tools.Active != ToolKind.Select) return "Esc or V returns to the pointer · right-drag moves the view · wheel zooms";
-            if (_selection.Hovered != null) return $"{_selection.Hovered.Label} · click to select · double-click to pin the camera";
-            if (_grab.Hovered != null) return $"{_grab.Hovered.Label} · drag to move it";
+            if (_placement.Armed != null || _tools.Active != ToolKind.Select) return "Right-drag moves the view, the wheel zooms, Esc puts down what is in the hand";
+            if (_selection.Hovered != null && _selection.Hovered != _rig.Followed) return "Click to select, double-click to follow";
+            if (_selection.HoveredThing != null) return "Drag to move it, click to see what it is";
             return _rig.IsFollowing
-                ? "Pinned · drag to turn round the animal · wheel sets the distance · Esc releases"
-                : "Drag to turn the view about the point under the pointer · right-drag moves it · wheel zooms · double-click flies there";
+                ? "Drag turns round the animal, the wheel sets the distance, right-drag or Esc lets it go"
+                : "Drag turns the view, right-drag moves it, the wheel goes to the pointer, double-click flies there";
         }
     }
 }

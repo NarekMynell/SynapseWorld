@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Benzaldehyde
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Benzaldehyde spot
-  _description: Almond odour sensed by AWC (worm) and Or10a (fly).
+  _displayName: Almond scent
+  _description: Benzaldehyde, the smell of bitter almonds.
   _shape: 0
   _radius: 1.5
   _color: {r: 0.95, g: 0.9, b: 0.8, a: 0.7}

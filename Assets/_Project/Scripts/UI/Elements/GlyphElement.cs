@@ -188,6 +188,39 @@ namespace SynapseWorld.UI.Elements
                     Circle(P(7.5f, 11f), 0.9f, true);
                     Wave(12f, 2.2f, 11f, 22f, 1.1f);
                     break;
+                case Glyph.Food:
+                    // An apple.
+                    p.BeginPath();
+                    p.MoveTo(P(12f, 8f));
+                    p.BezierCurveTo(P(8f, 5f), P(3.5f, 8f), P(4.5f, 13.5f));
+                    p.BezierCurveTo(P(5.4f, 18.5f), P(9f, 21.5f), P(12f, 19.8f));
+                    p.BezierCurveTo(P(15f, 21.5f), P(18.6f, 18.5f), P(19.5f, 13.5f));
+                    p.BezierCurveTo(P(20.5f, 8f), P(16f, 5f), P(12f, 8f));
+                    p.ClosePath();
+                    p.Stroke();
+                    Line(P(12f, 8f), P(12.6f, 4f));
+                    Line(P(13f, 5.4f), P(16.4f, 3.4f));
+                    break;
+                case Glyph.Climate:
+                    // The sun, and a thermometer beside it.
+                    p.BeginPath();
+                    p.Arc(P(8f, 9f), 3.4f * s, 0f, 360f);
+                    p.Stroke();
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var a = i * Mathf.PI / 4f;
+                        Line(P(8f + Mathf.Cos(a) * 5.4f, 9f + Mathf.Sin(a) * 5.4f), P(8f + Mathf.Cos(a) * 7.2f, 9f + Mathf.Sin(a) * 7.2f));
+                    }
+
+                    Line(P(17f, 15f), P(17f, 6.5f), P(18.5f, 5f), P(20f, 6.5f), P(20f, 15f));
+                    Circle(P(18.5f, 17.8f), 3f);
+                    break;
+                case Glyph.Tank:
+                    Line(P(3.5f, 6f), P(3.5f, 19f), P(20.5f, 19f), P(20.5f, 6f), P(3.5f, 6f));
+                    Line(P(3.5f, 14.5f), P(8f, 13f), P(13f, 15f), P(20.5f, 13.5f));
+                    Line(P(8.5f, 13f), P(7.5f, 9.5f));
+                    Line(P(9f, 13f), P(11f, 9f));
+                    break;
                 case Glyph.Annelid:
                     Circle(P(12f, 12f), 6.5f);
                     Line(P(5.5f, 12f), P(18.5f, 12f));

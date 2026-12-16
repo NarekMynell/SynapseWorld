@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Nonanone
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: 2-Nonanone spot
-  _description: Repels C. elegans via AWB.
+  _displayName: 2-Nonanone
+  _description: A scent worms turn away from.
   _shape: 0
   _radius: 1.5
   _color: {r: 0.82, g: 0.88, b: 0.98, a: 0.7}

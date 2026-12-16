@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SynapseWorld.Core.Extensions;
 using SynapseWorld.Core.Meshes;
 using SynapseWorld.Habitat.Building;
 using SynapseWorld.Habitat.Configs;
@@ -6,84 +8,155 @@ using UnityEngine;
 
 namespace SynapseWorld.Habitat.Items
 {
-    // Builds the visible and touchable form of a substance: drops and pastes as domes, crystals as faceted cubes,
-    // fruit as slices with skin, bacterial lawns as a thin film on the substrate.
+    // Builds the visible and touchable form of a substance. The solid shape is always the visible one: what looks like a
+    // low dome is a low dome to an animal's feet.
     internal sealed class HabitatItemFactory : IHabitatItemFactory
     {
+        private const float SliceHeight = 0.34f;
+        private const float FilmThickness = 0.07f;
+
         private readonly IHabitatMaterials _materials;
         private readonly Transform _root;
+        private readonly ILooseBodyFactory _bodies;
+        private readonly IHabitatPhysics _physics;
         private readonly int _layer;
-        private readonly IRigidPropFactory _rigid;
+        private readonly int _groundMask;
 
-        public HabitatItemFactory(IHabitatMaterials materials, Transform root, IRigidPropFactory rigid)
+        public HabitatItemFactory(IHabitatMaterials materials, Transform root, ILooseBodyFactory bodies, IHabitatPhysics physics)
         {
-            _rigid = rigid;
             _materials = materials;
             _root = root;
+            _bodies = bodies;
+            _physics = physics;
             _layer = LayerMask.NameToLayer(HabitatLayers.Habitat);
+            _groundMask = LayerMask.GetMask(HabitatLayers.Habitat);
         }
 
         public IOwnedHabitatItem Create(int id, SubstanceDefinition substance, Vector3 position, Vector3 normal)
-        {
-            var item = new HabitatItem(id, substance, position, normal, CreateView(substance, position, normal));
-            item.View.Bind(item);
-            // Pieces of fruit and crystals have weight; a drop, a paste or a film of bacteria lies where it was put.
-            if (substance.Shape == SubstanceShape.Slice || substance.Shape == SubstanceShape.Crystal) item.View.MakeRigid(_rigid);
-            return item;
-        }
-
-        private IHabitatItemView CreateView(SubstanceDefinition substance, Vector3 position, Vector3 normal)
         {
             var go = new GameObject(substance.DisplayName) { layer = _layer };
             go.transform.SetParent(_root, false);
             go.transform.SetPositionAndRotation(position, Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             var view = go.AddComponent<HabitatItemView>();
             var r = substance.Radius;
-
+            ILooseBody loose = null;
             switch (substance.Shape)
             {
                 case SubstanceShape.Slice:
-                    var flesh = MeshKit.Tube(new[] { Vector3.zero, new Vector3(0f, r * 0.35f, 0f) }, new[] { r, r }, 40);
-                    var skin = MeshKit.Tube(new[] { new Vector3(0f, -0.05f, 0f), new Vector3(0f, r * 0.35f - 0.1f, 0f) }, new[] { r * 1.06f, r * 1.06f }, 40, false);
-                    AddPart(go, view, flesh, _materials.ForSubstance(substance, false));
-                    AddPart(go, view, skin, _materials.ForSubstance(substance, true));
-                    // The slice's own shape, so it lies flat when dropped instead of rolling like a ball.
-                    var cylinder = go.AddComponent<MeshCollider>();
-                    cylinder.sharedMesh = flesh;
-                    cylinder.convex = true;
+                    Slice(go, view, substance);
+                    loose = _bodies.Create(go, 0.95f, Mathf.PI * r * r * r * SliceHeight);
                     break;
                 case SubstanceShape.Crystal:
-                    var crystal = MeshKit.Rock(r, Random.Range(0, 999), 0.08f, 0, new Vector3(1f, 0.8f, 1f));
-                    AddPart(go, view, crystal, _materials.ForSubstance(substance, false));
-                    var facets = go.AddComponent<MeshCollider>();
-                    facets.sharedMesh = crystal;
-                    facets.convex = true;
+                    Crystal(go, view, substance);
+                    loose = _bodies.Create(go, 2.16f, r * r * r * 1.4f);
+                    break;
+                case SubstanceShape.Sweet:
+                    view.AddPart(MeshKit.Ellipsoid(new Vector3(r, r * 0.52f, r), 48, 28), _materials.ForSubstance(substance, false));
+                    Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.52f, r), 16, 10));
+                    loose = _bodies.Create(go, 1.5f, 4.19f * r * r * r * 0.52f);
                     break;
                 case SubstanceShape.Lawn:
-                    AddPart(go, view, MeshKit.Disc(r, 48, 0.25f), _materials.ForSubstance(substance, false));
-                    var film = go.AddComponent<BoxCollider>();
-                    film.size = new Vector3(r * 1.8f, 0.3f, r * 1.8f);
-                    film.center = new Vector3(0f, 0.15f, 0f);
+                    var film = Film(go.transform, r, normal);
+                    view.AddPart(film, _materials.ForSubstance(substance, false));
+                    go.AddComponent<MeshCollider>().sharedMesh = film;
+                    break;
+                case SubstanceShape.Paste:
+                    view.AddPart(MeshKit.Rock(r, Random.Range(0, 999), 0.2f, 4, new Vector3(1f, 0.5f, 0.92f), 1.1f), _materials.ForSubstance(substance, false));
+                    Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.5f, r * 0.92f), 14, 8));
                     break;
                 default:
-                    var height = substance.Shape == SubstanceShape.Paste ? 0.55f : 0.4f;
-                    var dome = MeshKit.Ellipsoid(new Vector3(r, r * height, r), 32, 16);
-                    AddPart(go, view, dome, _materials.ForSubstance(substance, false));
-                    var sphere = go.AddComponent<SphereCollider>();
-                    sphere.radius = r * 0.8f;
+                    view.AddPart(MeshKit.Ellipsoid(new Vector3(r, r * 0.42f, r), 48, 24), _materials.ForSubstance(substance, false));
+                    Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.42f, r), 16, 10));
                     break;
             }
 
-            return view;
+            view.Bind();
+            return new HabitatItem(id, substance, normal, view, loose, _physics);
         }
 
-        private static void AddPart(GameObject owner, HabitatItemView view, Mesh mesh, Material material)
+        private void Slice(GameObject go, HabitatItemView view, SubstanceDefinition substance)
         {
-            var part = new GameObject(mesh.name) { layer = owner.layer };
-            part.transform.SetParent(owner.transform, false);
-            part.AddComponent<MeshFilter>().sharedMesh = mesh;
-            part.AddComponent<MeshRenderer>().sharedMaterial = material;
-            view.Own(mesh);
+            var r = substance.Radius;
+            var h = r * SliceHeight;
+            // Apples have five seed chambers, bananas three.
+            var lobes = substance.Hardness > 0.35f ? 5 : 3;
+            view.AddPart(NatureShapes.SliceFlesh(r, h, lobes, Random.Range(0, 99)), _materials.ForSubstance(substance, false));
+            view.AddPart(NatureShapes.SliceSkin(r, h, lobes), _materials.ForSubstance(substance, true));
+            Solid(go, view, NatureShapes.SliceSolid(r, h, lobes));
+        }
+
+        private void Crystal(GameObject go, HabitatItemView view, SubstanceDefinition substance)
+        {
+            var r = substance.Radius;
+            var meshes = new List<Mesh>();
+            var places = new List<Matrix4x4>();
+            for (var i = 0; i < 4; i++)
+            {
+                var edge = r * (i == 0 ? 1.15f : Random.Range(0.45f, 0.75f));
+                var off = i == 0 ? Vector3.zero : new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-0.25f, 0.45f), Random.Range(-0.6f, 0.6f)) * r;
+                meshes.Add(MeshKit.Box(Vector3.one * edge));
+                places.Add(Matrix4x4.TRS(off, Quaternion.Euler(0f, i == 0 ? 0f : Random.Range(-25f, 25f), i == 0 ? 0f : Random.Range(-12f, 12f)), Vector3.one));
+            }
+
+            var cluster = MeshKit.Combine(meshes, places, "Crystal");
+            foreach (var m in meshes) m.SafeDestroy();
+            view.AddPart(cluster, _materials.ForSubstance(substance, false));
+            var solid = go.AddComponent<MeshCollider>();
+            solid.sharedMesh = cluster;
+            solid.convex = true;
+        }
+
+        private static void Solid(GameObject go, HabitatItemView view, Mesh shape)
+        {
+            view.Own(shape);
+            var collider = go.AddComponent<MeshCollider>();
+            collider.sharedMesh = shape;
+            collider.convex = true;
+        }
+
+        // A thin film laid over whatever is there: each of its points comes down onto the surface below it, and its edge
+        // runs out unevenly, as a colony grows.
+        private Mesh Film(Transform at, float radius, Vector3 normal)
+        {
+            const int sides = 72;
+            const int rings = 14;
+            var seed = Random.Range(0f, 50f);
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            for (var k = 0; k <= rings; k++)
+            {
+                var t = (float)k / rings;
+                for (var s = 0; s <= sides; s++)
+                {
+                    var a = (float)(s % sides) / sides * Mathf.PI * 2f;
+                    var edge = 0.78f + 0.3f * MeshKit.Noise(new Vector3(Mathf.Cos(a) * 1.4f + seed, Mathf.Sin(a) * 1.4f, seed));
+                    var flat = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (radius * edge * t);
+                    var above = at.TransformPoint(flat) + normal * 4f;
+                    var height = Physics.Raycast(above, -normal, out var hit, 9f, _groundMask, QueryTriggerInteraction.Ignore) ? 4f - hit.distance : 0f;
+                    var thickness = FilmThickness * (1f - t * t * t) - 0.01f * t;
+                    vertices.Add(flat + Vector3.up * (height + thickness));
+                    uvs.Add(new Vector2(t, (float)s / sides));
+                }
+            }
+
+            for (var k = 0; k < rings; k++)
+            {
+                for (var s = 0; s < sides; s++)
+                {
+                    var i = k * (sides + 1) + s;
+                    var o = i + sides + 1;
+                    triangles.AddRange(new[] { i, o + 1, o, i, i + 1, o + 1 });
+                }
+            }
+
+            var mesh = new Mesh { name = "Film" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
     }
 }

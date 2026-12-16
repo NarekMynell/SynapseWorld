@@ -22,5 +22,8 @@ namespace SynapseWorld.UI.Elements
         Fly,
         Ascidian,
         Annelid,
+        Food,
+        Climate,
+        Tank,
     }
 }

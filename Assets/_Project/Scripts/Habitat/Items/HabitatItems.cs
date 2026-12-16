@@ -33,7 +33,7 @@ namespace SynapseWorld.Habitat.Items
             if (substance == null) throw new ArgumentNullException(nameof(substance));
             var item = _factory.Create(_nextId++, substance, position, normal);
             _items.Add(item);
-            if (item is IHabitatProp prop) foreach (var collider in item.View.Colliders) _props.Register(collider, prop);
+            if (item is IHabitatProp prop) _props.Register(item.View.Colliders, prop);
             _placed.Publish(new ItemPlaced(item));
             return item;
         }
@@ -41,7 +41,7 @@ namespace SynapseWorld.Habitat.Items
         public void Remove(IHabitatItem item)
         {
             if (!(item is IOwnedHabitatItem owned) || !_items.Remove(owned)) return;
-            foreach (var collider in owned.View.Colliders) _props.Unregister(collider);
+            if (owned is IHabitatProp prop) _props.Unregister(owned.View.Colliders, prop);
             owned.Dispose();
         }
 
@@ -51,7 +51,7 @@ namespace SynapseWorld.Habitat.Items
             var best = float.MaxValue;
             for (var i = 0; i < _items.Count; i++)
             {
-                var distance = Vector3.Distance(position, _items[i].Position) - _items[i].Substance.Radius;
+                var distance = _items[i].DistanceTo(position);
                 if (distance > radius || distance >= best) continue;
                 best = distance;
                 item = _items[i];

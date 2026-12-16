@@ -7,13 +7,13 @@ namespace SynapseWorld.UI.Presenters
     {
         private readonly (string Key, string Action)[] _controls =
         {
-            ("Drag", "Turn the view about the point under the pointer"), ("Right drag", "Move the view"),
-            ("Wheel", "Zoom toward the pointer"), ("W A S D Q E", "Glide"),
-            ("Click", "Select an animal"), ("Double-click", "Pin the camera to an animal, or fly to a spot"),
-            ("Drag a thing", "Move a pebble, twig, leaf or food"), ("Delete", "Remove the selected animal"),
-            ("F / Home", "Pin the selection / whole tank"), ("Esc", "Release the pinned animal, cancel"),
-            ("Space, 1 – 5", "Pause, speed"), ("V T P H L K G X", "Tools"),
-            ("N", "Natural or nervous-system view"), ("M / Tab", "Bio-acoustics / side panels"),
+            ("Drag", "Turn the view"), ("Wheel", "Go to what is under the pointer, or back"),
+            ("Right drag", "Move the view"), ("Double-click", "Follow an animal, or fly to a spot"),
+            ("Click", "See what something is"), ("Drag a thing", "Move a stone, leaf, twig or food; the wheel turns it"),
+            ("One finger", "Turn the view"), ("Two fingers", "Move and zoom"),
+            ("Esc", "Put down, let go, deselect"), ("Delete", "Remove what is selected"),
+            ("W A S D Q E", "Glide"), ("Arrows, + −", "Turn, zoom"),
+            ("F, Home", "Follow the selected animal, whole tank"), ("Space, N, M", "Pause, nervous system, sound"),
         };
 
         private readonly IUiLayout _layout;
@@ -25,7 +25,7 @@ namespace SynapseWorld.UI.Presenters
         {
             _help = Widgets.Box("sw-help", "sw-hidden");
             var panel = Widgets.Box("sw-help-panel", "sw-panel");
-            panel.Add(Widgets.Text("CONTROLS", "sw-caps"));
+            panel.Add(Widgets.Text("Controls", "sw-headline"));
             var grid = Widgets.Box("sw-help-grid");
             foreach (var (key, action) in _controls)
             {
@@ -36,7 +36,7 @@ namespace SynapseWorld.UI.Presenters
             }
 
             panel.Add(grid);
-            panel.Add(Widgets.Text("HOW IT WORKS", "sw-caps"));
+            panel.Add(Widgets.Text("How it works", "sw-headline"));
             panel.Add(Widgets.Text(
                 "Each animal's behaviour is computed from its published synaptic wiring diagram. Its sense organs turn the light, odours, tastes, " +
                 "temperature, humidity, vibration, sound and touch at the place where they are into the activity of the sensory neurons the wiring " +

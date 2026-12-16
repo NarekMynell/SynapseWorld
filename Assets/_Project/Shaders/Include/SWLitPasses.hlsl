@@ -80,7 +80,7 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
     #if !defined(SW_ORGANISM)
         SWCutaway(input.positionWS, input.normalWS, input.positionCS);
     #endif
-    float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
+    float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
 
     SWSurfaceOutput o;
     o.albedo = half3(0.5, 0.5, 0.5);
@@ -130,8 +130,7 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
     #else
         color.rgb = lerp(color.rgb, color.rgb * 0.08, _SW_XRay);
     #endif
-    color.a = o.alpha;
-    return color;
+    return half4(SWFinite(color.rgb), o.alpha);
 }
 
 float3 _LightDirection;
@@ -173,7 +172,7 @@ half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) 
     #if !defined(SW_ORGANISM)
         SWCutaway(input.positionWS, input.normalWS, input.positionCS);
     #endif
-    float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
+    float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
     return half4(PackNormalWSToTexture(normalWS), 0.0);
 }
 

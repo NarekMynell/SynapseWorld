@@ -11,12 +11,14 @@ namespace SynapseWorld.Habitat.Fields
         private readonly IHabitatLayout _layout;
         private readonly IReliefMap _relief;
         private readonly int _solid;
+        private readonly int _ground;
 
         public Surface(IHabitatLayout layout, IReliefMap relief)
         {
             _layout = layout;
             _relief = relief;
-            _solid = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Glass);
+            _solid = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Glass, HabitatLayers.Foliage);
+            _ground = LayerMask.GetMask(HabitatLayers.Habitat);
         }
 
         public bool Cast(Vector3 origin, Vector3 direction, float distance, bool waterCarries, out SurfaceContact contact)
@@ -42,7 +44,7 @@ namespace SynapseWorld.Habitat.Fields
         public float Ground(Vector3 point, float clearance)
         {
             var from = new Vector3(point.x, point.y + clearance, point.z);
-            var height = Physics.Raycast(from, Vector3.down, out var hit, clearance + 20f, _solid, QueryTriggerInteraction.Ignore)
+            var height = Physics.Raycast(from, Vector3.down, out var hit, clearance + 20f, _ground, QueryTriggerInteraction.Ignore)
                 ? hit.point.y
                 : _layout.GroundHeight(point.x, point.z);
             return _relief.Top(point.x, point.z, height);

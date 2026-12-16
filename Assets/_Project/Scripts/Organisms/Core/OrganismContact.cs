@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SynapseWorld.Habitat;
 using SynapseWorld.Simulation;
 using UnityEngine;
 
@@ -11,12 +12,19 @@ namespace SynapseWorld.Organisms.Core
         private const int MaxPoints = 16;
         // An accidental brush against another animal, on the scale of the touch tool.
         private const float BrushForce = 0.3f;
+        // Speed at which something that hits an animal is as hard a blow as the touch tool can give, mm/s.
+        private const float HardBlow = 400f;
 
         private readonly IOrganismPopulation _population;
+        private readonly IMovingThings _things;
         private readonly List<Vector3[]> _outlines = new List<Vector3[]>();
         private readonly List<int> _counts = new List<int>();
 
-        public OrganismContact(IOrganismPopulation population) => _population = population;
+        public OrganismContact(IOrganismPopulation population, IMovingThings things)
+        {
+            _population = population;
+            _things = things;
+        }
 
         public SimulationPhase Phase => SimulationPhase.Sensing;
 
@@ -30,6 +38,7 @@ namespace SynapseWorld.Organisms.Core
             }
 
             for (var i = 0; i < members.Count; i++) _counts[i] = Mathf.Min(MaxPoints, members[i].Model.Outline(_outlines[i]));
+            if (_things.Colliders.Count > 0) for (var i = 0; i < members.Count; i++) MeetThings(members[i].Model, _outlines[i], _counts[i]);
 
             for (var i = 0; i < members.Count; i++)
             {
@@ -48,6 +57,32 @@ namespace SynapseWorld.Organisms.Core
                     var apart = (onA - onB) / distance * ((reach - distance) * 0.5f);
                     a.GiveWay(apart);
                     b.GiveWay(-apart);
+                }
+            }
+        }
+
+        // A stone that falls on an animal or rolls into it is felt where it hits, and pushes the animal aside.
+        private void MeetThings(IOrganismModel model, Vector3[] outline, int count)
+        {
+            var things = _things.Colliders;
+            var bounds = model.Bounds;
+            for (var t = 0; t < things.Count; t++)
+            {
+                var thing = things[t];
+                if (thing == null || !Near(bounds, thing.bounds, model.Girth)) continue;
+                for (var p = 0; p < count; p++)
+                {
+                    var nearest = thing.ClosestPoint(outline[p]);
+                    var away = outline[p] - nearest;
+                    var gap = away.magnitude;
+                    if (gap > model.Girth) continue;
+                    model.Touch(nearest, Mathf.Clamp01(BrushForce + _things.VelocityOf(thing).magnitude / HardBlow));
+                    // From above there is no way out but to the side, away from the middle of the thing.
+                    var aside = outline[p] - thing.bounds.center;
+                    aside.y = 0f;
+                    var way = gap > 1e-4f && away.y > -0.5f * gap ? away / gap : aside.sqrMagnitude > 1e-6f ? aside.normalized : Vector3.right;
+                    model.GiveWay(way * (model.Girth - gap + 0.05f));
+                    break;
                 }
             }
         }

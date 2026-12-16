@@ -105,7 +105,7 @@ Shader "SynapseWorld/Glass"
             col += wet * 0.05;
 
             float alpha = saturate(fresnel * 0.75 + 0.012 + edge * 0.06 + cut * 0.45 + dust * 0.03 + film * 0.01 + wet * 0.25);
-            return half4(col * lerp(1.0, 0.15, _SW_XRay), alpha * lerp(1.0, 0.3, _SW_XRay));
+            return half4(SWFinite(col * lerp(1.0, 0.15, _SW_XRay)), alpha * lerp(1.0, 0.3, _SW_XRay));
         }
         ENDHLSL
 

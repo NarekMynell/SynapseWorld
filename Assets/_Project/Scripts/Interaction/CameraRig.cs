@@ -2,84 +2,72 @@ using SynapseWorld.Habitat;
 using SynapseWorld.Interaction.Configs;
 using SynapseWorld.Organisms;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using VContainer.Unity;
 
 namespace SynapseWorld.Interaction
 {
-    // The camera works the way the hand expects on something this small: everything is anchored to what the pointer
-    // is on. Dragging turns the view around that point, the wheel (or a pinch) moves toward or away from exactly that
-    // point, the right button (or two fingers) drags the world by it. WASD/QE glide, F pins the selection, Home returns
-    // to the overview. The camera never enters anything solid.
+    // The view is a turntable: a centre, a distance from it, and two angles. The centre always lies on what is being
+    // looked at, so every movement means the same thing at any magnification:
+    //   turning goes round what is in the middle of the picture;
+    //   the wheel goes to what is under the pointer, by a share of the distance left, so it slows down on approach;
+    //   dragging the view holds what was taken hold of under the pointer.
+    // Pinned, the centre is the animal and the view turns freely all the way round it, from below as well.
     //
-    // Pinned to an animal the view is a plain turntable round its centre: drag turns it, the wheel sets the distance,
-    // and any move of the view itself (Esc, Home, WASD, right-drag) lets the animal go.
-    //
-    // The lens behaves like a macro lens with the aperture chosen for the subject: whatever was last pointed at, or
-    // the pinned animal, is kept sharp, and the depth that stays sharp is a fixed fraction of the distance at any
-    // magnification, so the subject is never lost in the blur. At overview distance everything is sharp.
-    internal sealed class CameraRig : ICameraRig, IViewport, ILateTickable
+    // Nothing in the tank pushes the camera. What comes too close to the lens dissolves instead (see ICameraLens), so
+    // the view never jumps because a leaf got behind it.
+    internal sealed class CameraRig : ICameraRig, ICameraMotion, IViewport, ILateTickable
     {
-        private const float PickRadiusPixels = 26f;
-        private const float ZoomSnapPixels = 12f;
-        private const float DragThresholdPixels = 4f;
-        // Blur grows by this share of the largest blur for each doubling of distance away from the focus.
-        private const float MacroBlur = 1f;
-        private const float MacroFullDistance = 25f;
-        private const float MacroNoneDistance = 240f;
-        private const float FocusSeconds = 0.16f;
-        private const int CastBuffer = 48;
-        private static readonly int SubjectId = Shader.PropertyToID("_SW_Subject");
+        private const float FlightSeconds = 0.75f;
+        private const float FollowSeconds = 0.11f;
+        private const float SameGestureSeconds = 0.35f;
+        private const float SameGesturePixels = 10f;
+        private const float AnimalPixels = 14f;
+        private const float FreePitchMin = -20f;
+        private const float PitchMax = 89f;
+        private const float BenchTop = -5f;
 
         private readonly InteractionConfig _config;
-        private readonly IPointerBlocker _blocker;
-        private readonly ISelection _selection;
-        private readonly IToolbox _tools;
-        private readonly IPlacement _placement;
-        private readonly IPropGrab _grab;
         private readonly IOrganismRegistry _registry;
         private readonly IHabitatLayout _layout;
-        private readonly DepthOfField _depthOfField;
-        private readonly int _anchorMask;
-        private readonly int _solidMask;
-        private readonly RaycastHit[] _hits = new RaycastHit[CastBuffer];
-        private Vector3 _pivot, _pivotTarget;
-        private float _distance, _distanceTarget, _clearDistance;
-        private float _yaw, _pitch, _yawTarget, _pitchTarget;
+        private readonly ICameraLens _lens;
+        private readonly int _sceneMask;
+        private readonly PointTracker _tracker = new PointTracker(FollowSeconds);
+
+        private Vector3 _centre;
+        private float _distance, _yaw, _pitch;
+        // Where turning and the pinned distance are heading; the view eases into them.
+        private float _distanceGoal, _yawGoal, _pitchGoal;
+
         private IOrganism _followed;
         private IOrganism _attended;
-        private Vector3 _attendedPoint;
-        private bool _hasAttendedPoint;
-        private float _focusDistance;
-        private bool _orbiting, _panning, _leftPending;
-        private bool _anchored;
-        private Vector3 _orbitAnchor, _orbitLocal;
-        private float _panDepth;
-        private Vector2 _pressPosition;
-        // The zoom still to be made, as a log of the distance ratio, and the point it is made about.
+
+        // The zoom still to be made, as the log of a ratio of distances, and the point it is made about.
         private float _zoomLeft;
         private Vector3 _zoomAnchor;
-        private bool _pinching, _pinchOnView;
+        private Vector2 _zoomScreen;
+        private float _zoomTime = float.NegativeInfinity;
+        private float _panDepth;
 
-        public CameraRig(InteractionConfig config, Camera camera, Volume volume, IPointerBlocker blocker, ISelection selection, IToolbox tools,
-            IPlacement placement, IPropGrab grab, IOrganismRegistry registry, IHabitatLayout layout)
+        // A flight from one view to another. Any movement of the hand ends it where it is.
+        private float _flight = 1f;
+        private Vector3 _fromCentre, _toCentre;
+        private float _fromDistance, _fromYaw, _fromPitch;
+
+        public CameraRig(InteractionConfig config, Camera camera, IOrganismRegistry registry, IHabitatLayout layout, ICameraLens lens)
         {
             _config = config;
             Camera = camera;
-            _blocker = blocker;
-            _selection = selection;
-            _tools = tools;
-            _placement = placement;
-            _grab = grab;
             _registry = registry;
             _layout = layout;
-            _anchorMask = LayerMask.GetMask(HabitatLayers.Habitat);
-            _solidMask = LayerMask.GetMask(HabitatLayers.Habitat);
-            if (volume != null && volume.profile != null && volume.profile.TryGet(out DepthOfField dof)) _depthOfField = dof;
+            _lens = lens;
+            _sceneMask = LayerMask.GetMask(HabitatLayers.Habitat);
             Overview();
-            Snap();
+            _flight = 1f;
+            _centre = _toCentre;
+            _distance = _distanceGoal;
+            _yaw = _yawGoal;
+            _pitch = _pitchGoal;
+            Apply(0f);
         }
 
         public Camera Camera { get; }
@@ -90,6 +78,10 @@ namespace SynapseWorld.Interaction
 
         public IOrganism Followed => _followed;
 
+        private Vector3 Forward => Quaternion.Euler(_pitch, _yaw, 0f) * Vector3.forward;
+
+        private Vector3 Eye => _centre - Forward * _distance;
+
         public void SetArea(Rect pixels)
         {
             if (Screen.width <= 0 || Screen.height <= 0 || pixels.width < 16f || pixels.height < 16f) return;
@@ -98,364 +90,215 @@ namespace SynapseWorld.Interaction
 
         public void Focus(Vector3 point, float distance)
         {
-            _anchored = false;
-            _zoomLeft = 0f;
-            _pivotTarget = point;
-            _distanceTarget = Mathf.Clamp(distance, _config.MinDistance, _config.MaxDistance);
-            Attend(point);
-        }
-
-        public void Attend(Vector3 point)
-        {
+            _followed = null;
             _attended = null;
-            _attendedPoint = point;
-            _hasAttendedPoint = true;
+            FlyTo(point, Mathf.Clamp(distance, _config.MinDistance, _config.MaxDistance), _yaw, Mathf.Clamp(_pitch, 12f, 70f));
         }
 
-        public void Attend(IOrganism organism)
-        {
-            _attended = organism;
-            _hasAttendedPoint = false;
-        }
+        public void Attend(IOrganism organism) => _attended = organism;
 
         public void Follow(IOrganism organism)
         {
             _followed = organism;
             if (organism == null) return;
-            _anchored = false;
-            _orbiting = _panning = false;
-            _zoomLeft = 0f;
-            Attend(organism);
-            _pivotTarget = organism.Position;
-            _distanceTarget = Mathf.Clamp(organism.Species.BodyLength * 7f, MinFollowDistance(organism), 40f);
+            _attended = null;
+            _tracker.Start(organism.Position);
+            FlyTo(organism.Position, organism.Species.BodyLength * 6f, _yaw, Mathf.Clamp(_pitch, 15f, 50f));
         }
 
-        public void StopFollowing() => _followed = null;
+        public void StopFollowing()
+        {
+            _followed = null;
+            Settle();
+        }
 
         public void Overview()
         {
             _followed = null;
             _attended = null;
-            _hasAttendedPoint = false;
-            _anchored = false;
-            _zoomLeft = 0f;
-            _pivotTarget = _config.OverviewPivot;
-            _distanceTarget = _config.OverviewDistance;
-            _pitchTarget = _config.OverviewAngles.x;
-            _yawTarget = _config.OverviewAngles.y;
+            FlyTo(_config.OverviewPivot, _config.OverviewDistance, _config.OverviewAngles.y, _config.OverviewAngles.x);
+        }
+
+        public void BeginOrbit()
+        {
+            Settle();
+            if (_followed == null) Recentre(DepthAhead());
+        }
+
+        public void Orbit(Vector2 pixels)
+        {
+            // Half a turn for a drag across the height of the view, on any display.
+            var degrees = 180f / Mathf.Max(200f, Camera.pixelHeight);
+            _yawGoal += pixels.x * degrees;
+            _pitchGoal = Mathf.Clamp(_pitchGoal - pixels.y * degrees, _followed != null ? -PitchMax : FreePitchMin, PitchMax);
+        }
+
+        public void BeginPan(Vector2 screen)
+        {
+            _followed = null;
+            Settle();
+            _panDepth = DepthOf(Anchor(screen));
+        }
+
+        public void Pan(Vector2 pixels)
+        {
+            var perPixel = 2f * _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Camera.pixelHeight);
+            var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            Move(-(rotation * new Vector3(pixels.x, pixels.y, 0f)) * perPixel);
+        }
+
+        public void Zoom(float notches, Vector2 screen)
+        {
+            if (Mathf.Abs(notches) < 1e-4f) return;
+            if (_flight < 1f) Settle();
+            if (_followed != null)
+            {
+                var nearest = Nearest(_followed);
+                _distanceGoal = Mathf.Clamp(_distanceGoal * Mathf.Exp(-notches * Step(_distanceGoal / nearest)), nearest, _config.MaxDistance * 0.5f);
+                return;
+            }
+
+            // One turn of the wheel is one gesture toward one point. Looking for the point again at every notch would
+            // make the view swerve whenever a nearer blade or a farther wall came under the pointer.
+            var now = Time.unscaledTime;
+            if (now - _zoomTime > SameGestureSeconds || Vector2.Distance(screen, _zoomScreen) > SameGesturePixels)
+            {
+                _zoomAnchor = Anchor(screen);
+                _zoomScreen = screen;
+                _yawGoal = _yaw;
+                _pitchGoal = _pitch;
+                Recentre(DepthOf(_zoomAnchor));
+            }
+
+            _zoomTime = now;
+            var reach = Vector3.Distance(Eye, _zoomAnchor);
+            var left = reach * Mathf.Exp(_zoomLeft);
+            var wanted = Mathf.Clamp(left * Mathf.Exp(-notches * Step(left / _config.MinDistance)), _config.MinDistance, _config.MaxDistance);
+            _zoomLeft = Mathf.Log(wanted / Mathf.Max(1e-4f, reach));
+        }
+
+        public void Glide(Vector3 direction, float seconds)
+        {
+            _followed = null;
+            if (_flight < 1f) Settle();
+            var flat = Quaternion.Euler(0f, _yaw, 0f);
+            Move(flat * new Vector3(direction.x, 0f, direction.z) * (_distance * seconds) + Vector3.up * (direction.y * _distance * seconds));
         }
 
         public void LateTick()
         {
-            var dt = Time.unscaledDeltaTime;
-            ReadInput(dt);
-            if (_followed != null)
-            {
-                if (IsAlive(_followed)) _pivotTarget = _followed.Position;
-                else _followed = null;
-            }
+            var dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            if (_followed != null && !IsAlive(_followed)) StopFollowing();
+            if (_attended != null && !IsAlive(_attended)) _attended = null;
+            if (_followed != null) _tracker.Follow(_followed.Position, dt);
 
-            var k = 1f - Mathf.Exp(-dt / _config.SmoothingSeconds);
-            ApplyZoom(k);
-            _yaw = Mathf.LerpAngle(_yaw, _yawTarget, k);
-            _pitch = Mathf.Lerp(_pitch, _pitchTarget, k);
-            _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_distance), Mathf.Log(_distanceTarget), k));
-            if (_anchored)
-            {
-                // Turning about a point: the pivot rides round it with the view, so the point stays where it is on screen.
-                _pivot = _orbitAnchor + Quaternion.Euler(_pitch, _yaw, 0f) * _orbitLocal;
-                if (!_orbiting && Mathf.Abs(Mathf.DeltaAngle(_yaw, _yawTarget)) < 0.02f && Mathf.Abs(_pitch - _pitchTarget) < 0.02f) _anchored = false;
-            }
-            else
-            {
-                _pivot = Vector3.Lerp(_pivot, _pivotTarget, _followed != null ? 1f - Mathf.Exp(-dt / 0.05f) : k);
-            }
-
+            if (_flight < 1f) Fly(dt);
+            else Ease(dt);
             Apply(dt);
         }
 
-        // One pointer, whatever the device: the mouse, or the first finger.
-        private readonly struct Pointing
-        {
-            public readonly Vector2 Position;
-            public readonly Vector2 Delta;
-            public readonly bool Pressed, Held;
+        // How much of the distance one notch of the wheel covers: a fifth from afar, a twentieth close to the subject.
+        private float Step(float timesNearest) => Mathf.Lerp(0.05f, _config.ZoomPerNotch, Mathf.Clamp01(Mathf.Log(Mathf.Max(1f, timesNearest)) / Mathf.Log(30f)));
 
-            public Pointing(Vector2 position, Vector2 delta, bool pressed, bool held)
-            {
-                Position = position;
-                Delta = delta;
-                Pressed = pressed;
-                Held = held;
-            }
+        private static float Nearest(IOrganism organism) => organism.Species.BodyLength * 1.3f;
+
+        private void FlyTo(Vector3 centre, float distance, float yaw, float pitch)
+        {
+            _zoomLeft = 0f;
+            _fromCentre = _centre;
+            _fromDistance = Mathf.Max(0.01f, _distance);
+            _fromYaw = _yaw;
+            _fromPitch = _pitch;
+            _toCentre = centre;
+            _distanceGoal = distance;
+            _yawGoal = _yaw + Mathf.DeltaAngle(_yaw, yaw);
+            _pitchGoal = pitch;
+            _flight = 0f;
         }
 
-        private void ReadInput(float dt)
+        // Stops whatever the view was still doing, exactly where it is now.
+        private void Settle()
         {
-            var mouse = Mouse.current;
-            var keyboard = Keyboard.current;
-            var touch = Touchscreen.current;
-
-            var fingers = 0;
-            if (touch != null) for (var i = 0; i < touch.touches.Count; i++) if (touch.touches[i].isInProgress) fingers++;
-
-            if (fingers >= 2)
-            {
-                ReadPinch(touch);
-                return;
-            }
-
-            if (_pinching)
-            {
-                // The second finger left: the first must not jump the view.
-                _pinching = false;
-                _leftPending = _orbiting = _panning = _pinchOnView = false;
-            }
-
-            Pointing left;
-            bool right = false, rightPressed = false, middle = false, middlePressed = false, shift = false, alt = false;
-            var scroll = 0f;
-            if (fingers == 1)
-            {
-                var primary = touch.primaryTouch;
-                left = new Pointing(primary.position.ReadValue(), primary.delta.ReadValue(), primary.press.wasPressedThisFrame, primary.press.isPressed);
-            }
-            else if (mouse != null)
-            {
-                left = new Pointing(mouse.position.ReadValue(), mouse.delta.ReadValue(), mouse.leftButton.wasPressedThisFrame, mouse.leftButton.isPressed);
-                right = mouse.rightButton.isPressed;
-                rightPressed = mouse.rightButton.wasPressedThisFrame;
-                middle = mouse.middleButton.isPressed;
-                middlePressed = mouse.middleButton.wasPressedThisFrame;
-                scroll = mouse.scroll.ReadValue().y;
-            }
-            else
-            {
-                left = default;
-            }
-
-            if (keyboard != null)
-            {
-                shift = keyboard.shiftKey.isPressed;
-                alt = keyboard.altKey.isPressed;
-            }
-
-            var position = left.Position;
-            var overInterface = _blocker.IsOverInterface(position);
-            var delta = left.Delta;
-
-            if (!overInterface)
-            {
-                if (rightPressed) BeginPan(position);
-                if (middlePressed) BeginOrbit(position);
-                if (left.Pressed)
-                {
-                    // Pinned, the animal under the pointer is the one being turned about: dragging from it turns the view.
-                    var onPinned = _followed != null && _selection.Hovered == _followed;
-                    var free = _tools.Active == ToolKind.Select && _placement.Armed == null && (_selection.Hovered == null || onPinned) && _grab.Hovered == null;
-                    if (shift) BeginPan(position);
-                    else if (alt || free)
-                    {
-                        _leftPending = true;
-                        _pressPosition = position;
-                    }
-                }
-            }
-
-            // A press becomes a drag only after the pointer has moved, so a click still selects.
-            if (_leftPending && left.Held && (position - _pressPosition).magnitude > DragThresholdPixels)
-            {
-                _leftPending = false;
-                BeginOrbit(_pressPosition);
-                delta = Vector2.zero;
-            }
-
-            var anyHeld = left.Held || middle || right;
-            if (!left.Held) _leftPending = false;
-            if (!left.Held && !middle) _orbiting = false;
-            if (!right && !(left.Held && shift)) _panning = false;
-            if (!anyHeld) _orbiting = _panning = false;
-
-            if (_orbiting)
-            {
-                _yawTarget += delta.x * _config.OrbitDegreesPerPixel;
-                _pitchTarget = Mathf.Clamp(_pitchTarget - delta.y * _config.OrbitDegreesPerPixel, -8f, 89f);
-                _pivotTarget = _orbitAnchor + Quaternion.Euler(_pitchTarget, _yawTarget, 0f) * _orbitLocal;
-            }
-            else if (_panning) Pan(delta);
-
-            if (!overInterface && Mathf.Abs(scroll) > 0.01f)
-            {
-                // The Input System reports one wheel notch as 1 on every platform; touchpads give fractions.
-                ZoomBy(Mathf.Exp(-scroll * _config.ZoomPerNotch), position);
-            }
-
-            if (keyboard == null || overInterface && !keyboard.anyKey.isPressed) return;
-            var move = Vector3.zero;
-            var flatForward = Vector3.ProjectOnPlane(Camera.transform.forward, Vector3.up).normalized;
-            var flatRight = Vector3.ProjectOnPlane(Camera.transform.right, Vector3.up).normalized;
-            if (keyboard.wKey.isPressed) move += flatForward;
-            if (keyboard.sKey.isPressed) move -= flatForward;
-            if (keyboard.dKey.isPressed) move += flatRight;
-            if (keyboard.aKey.isPressed) move -= flatRight;
-            if (keyboard.eKey.isPressed) move += Vector3.up;
-            if (keyboard.qKey.isPressed) move -= Vector3.up;
-            if (move != Vector3.zero)
-            {
-                _followed = null;
-                _anchored = false;
-                _pivotTarget += move.normalized * _distance * 0.9f * dt;
-            }
-
-            if (keyboard.fKey.wasPressedThisFrame && _selection.Selected != null) Follow(_selection.Selected);
-            if (keyboard.homeKey.wasPressedThisFrame) Overview();
-            ClampPivot();
+            _flight = 1f;
+            _zoomLeft = 0f;
+            _distanceGoal = _distance;
+            _yawGoal = _yaw;
+            _pitchGoal = _pitch;
         }
 
-        // Two fingers: the gap between them zooms about their midpoint, the midpoint itself drags the world.
-        private void ReadPinch(Touchscreen touch)
+        private void Fly(float dt)
         {
-            Vector2 a = default, b = default, da = default, db = default;
-            var found = 0;
-            for (var i = 0; i < touch.touches.Count && found < 2; i++)
-            {
-                var t = touch.touches[i];
-                if (!t.isInProgress) continue;
-                if (found == 0)
-                {
-                    a = t.position.ReadValue();
-                    da = t.delta.ReadValue();
-                }
-                else
-                {
-                    b = t.position.ReadValue();
-                    db = t.delta.ReadValue();
-                }
-
-                found++;
-            }
-
-            var mid = (a + b) * 0.5f;
-            if (!_pinching)
-            {
-                _pinching = true;
-                _leftPending = _orbiting = false;
-                _pinchOnView = !_blocker.IsOverInterface(mid);
-                // Pinned, a pinch only sets the distance; the animal stays pinned.
-                if (_pinchOnView && _followed == null)
-                {
-                    BeginPan(mid);
-                    _panning = true;
-                }
-
-                return;
-            }
-
-            if (!_pinchOnView) return;
-            var before = ((a - da) - (b - db)).magnitude;
-            var now = (a - b).magnitude;
-            if (before > 8f && now > 8f) ZoomBy(before / now, mid);
-            if (_followed != null) return;
-            Pan((da + db) * 0.5f);
-            ClampPivot();
+            _flight = Mathf.Min(1f, _flight + dt / FlightSeconds);
+            var t = _flight * _flight * _flight * (_flight * (_flight * 6f - 15f) + 10f);
+            _centre = Vector3.Lerp(_fromCentre, _followed != null ? _tracker.Position : _toCentre, t);
+            _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_fromDistance), Mathf.Log(_distanceGoal), t));
+            _yaw = Mathf.Lerp(_fromYaw, _yawGoal, t);
+            _pitch = Mathf.Lerp(_fromPitch, _pitchGoal, t);
         }
 
-        private void Pan(Vector2 delta)
+        private void Ease(float dt)
         {
-            var scale = _panDepth * Mathf.Tan(Camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f / Camera.pixelHeight;
-            _pivotTarget -= (Camera.transform.right * delta.x + Camera.transform.up * delta.y) * scale;
-        }
-
-        private void BeginOrbit(Vector2 screen)
-        {
-            _orbiting = true;
-            _panning = false;
-            // Pinned, the view turns about the animal; otherwise about what the pointer is on.
-            var anchor = _followed != null ? _followed.Position : Pick(screen, out var point) ? point : _pivotTarget;
-            if (_followed == null) Attend(anchor);
-            _orbitAnchor = anchor;
-            _orbitLocal = Quaternion.Inverse(Quaternion.Euler(_pitch, _yaw, 0f)) * (_pivot - anchor);
-            _yawTarget = _yaw;
-            _pitchTarget = _pitch;
-            _pivotTarget = _pivot;
-            _anchored = _followed == null;
-        }
-
-        private void BeginPan(Vector2 screen)
-        {
-            _panning = true;
-            _orbiting = false;
-            _anchored = false;
-            _followed = null;
-            var transform = Camera.transform;
-            _panDepth = Pick(screen, out var point) ? Mathf.Max(0.05f, Vector3.Dot(point - transform.position, transform.forward)) : _distance;
-        }
-
-        // The point under the pointer stays exactly under the pointer while the view moves in or out: the whole rig
-        // is scaled about that point, a little each frame, so the path is straight and ends where the pointer is.
-        private void ZoomBy(float ratio, Vector2 screen)
-        {
-            var current = _distanceTarget * Mathf.Exp(_zoomLeft);
-            var min = _followed != null ? MinFollowDistance(_followed) : _config.MinDistance;
-            var wanted = Mathf.Clamp(current * ratio, min, _config.MaxDistance);
-            _zoomLeft = Mathf.Log(wanted / _distanceTarget);
-            // Moving closer also brings what is under the fingers closer: the drag scale follows.
-            if (_panning) _panDepth *= wanted / current;
+            var k = 1f - Mathf.Exp(-dt / _config.SmoothingSeconds);
+            _yaw = Mathf.Lerp(_yaw, _yawGoal, k);
+            _pitch = Mathf.Lerp(_pitch, _pitchGoal, k);
             if (_followed != null)
             {
-                _zoomAnchor = _followed.Position;
+                _centre = _tracker.Position;
+                _distance = Mathf.Exp(Mathf.Lerp(Mathf.Log(_distance), Mathf.Log(_distanceGoal), k));
                 return;
             }
 
-            _anchored = false;
-            _zoomAnchor = Aim(screen);
-        }
-
-        private void ApplyZoom(float k)
-        {
             if (Mathf.Abs(_zoomLeft) < 1e-4f)
             {
                 _zoomLeft = 0f;
                 return;
             }
 
+            // The whole view is scaled about the point under the pointer, a little each frame: the camera travels a
+            // straight line to it, and the point does not move on screen.
             var step = _zoomLeft * k;
             _zoomLeft -= step;
             var s = Mathf.Exp(step);
-            _distance *= s;
-            _distanceTarget *= s;
-            if (_followed != null) return;
-            _pivot = _zoomAnchor + (_pivot - _zoomAnchor) * s;
-            _pivotTarget = _zoomAnchor + (_pivotTarget - _zoomAnchor) * s;
-            ClampPivot();
+            _centre = _zoomAnchor + (_centre - _zoomAnchor) * s;
+            _distance = _distanceGoal = _distance * s;
+            if (s <= 1f) return;
+            // Far enough out, the tank comes back to the middle of the picture.
+            var far = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_config.OverviewDistance * 0.45f, _config.OverviewDistance, _distance));
+            _centre = Vector3.Lerp(_centre, _config.OverviewPivot, far * Mathf.Clamp01((s - 1f) * 3f));
         }
 
-        private bool IsAlive(IOrganism organism)
+        private void Move(Vector3 offset)
         {
-            var organisms = _registry.Organisms;
-            for (var i = 0; i < organisms.Count; i++) if (organisms[i] == organism) return true;
-            return false;
+            var b = _layout.Interior;
+            var p = _centre + offset;
+            _centre = new Vector3(Mathf.Clamp(p.x, b.min.x - 40f, b.max.x + 40f), Mathf.Clamp(p.y, b.min.y - 10f, b.max.y + 40f), Mathf.Clamp(p.z, b.min.z - 40f, b.max.z + 40f));
         }
 
-        private float MinFollowDistance(IOrganism organism) => Mathf.Max(_config.MinDistance, organism.Species.BodyLength * 1.2f);
-
-        // What the pointer is on, as a point: a near animal, else the surface behind it, else the depth the view is
-        // focused at. The lens focuses on it too.
-        private Vector3 Aim(Vector2 screen)
+        // Puts the centre of the turntable at another depth along the line of sight. The picture does not change.
+        private void Recentre(float depth)
         {
-            if (Pick(screen, out var point, ZoomSnapPixels)) return point;
-            var ray = Camera.ScreenPointToRay(screen);
-            var plane = new Plane(Camera.transform.forward, _pivot);
-            return plane.Raycast(ray, out var along) ? ray.GetPoint(along) : _pivot;
+            var eye = Eye;
+            _distance = _distanceGoal = Mathf.Clamp(depth, _config.MinDistance * 0.5f, _config.MaxDistance);
+            _centre = eye + Forward * _distance;
         }
 
-        private bool Pick(Vector2 screen, out Vector3 point) => Pick(screen, out point, PickRadiusPixels);
+        private float DepthOf(Vector3 point) => Mathf.Max(0.05f, Vector3.Dot(point - Eye, Forward));
 
-        // An animal if one is near the pointer, else the surface behind it.
-        private bool Pick(Vector2 screen, out Vector3 point, float radiusPixels)
+        // How far away is what the middle of the picture shows. Where it shows nothing, the far side of the tank.
+        private float DepthAhead()
         {
+            var ray = new Ray(Eye, Forward);
+            if (Physics.Raycast(ray, out var hit, 5000f, _sceneMask, QueryTriggerInteraction.Ignore)) return hit.distance;
+            var bounds = _layout.Interior;
+            return bounds.IntersectRay(ray, out var enter) ? Mathf.Max(enter, 0f) + bounds.extents.z : _distance;
+        }
+
+        // What the pointer is on, as a point: an animal beside it, else the surface behind it, else the same depth as
+        // the centre. Grass is looked through: between two blades the point would jump from near to far.
+        private Vector3 Anchor(Vector2 screen)
+        {
+            var best = AnimalPixels;
             IOrganism near = null;
-            var best = radiusPixels;
             var organisms = _registry.Organisms;
             for (var i = 0; i < organisms.Count; i++)
             {
@@ -467,117 +310,75 @@ namespace SynapseWorld.Interaction
                 near = organisms[i];
             }
 
-            if (near != null)
-            {
-                point = near.Position;
-                Attend(near);
-                return true;
-            }
+            _attended = near;
+            if (near != null) return near.Position;
+            var ray = Camera.ScreenPointToRay(screen);
+            if (Physics.Raycast(ray, out var hit, 5000f, _sceneMask, QueryTriggerInteraction.Ignore)) return hit.point;
+            return new Plane(Forward, _centre).Raycast(ray, out var along) ? ray.GetPoint(along) : _centre;
+        }
 
-            if (Physics.Raycast(Camera.ScreenPointToRay(screen), out var hit, 5000f, _anchorMask, QueryTriggerInteraction.Ignore))
-            {
-                point = hit.point;
-                Attend(point);
-                return true;
-            }
-
-            point = default;
+        private bool IsAlive(IOrganism organism)
+        {
+            var organisms = _registry.Organisms;
+            for (var i = 0; i < organisms.Count; i++) if (organisms[i] == organism) return true;
             return false;
-        }
-
-        private void ClampPivot()
-        {
-            var b = _layout.Interior;
-            _pivotTarget = new Vector3(
-                Mathf.Clamp(_pivotTarget.x, b.min.x - 20f, b.max.x + 20f),
-                Mathf.Clamp(_pivotTarget.y, b.min.y - 5f, b.max.y + 20f),
-                Mathf.Clamp(_pivotTarget.z, b.min.z - 20f, b.max.z + 20f));
-        }
-
-        private void Snap()
-        {
-            _pivot = _pivotTarget;
-            _distance = _clearDistance = _focusDistance = _distanceTarget;
-            _yaw = _yawTarget;
-            _pitch = _pitchTarget;
-            Apply(0f);
         }
 
         private void Apply(float dt)
         {
+            if (_followed == null) StayAboveGround(dt);
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            var back = rotation * Vector3.back;
+            var forward = rotation * Vector3.forward;
+            var eye = _centre - forward * _distance;
+            Camera.transform.SetPositionAndRotation(eye, rotation);
 
-            // The camera stays out of solid things: it comes forward at once and eases back out. Stems and blades are
-            // capsules and too thin to matter; the view passes through them instead of jumping.
-            var radius = Mathf.Clamp(_distance * 0.04f, 0.02f, 3f);
-            var clear = _distance;
-            var hits = Physics.SphereCastNonAlloc(_pivot, radius, back, _hits, _distance, _solidMask, QueryTriggerInteraction.Ignore);
-            var nearest = float.MaxValue;
-            for (var i = 0; i < hits; i++)
-            {
-                if (_hits[i].collider is CapsuleCollider || _hits[i].distance <= 0f) continue;
-                nearest = Mathf.Min(nearest, _hits[i].distance);
-            }
-
-            if (nearest < float.MaxValue) clear = Mathf.Max(nearest, Mathf.Min(_distance, _config.MinDistance));
-            _clearDistance = clear < _clearDistance || dt <= 0f ? clear : Mathf.Min(clear, Mathf.Lerp(_clearDistance, clear, 1f - Mathf.Exp(-dt / 0.2f)));
-            var position = _pivot + back * _clearDistance;
-
-            Camera.transform.SetPositionAndRotation(position, rotation);
-            Camera.nearClipPlane = Mathf.Clamp(_clearDistance * 0.02f, 0.003f, 5f);
-            Camera.farClipPlane = Mathf.Max(900f, _clearDistance * 30f);
-            PullFocus(position, rotation * Vector3.forward, dt);
-            ClearSightLine();
-        }
-
-        // Foliage and banks between the lens and the pinned animal dissolve; unpinned nothing does.
-        private void ClearSightLine()
-        {
-            if (_followed == null)
-            {
-                Shader.SetGlobalVector(SubjectId, Vector4.zero);
-                return;
-            }
-
-            var position = _followed.Position;
-            Shader.SetGlobalVector(SubjectId, new Vector4(position.x, position.y, position.z, Mathf.Max(0.3f, _followed.Species.BodyLength * 0.8f)));
-        }
-
-        private void PullFocus(Vector3 position, Vector3 forward, float dt)
-        {
-            if (_depthOfField == null) return;
-
-            // Focus on the pinned animal, else on what was last pointed at while it is in view, else straight ahead.
             var subject = _followed ?? _attended;
-            var target = _clearDistance;
-            if (subject != null) target = Vector3.Dot(subject.Position - position, forward);
-            else if (_hasAttendedPoint && InView(_attendedPoint)) target = Vector3.Dot(_attendedPoint - position, forward);
-            else if (Physics.Raycast(position, forward, out var ahead, 5000f, _anchorMask, QueryTriggerInteraction.Ignore)) target = ahead.distance;
-            if (subject != null && !InView(subject.Position) && _followed == null) target = _clearDistance;
-            target = Mathf.Max(target, 0.12f);
-            _focusDistance = dt <= 0f ? target : Mathf.Exp(Mathf.Lerp(Mathf.Log(_focusDistance), Mathf.Log(target), 1f - Mathf.Exp(-dt / FocusSeconds)));
+            var depth = _distance;
+            var radius = 0f;
+            if (_followed != null) radius = Mathf.Max(0.25f, _followed.Species.BodyLength * 0.75f);
+            if (subject != null)
+            {
+                var ahead = Vector3.Dot(subject.Position - eye, forward);
+                if (ahead > 0f) depth = ahead;
+            }
 
-            var strength = MacroBlur * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(MacroFullDistance, MacroNoneDistance, _clearDistance));
-            _depthOfField.active = strength > 0.02f;
-            if (!_depthOfField.active) return;
-
-            // URP computes blur = (1 - focus / depth) * A * F / (P - F), with F the focal length in metres and A the
-            // focal length over the f-number, in millimetres. Solve for the lens that gives the wanted strength.
-            var p = _focusDistance;
-            var fNumber = Mathf.Clamp(90f / (strength * p), 1f, 32f);
-            var kn = strength * fNumber;
-            var focal = Mathf.Clamp((-kn + Mathf.Sqrt(kn * kn + 4000f * kn * p)) * 0.5f, 1f, 300f);
-            _depthOfField.mode.Override(DepthOfFieldMode.Bokeh);
-            _depthOfField.focusDistance.Override(p);
-            _depthOfField.focalLength.Override(focal);
-            _depthOfField.aperture.Override(fNumber);
+            _lens.Look(subject != null ? subject.Position : _centre, radius, depth, dt);
         }
 
-        private bool InView(Vector3 point)
+        // A free view stays above the soil: turned down to it, it slides along the ground instead of going under.
+        private void StayAboveGround(float dt)
         {
-            var v = Camera.WorldToViewportPoint(point);
-            return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
+            var lowest = LowestPitch(_pitch);
+            if (lowest <= _pitch) return;
+            _pitchGoal = Mathf.Max(_pitchGoal, lowest);
+            _pitch = dt <= 0f ? lowest : Mathf.Lerp(_pitch, lowest, 1f - Mathf.Exp(-dt / 0.05f));
+        }
+
+        private float LowestPitch(float pitch)
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                var eye = _centre - Quaternion.Euler(pitch, _yaw, 0f) * Vector3.forward * _distance;
+                var floor = Floor(eye) + Mathf.Max(0.3f, _distance * 0.02f);
+                if (eye.y >= floor) break;
+                var needed = Mathf.Asin(Mathf.Clamp((floor - _centre.y) / _distance, -1f, 1f)) * Mathf.Rad2Deg;
+                if (needed <= pitch + 0.01f) break;
+                pitch = Mathf.Min(needed, PitchMax);
+            }
+
+            return pitch;
+        }
+
+        // The soil inside the tank, the bench outside, and a slope between the two.
+        private float Floor(Vector3 eye)
+        {
+            var b = _layout.Interior;
+            var dx = Mathf.Max(0f, Mathf.Max(b.min.x - eye.x, eye.x - b.max.x));
+            var dz = Mathf.Max(0f, Mathf.Max(b.min.z - eye.z, eye.z - b.max.z));
+            var outside = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 25f);
+            if (outside >= 1f) return BenchTop;
+            var ground = _layout.GroundHeight(Mathf.Clamp(eye.x, b.min.x, b.max.x), Mathf.Clamp(eye.z, b.min.z, b.max.z));
+            return Mathf.Lerp(ground, BenchTop, Mathf.SmoothStep(0f, 1f, outside));
         }
     }
 }

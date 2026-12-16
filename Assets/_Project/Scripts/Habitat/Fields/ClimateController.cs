@@ -54,11 +54,12 @@ namespace SynapseWorld.Habitat.Fields
             if (_state.DayNightCycle) daylight = Mathf.Max(0.004f, Curves.Smoothstep(-0.05f, 0.35f, Mathf.Sin((_state.TimeOfDay - 6f) / 12f * Mathf.PI)));
             var level = _state.LightLevel * daylight;
             var colour = SpectrumColour(_state);
-            _rig.SetLamp(_config.LampDirection, colour, 0.15f + level * 3.2f);
+            _rig.SetLamp(_config.LampDirection, colour, 0.15f + level * 2.9f);
 
             var night = new Color(0.05f, 0.07f, 0.12f);
-            var sky = Color.Lerp(night, colour * 0.55f, Mathf.Sqrt(level));
-            _rig.SetAmbient(sky, sky * 0.6f, new Color(0.10f, 0.08f, 0.06f) * (0.2f + level));
+            // The room lights the tank from all sides, and the soil throws some of it back up.
+            var sky = Color.Lerp(night, colour * 0.95f, Mathf.Sqrt(level));
+            _rig.SetAmbient(sky, sky * 0.72f, new Color(0.26f, 0.21f, 0.16f) * (0.2f + level));
 
             Shader.SetGlobalFloat(MoistureId, _state.SoilMoisture);
             var wind = AirField.WindVector(_state);

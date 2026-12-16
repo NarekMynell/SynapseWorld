@@ -3,8 +3,7 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // On a screen too narrow for the three columns the bar keeps only its icons, and the side panels start hidden so the
-    // tank has the whole screen; the Panels button brings them back.
+    // On a small screen the bar keeps its icons and drops the words, and the panels leave more room for the tank.
     internal sealed class CompactPresenter : ITickable
     {
         // Interface units: the layout is scaled with the screen, so this is a narrow window, not a count of pixels.
@@ -27,7 +26,6 @@ namespace SynapseWorld.UI.Presenters
             _decided = true;
             _compact = compact;
             root.EnableInClassList("sw-compact", compact);
-            if (compact) _layout.ShowPanels(false);
         }
     }
 }

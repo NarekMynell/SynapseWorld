@@ -1,5 +1,6 @@
 using System;
 using MessagePipe;
+using SynapseWorld.Habitat;
 using SynapseWorld.Organisms;
 using SynapseWorld.Organisms.Messages;
 
@@ -13,7 +14,7 @@ namespace SynapseWorld.Interaction
         {
             _subscription = removed.Subscribe(message =>
             {
-                if (message.Organism == Selected) Select(null);
+                if (message.Organism == Selected) Clear();
                 if (message.Organism == Hovered) Hovered = null;
             });
         }
@@ -22,17 +23,32 @@ namespace SynapseWorld.Interaction
 
         public IOrganism Selected { get; private set; }
 
+        public IHabitatProp SelectedThing { get; private set; }
+
         public IOrganism Hovered { get; private set; }
 
-        public void Select(IOrganism organism)
+        public IHabitatProp HoveredThing { get; private set; }
+
+        public void Select(IOrganism organism) => Set(organism, null);
+
+        public void Select(IHabitatProp thing) => Set(null, thing);
+
+        public void Clear() => Set(null, null);
+
+        public void Hover(IOrganism organism, IHabitatProp thing)
         {
-            if (Selected == organism) return;
-            Selected = organism;
-            Changed?.Invoke();
+            Hovered = organism;
+            HoveredThing = organism == null ? thing : null;
         }
 
-        public void Hover(IOrganism organism) => Hovered = organism;
-
         public void Dispose() => _subscription.Dispose();
+
+        private void Set(IOrganism organism, IHabitatProp thing)
+        {
+            if (Selected == organism && SelectedThing == thing) return;
+            Selected = organism;
+            SelectedThing = thing;
+            Changed?.Invoke();
+        }
     }
 }

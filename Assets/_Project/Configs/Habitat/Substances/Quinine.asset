@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Quinine
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Quinine 10 mM
-  _description: Bitter; aversive to flies (bitter GRNs) and worms (ASH).
+  _displayName: Bitter drop
+  _description: Quinine, 10 mM. Flies and worms draw back from it.
   _shape: 0
   _radius: 2.5
   _color: {r: 0.9, g: 0.93, b: 0.86, a: 0.6}

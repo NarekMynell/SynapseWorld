@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Nectar
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
   _displayName: Nectar
-  _description: Floral sugar with phenylacetaldehyde.
+  _description: Flower sugar with a floral scent.
   _shape: 0
   _radius: 0.8
   _color: {r: 0.98, g: 0.92, b: 0.6, a: 0.7}

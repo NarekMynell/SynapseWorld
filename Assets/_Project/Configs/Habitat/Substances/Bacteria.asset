@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Bacteria
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: E. coli OP50 lawn
-  _description: Bacterial food of C. elegans; diacetyl, ammonia, CO2.
+  _displayName: Bacteria
+  _description: A lawn of E. coli OP50, the food of laboratory worms. Worms slow down on it.
   _shape: 4
   _radius: 14
   _color: {r: 0.58, g: 0.54, b: 0.42, a: 1}

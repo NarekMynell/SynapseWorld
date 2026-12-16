@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Diacetyl
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Diacetyl spot
-  _description: 'Buttery odour: attracts C. elegans via AWA, activates fly VA2 (Or92a).'
+  _displayName: Butter scent
+  _description: Diacetyl. Bacteria give it off, and worms are drawn to it.
   _shape: 0
   _radius: 1.5
   _color: {r: 0.98, g: 0.92, b: 0.55, a: 0.7}

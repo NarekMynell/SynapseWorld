@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Salt
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: NaCl crystal
-  _description: Dissolves into the moist substrate as a gradient for chemotaxis (ASE).
+  _displayName: Salt crystal
+  _description: Sodium chloride. It dissolves into moist soil as a gradient that worms can follow.
   _shape: 2
   _radius: 1.2
   _color: {r: 0.95, g: 0.95, b: 0.97, a: 1}

@@ -61,11 +61,21 @@ namespace SynapseWorld.UI
             return slider;
         }
 
+        public static void Toggle(VisualElement parent, string name, bool value, Action<bool> changed)
+        {
+            var row = Box("sw-toggle-row");
+            row.Add(Text(name, "sw-muted"));
+            var toggle = new Toggle { value = value };
+            toggle.RegisterValueChangedCallback(e => changed(e.newValue));
+            row.Add(toggle);
+            parent.Add(row);
+        }
+
         public static VisualElement Section(VisualElement parent, string title, string aside = null)
         {
             var section = Box("sw-section");
             var head = Box("sw-section-title");
-            head.Add(Text(title.ToUpperInvariant(), "sw-caps"));
+            head.Add(Text(title, "sw-caps"));
             if (aside != null) head.Add(Text(aside, "sw-caps"));
             section.Add(head);
             parent.Add(section);

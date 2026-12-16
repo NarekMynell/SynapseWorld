@@ -6,6 +6,8 @@ namespace SynapseWorld.Habitat.Fields
     {
         private const float SoilHardness = 0.35f;
         private const float AtmosphericOxygen = 20.9f;
+        // What has soaked into the soil is tasted on the soil, not on a blade above it.
+        private const float SoakedReach = 1.2f;
 
         private readonly IHabitatLayout _layout;
         private readonly IAirField _air;
@@ -63,12 +65,13 @@ namespace SynapseWorld.Habitat.Fields
             var hardness = submerged ? 0f : SoilHardness;
             var moisture = submerged ? 1f : climate.SoilMoisture;
             var items = _items.Items;
+            var onSoil = submerged || position.y - _layout.GroundHeight(position.x, position.z) < SoakedReach;
             for (var i = 0; i < items.Count; i++)
             {
                 var item = items[i];
                 var s = item.Substance;
-                var distance = Vector3.Distance(position, item.Position);
-                var outside = Mathf.Max(0f, distance - s.Radius);
+                var outside = item.DistanceTo(position);
+                if (outside > 0f && !onSoil) continue;
                 var spread = Mathf.Max(0.5f, s.Spread);
                 var w = outside <= 0f ? 1f : Mathf.Exp(-outside * outside / (2f * spread * spread)) * moisture;
                 if (w < 1e-3f) continue;

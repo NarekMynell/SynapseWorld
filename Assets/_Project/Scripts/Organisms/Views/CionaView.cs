@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using SynapseWorld.Core.Extensions;
+using SynapseWorld.Core.Meshes;
 using SynapseWorld.Organisms.Ciona;
 using SynapseWorld.Organisms.Core;
 using UnityEngine;
@@ -16,6 +18,8 @@ namespace SynapseWorld.Organisms.Views
         private Collider _collider;
         private float _wave;
 
+        private MeshFilter[] _parts;
+
         public Collider Collider => _collider;
 
         public void Bind(ICionaPose pose, Mesh tail, Collider hitbox)
@@ -25,6 +29,7 @@ namespace SynapseWorld.Organisms.Views
             _rest = tail.vertices;
             _bent = new Vector3[_rest.Length];
             _collider = hitbox;
+            _parts = GetComponentsInChildren<MeshFilter>();
             Present();
         }
 
@@ -44,6 +49,11 @@ namespace SynapseWorld.Organisms.Views
             _tail.vertices = _bent;
             _tail.RecalculateNormals();
             _tail.RecalculateBounds();
+        }
+
+        public void AppendShapes(List<DrawnShape> shapes)
+        {
+            foreach (var part in _parts) shapes.Add(new DrawnShape(part.sharedMesh, part.transform.localToWorldMatrix));
         }
 
         public void Dispose()

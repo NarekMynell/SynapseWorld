@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using SynapseWorld.Core.Extensions;
+using SynapseWorld.Core.Meshes;
 using SynapseWorld.Organisms.Core;
 using SynapseWorld.Organisms.Platynereis;
 using UnityEngine;
@@ -17,6 +19,8 @@ namespace SynapseWorld.Organisms.Views
         private Collider _collider;
         private MaterialPropertyBlock _block;
 
+        private MeshFilter[] _parts;
+
         public Collider Collider => _collider;
 
         public void Bind(IPlatynereisPose pose, MeshRenderer body, Transform[] chaetae, Collider hitbox)
@@ -25,6 +29,7 @@ namespace SynapseWorld.Organisms.Views
             _body = body;
             _chaetae = chaetae;
             _collider = hitbox;
+            _parts = GetComponentsInChildren<MeshFilter>();
             _restRotation = new Quaternion[chaetae.Length];
             for (var i = 0; i < chaetae.Length; i++) _restRotation[i] = chaetae[i].localRotation;
             _block = new MaterialPropertyBlock();
@@ -41,6 +46,11 @@ namespace SynapseWorld.Organisms.Views
                 var side = _chaetae[i].localPosition.x < 0f ? -1f : 1f;
                 _chaetae[i].localRotation = Quaternion.Euler(0f, side * 55f * _pose.Chaetae, 0f) * _restRotation[i];
             }
+        }
+
+        public void AppendShapes(List<DrawnShape> shapes)
+        {
+            foreach (var part in _parts) shapes.Add(new DrawnShape(part.sharedMesh, part.transform.localToWorldMatrix));
         }
 
         public void Dispose()

@@ -24,7 +24,7 @@ namespace SynapseWorld.Habitat.Fields
             _climate = climate;
             _stimuli = stimuli;
             _layout = layout;
-            _occluders = LayerMask.GetMask(HabitatLayers.Habitat);
+            _occluders = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Foliage);
         }
 
         public float Daylight

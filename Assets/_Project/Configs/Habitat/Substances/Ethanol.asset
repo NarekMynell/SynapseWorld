@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Ethanol
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Ethanol 10%
-  _description: Volatile alcohol of fermentation.
+  _displayName: Alcohol
+  _description: Ethanol, 10 %, as fermenting fruit gives off.
   _shape: 0
   _radius: 2.5
   _color: {r: 0.9, g: 0.92, b: 0.95, a: 0.5}

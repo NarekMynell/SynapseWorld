@@ -25,10 +25,10 @@ namespace SynapseWorld.UI.Presenters
         public void Start()
         {
             _overlay = Widgets.Box("sw-loading");
-            var panel = Widgets.Box("sw-loading-panel");
+            var panel = Widgets.Box("sw-loading-panel", "sw-panel");
             var brand = Widgets.Box("sw-brand");
             var logo = new GlyphElement(Glyph.Logo);
-            logo.style.color = new Color(1f, 0.54f, 0.24f);
+            logo.AddToClassList("sw-brand-mark");
             brand.Add(logo);
             brand.Add(Widgets.Text("SynapseWorld", "sw-brand-name", "sw-medium"));
             panel.Add(brand);
@@ -50,7 +50,7 @@ namespace SynapseWorld.UI.Presenters
         private void OnProgress(StartupProgressed message)
         {
             _fill.style.width = Length.Percent(Mathf.Clamp01(message.Progress) * 100f);
-            _stage.text = message.Stage.ToUpperInvariant();
+            _stage.text = message.Stage;
             if (message.Progress < 1f || _overlay.panel == null) return;
             _overlay.style.opacity = 0f;
             _overlay.pickingMode = PickingMode.Ignore;

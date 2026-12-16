@@ -87,7 +87,7 @@ Shader "SynapseWorld/Water"
                 float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 400.0) * light.shadowAttenuation;
                 float3 col = lerp(water, reflected, fresnel) + spec * light.color * 2.0;
                 col = lerp(col, col * 0.1, _SW_XRay);
-                return half4(col, 1.0);
+                return half4(SWFinite(col), 1.0);
             }
             ENDHLSL
         }

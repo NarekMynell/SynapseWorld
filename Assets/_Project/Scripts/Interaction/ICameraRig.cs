@@ -7,6 +7,7 @@ namespace SynapseWorld.Interaction
     {
         Camera Camera { get; }
 
+        // How far away the thing the view is centred on is, millimetres.
         float Distance { get; }
 
         bool IsFollowing { get; }
@@ -14,11 +15,8 @@ namespace SynapseWorld.Interaction
         // The animal the view is pinned to, if any.
         IOrganism Followed { get; }
 
-        // Moves the view to look at a point from the given distance.
+        // Flies to look at a point from the given distance.
         void Focus(Vector3 point, float distance);
-
-        // Keeps a point sharp without moving the camera: what the user last pointed at.
-        void Attend(Vector3 point);
 
         // Keeps an animal sharp wherever it goes, without moving the camera.
         void Attend(IOrganism organism);

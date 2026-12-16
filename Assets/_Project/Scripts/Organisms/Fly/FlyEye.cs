@@ -26,7 +26,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public FlyEye()
         {
-            _mask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Organisms);
+            _mask = LayerMask.GetMask(HabitatLayers.Habitat, HabitatLayers.Foliage, HabitatLayers.Organisms);
             for (var eye = 0; eye < 2; eye++)
             {
                 var side = eye == 0 ? -1f : 1f;

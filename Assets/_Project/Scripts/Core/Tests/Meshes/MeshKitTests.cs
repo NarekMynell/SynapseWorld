@@ -30,6 +30,17 @@ namespace SynapseWorld.Core.Tests.Meshes
             new LoftSection(-1f, 0.2f, 0.2f, 0.2f), new LoftSection(0f, 1f, 1f, 0.8f), new LoftSection(1f, 0.2f, 0.2f, 0.2f),
         }, 16));
 
+        [Test]
+        public void SawnEnds_AreLitAsPlanes()
+        {
+            var mesh = MeshKit.Tube(new[] { Vector3.zero, Vector3.up * 2f }, new[] { 1f, 1f }, 16);
+            var normals = mesh.normals;
+            var triangles = mesh.triangles;
+            var ends = triangles.Length - 16 * 3;
+            for (var i = ends; i < triangles.Length; i++) Assert.That(Vector3.Dot(normals[triangles[i]], Vector3.up), Is.GreaterThan(0.999f));
+            Object.DestroyImmediate(mesh);
+        }
+
         // For a convex shape, every face normal points away from the centre.
         private static void AssertOutward(Mesh mesh)
         {

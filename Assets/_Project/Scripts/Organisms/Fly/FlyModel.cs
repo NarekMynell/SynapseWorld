@@ -29,6 +29,7 @@ namespace SynapseWorld.Organisms.Fly
         private const float MealSeconds = 45f;
         private const float Daylight = 40f;
         private const float ArousalSeconds = 8f;
+        private const float SwingSeconds = 0.07f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
@@ -43,6 +44,10 @@ namespace SynapseWorld.Organisms.Fly
         private Vector3 _position;
         private Quaternion _rotation;
         private Vector3 _velocity;
+        // Stepping from the ground onto a stem, the feet find the new surface at once but the body swings over to it: what
+        // is left of that swing, as an offset and a turn from where the body is heading.
+        private Vector3 _lagging;
+        private Quaternion _turning = Quaternion.identity;
         private FlyState _state = FlyState.Standing;
         private float _speed;
         private float _hunger = 0.6f;
@@ -65,9 +70,9 @@ namespace SynapseWorld.Organisms.Fly
             Settle();
         }
 
-        public Vector3 Position => _position;
+        public Vector3 Position => _position + _lagging;
 
-        public Quaternion Rotation => _rotation;
+        public Quaternion Rotation => Quaternion.Normalize(_turning * _rotation);
 
         public float Speed => _speed;
 
@@ -83,7 +88,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public IReadOnlyList<NeuralChannel> Channels => _channels;
 
-        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(_position + _rotation * FlyAnatomy.BrainOffset, Quaternion.Normalize(_rotation), Vector3.one);
+        public Matrix4x4 BodyToWorld => Matrix4x4.TRS(Position + Rotation * FlyAnatomy.BrainOffset, Rotation, Vector3.one);
 
         public IReadOnlyList<Vector3> Feet => _feet;
 
@@ -109,11 +114,26 @@ namespace SynapseWorld.Organisms.Fly
             if (dt <= 0f) return;
             Time += dt;
             ReadDescendingDrive(dt);
-            if (_state == FlyState.Flying) Fly(dt);
-            else Walk(dt);
+            var was = _position;
+            var faced = _rotation;
+            var walking = _state != FlyState.Flying;
+            if (walking) Walk(dt);
+            else Fly(dt);
+            SwingOver(was, faced, walking, dt);
         }
 
         public void Touch(Vector3 point, float force) => _bristleTouch = Mathf.Max(_bristleTouch, force);
+
+        private void SwingOver(Vector3 was, Quaternion faced, bool walking, float dt)
+        {
+            var keep = Mathf.Exp(-dt / SwingSeconds);
+            _lagging *= keep;
+            _turning = Quaternion.Slerp(Quaternion.identity, _turning, keep);
+            if (!walking) return;
+            var jump = was - _position;
+            if (jump.magnitude > Mathf.Max(0.12f, Mathf.Abs(_walkSpeed) * dt * 3f)) _lagging = Vector3.ClampMagnitude(_lagging + jump, 2.5f);
+            if (Quaternion.Angle(faced, _rotation) > Mathf.Max(6f, Mathf.Abs(_turn) * dt * 2f)) _turning = _turning * faced * Quaternion.Inverse(_rotation);
+        }
 
         private void UpdateArousal(float dt)
         {

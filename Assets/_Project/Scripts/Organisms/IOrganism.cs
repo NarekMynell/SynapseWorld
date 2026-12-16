@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SynapseWorld.Core.Meshes;
 using SynapseWorld.Organisms.Configs;
 using UnityEngine;
 
@@ -22,5 +24,8 @@ namespace SynapseWorld.Organisms
         string Behaviour { get; }
 
         Bounds Bounds { get; }
+
+        // Adds the meshes the animal is drawn with, as they are posed now.
+        void AppendShapes(List<DrawnShape> shapes);
     }
 }

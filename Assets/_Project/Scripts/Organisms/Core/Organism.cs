@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SynapseWorld.Core.Meshes;
 using SynapseWorld.Neuro.Display;
 using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
@@ -60,6 +61,8 @@ namespace SynapseWorld.Organisms.Core
         public Matrix4x4 BodyToWorld => Model.BodyToWorld;
 
         public Bounds WorldBounds => Model.Bounds;
+
+        public void AppendShapes(List<DrawnShape> shapes) => View.AppendShapes(shapes);
 
         public void Touch(Vector3 point, float force) => Model.Touch(point, force);
 

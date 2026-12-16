@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Mould
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Mould patch
-  _description: Streptomyces-like geosmin source; flies avoid it (Or56a).
+  _displayName: Mould
+  _description: A patch that gives off geosmin, the smell of damp earth. Flies avoid food that has it.
   _shape: 4
   _radius: 6
   _color: {r: 0.55, g: 0.6, b: 0.55, a: 1}

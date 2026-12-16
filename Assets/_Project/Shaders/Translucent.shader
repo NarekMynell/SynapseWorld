@@ -104,7 +104,7 @@ Shader "SynapseWorld/Translucent"
 
             half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
-                float3 n = normalize(i.normalWS) * (isFrontFace ? 1.0 : -1.0);
+                float3 n = SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float ndv = saturate(dot(n, v));
                 float fresnel = pow(1.0 - ndv, 3.0);
@@ -172,7 +172,7 @@ Shader "SynapseWorld/Translucent"
 
                 col = lerp(col, col * 0.2, _SW_XRay * 0.7);
                 alpha *= lerp(1.0, 0.35, _SW_XRay);
-                return half4(col, alpha);
+                return half4(SWFinite(col), alpha);
             }
             ENDHLSL
         }
@@ -218,7 +218,7 @@ Shader "SynapseWorld/Translucent"
             HLSLPROGRAM
             #pragma vertex Vertex
             #pragma fragment Fragment
-            half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target { return half4(normalize(i.normalWS) * (isFrontFace ? 1.0 : -1.0), 0); }
+            half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target { return half4(SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0), 0); }
             ENDHLSL
         }
     }

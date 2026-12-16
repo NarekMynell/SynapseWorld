@@ -55,6 +55,9 @@ namespace SynapseWorld.App.Editor
             var simulation = Asset<SimulationConfig>(Configs + "/Simulation/SimulationConfig.asset");
             var interaction = Asset<InteractionConfig>(Configs + "/Interaction/InteractionConfig.asset");
             Set(interaction, "_overlayShader", Shader("Overlay"));
+            Set(interaction, "_outlineShader", Shader("Outline"));
+            Set(interaction, "_minDistance", 1.5f);
+            Set(interaction, "_zoomPerNotch", 0.2f);
             var ui = Asset<UiConfig>(Configs + "/UI/UiConfig.asset");
             Set(ui, "_styles", AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Styles/SynapseWorld.uss"));
 
@@ -80,46 +83,46 @@ namespace SynapseWorld.App.Editor
         private static HabitatConfig HabitatAssets()
         {
             var s = Configs + "/Habitat/Substances/";
-            var sucrose = Substance(s + "Sucrose.asset", "Sucrose 200 mM", "Sweet drop; attractive to flies, triggers proboscis extension.", SubstanceShape.Drop, 2.5f,
+            var sucrose = Substance(s + "Sucrose.asset", "Sugar water", "Sucrose, 200 mM. A hungry fly that steps in it puts out its proboscis and drinks.", SubstanceShape.Drop, 2.5f,
                 new Color(0.86f, 0.9f, 0.95f, 0.6f), Color.white, 200f, 0f, 0f, 1f, 0f, 0f, 0f, 3f, new OdorEmission[0], 0f, 1f);
-            var salt = Substance(s + "Salt.asset", "NaCl crystal", "Dissolves into the moist substrate as a gradient for chemotaxis (ASE).", SubstanceShape.Crystal, 1.2f,
+            var salt = Substance(s + "Salt.asset", "Salt crystal", "Sodium chloride. It dissolves into moist soil as a gradient that worms can follow.", SubstanceShape.Crystal, 1.2f,
                 new Color(0.95f, 0.95f, 0.97f, 1f), Color.white, 0f, 1000f, 0f, 0f, 0f, 0f, 0.9f, 12f, new OdorEmission[0], 0f, 0f);
-            var quinine = Substance(s + "Quinine.asset", "Quinine 10 mM", "Bitter; aversive to flies (bitter GRNs) and worms (ASH).", SubstanceShape.Drop, 2.5f,
+            var quinine = Substance(s + "Quinine.asset", "Bitter drop", "Quinine, 10 mM. Flies and worms draw back from it.", SubstanceShape.Drop, 2.5f,
                 new Color(0.9f, 0.93f, 0.86f, 0.6f), Color.white, 0f, 0f, 10f, 1f, 0f, 0f, 0f, 3f, new OdorEmission[0], 0f, 0f);
-            var vinegar = Substance(s + "Vinegar.asset", "Cider vinegar", "Acetic acid with ethyl acetate and ethanol: a classic fly attractant.", SubstanceShape.Drop, 3f,
+            var vinegar = Substance(s + "Vinegar.asset", "Vinegar", "Cider vinegar: acetic acid, ethyl acetate and alcohol, the smell of fermenting fruit.", SubstanceShape.Drop, 3f,
                 new Color(0.86f, 0.62f, 0.25f, 0.7f), Color.white, 5f, 0f, 0f, 0.9f, 50f, 0f, 0f, 4f,
                 new[] { new OdorEmission(Odorant.AceticAcid, 400f), new OdorEmission(Odorant.EthylAcetate, 120f), new OdorEmission(Odorant.Ethanol, 60f) }, 0f, 0f);
-            var banana = Substance(s + "Banana.asset", "Ripe banana", "Fermenting fruit: esters, ethanol and acetic acid; sugars on contact.", SubstanceShape.Slice, 11f,
+            var banana = Substance(s + "Banana.asset", "Banana slice", "Ripe fruit: sweet to the touch, and it smells of esters, alcohol and acetic acid.", SubstanceShape.Slice, 11f,
                 new Color(0.96f, 0.90f, 0.68f, 1f), new Color(0.93f, 0.78f, 0.22f, 1f), 400f, 0f, 0f, 0.7f, 2f, 0.1f, 0.3f, 6f,
                 new[] { new OdorEmission(Odorant.IsoamylAcetate, 300f), new OdorEmission(Odorant.Ethanol, 120f), new OdorEmission(Odorant.EthylAcetate, 80f), new OdorEmission(Odorant.AceticAcid, 30f), new OdorEmission(Odorant.EthylButyrate, 40f) }, 0f, 1f);
-            var apple = Substance(s + "Apple.asset", "Apple wedge", "Fruit esters and green-leaf volatiles.", SubstanceShape.Slice, 9f,
+            var apple = Substance(s + "Apple.asset", "Apple slice", "Sweet and juicy, with fruit esters and a green-leaf scent.", SubstanceShape.Slice, 9f,
                 new Color(0.97f, 0.94f, 0.80f, 1f), new Color(0.62f, 0.09f, 0.07f, 1f), 300f, 0f, 0f, 0.8f, 5f, 0f, 0.4f, 5f,
                 new[] { new OdorEmission(Odorant.EthylButyrate, 160f), new OdorEmission(Odorant.Hexenal, 30f), new OdorEmission(Odorant.Ethanol, 40f) }, 0f, 1f);
-            var yeast = Substance(s + "Yeast.asset", "Baker's yeast", "Saccharomyces paste: ethanol, CO2 and esters; the fly's main food.", SubstanceShape.Paste, 3.5f,
+            var yeast = Substance(s + "Yeast.asset", "Yeast", "Baker's yeast paste, the main food of fruit flies. It gives off alcohol, carbon dioxide and esters.", SubstanceShape.Paste, 3.5f,
                 new Color(0.93f, 0.86f, 0.68f, 1f), new Color(0.82f, 0.72f, 0.52f, 1f), 20f, 0f, 0f, 0.6f, 3f, 0f, 0.15f, 4f,
                 new[] { new OdorEmission(Odorant.Ethanol, 300f), new OdorEmission(Odorant.CarbonDioxide, 5000f), new OdorEmission(Odorant.EthylAcetate, 150f), new OdorEmission(Odorant.AceticAcid, 60f), new OdorEmission(Odorant.Diacetyl, 10f) }, 0f, 1f);
-            var bacteria = Substance(s + "Bacteria.asset", "E. coli OP50 lawn", "Bacterial food of C. elegans; diacetyl, ammonia, CO2.", SubstanceShape.Lawn, 14f,
+            var bacteria = Substance(s + "Bacteria.asset", "Bacteria", "A lawn of E. coli OP50, the food of laboratory worms. Worms slow down on it.", SubstanceShape.Lawn, 14f,
                 new Color(0.58f, 0.54f, 0.42f, 1f), new Color(0.50f, 0.47f, 0.37f, 1f), 0f, 0f, 0f, 0.9f, 0f, 1f, 0.05f, 2f,
                 new[] { new OdorEmission(Odorant.Diacetyl, 6f), new OdorEmission(Odorant.Ammonia, 10f), new OdorEmission(Odorant.IsoamylAlcohol, 8f), new OdorEmission(Odorant.CarbonDioxide, 600f) }, 0f, 1f);
-            var water = Substance(s + "Water.asset", "Water drop", "Pure water: water GRNs in flies.", SubstanceShape.Drop, 2.5f,
+            var water = Substance(s + "Water.asset", "Water", "Pure water.", SubstanceShape.Drop, 2.5f,
                 new Color(0.84f, 0.9f, 0.96f, 0.5f), Color.white, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 3f, new OdorEmission[0], 0f, 0f);
-            var ethanol = Substance(s + "Ethanol.asset", "Ethanol 10%", "Volatile alcohol of fermentation.", SubstanceShape.Drop, 2.5f,
+            var ethanol = Substance(s + "Ethanol.asset", "Alcohol", "Ethanol, 10 %, as fermenting fruit gives off.", SubstanceShape.Drop, 2.5f,
                 new Color(0.9f, 0.92f, 0.95f, 0.5f), Color.white, 0f, 0f, 0f, 0.9f, 0f, 0f, 0f, 3f, new[] { new OdorEmission(Odorant.Ethanol, 600f) }, 0f, 0f);
-            var diacetyl = Substance(s + "Diacetyl.asset", "Diacetyl spot", "Buttery odour: attracts C. elegans via AWA, activates fly VA2 (Or92a).", SubstanceShape.Drop, 1.5f,
+            var diacetyl = Substance(s + "Diacetyl.asset", "Butter scent", "Diacetyl. Bacteria give it off, and worms are drawn to it.", SubstanceShape.Drop, 1.5f,
                 new Color(0.98f, 0.92f, 0.55f, 0.7f), Color.white, 0f, 0f, 0f, 0.2f, 0f, 0f, 0f, 2f, new[] { new OdorEmission(Odorant.Diacetyl, 200f) }, 0f, 0f);
-            var nonanone = Substance(s + "Nonanone.asset", "2-Nonanone spot", "Repels C. elegans via AWB.", SubstanceShape.Drop, 1.5f,
+            var nonanone = Substance(s + "Nonanone.asset", "2-Nonanone", "A scent worms turn away from.", SubstanceShape.Drop, 1.5f,
                 new Color(0.82f, 0.88f, 0.98f, 0.7f), Color.white, 0f, 0f, 0f, 0.2f, 0f, 0f, 0f, 2f, new[] { new OdorEmission(Odorant.Nonanone, 150f) }, 0f, 0f);
-            var benzaldehyde = Substance(s + "Benzaldehyde.asset", "Benzaldehyde spot", "Almond odour sensed by AWC (worm) and Or10a (fly).", SubstanceShape.Drop, 1.5f,
+            var benzaldehyde = Substance(s + "Benzaldehyde.asset", "Almond scent", "Benzaldehyde, the smell of bitter almonds.", SubstanceShape.Drop, 1.5f,
                 new Color(0.95f, 0.9f, 0.8f, 0.7f), Color.white, 0f, 0f, 0f, 0.2f, 0f, 0f, 0f, 2f, new[] { new OdorEmission(Odorant.Benzaldehyde, 150f) }, 0f, 0f);
-            var mould = Substance(s + "Mould.asset", "Mould patch", "Streptomyces-like geosmin source; flies avoid it (Or56a).", SubstanceShape.Lawn, 6f,
+            var mould = Substance(s + "Mould.asset", "Mould", "A patch that gives off geosmin, the smell of damp earth. Flies avoid food that has it.", SubstanceShape.Lawn, 6f,
                 new Color(0.55f, 0.6f, 0.55f, 1f), new Color(0.35f, 0.4f, 0.36f, 1f), 0f, 0f, 2f, 0.3f, 0f, 0.3f, 0.1f, 2f, new[] { new OdorEmission(Odorant.Geosmin, 120f) }, 0f, 0f);
-            var nectar = Substance(s + "Nectar.asset", "Nectar", "Floral sugar with phenylacetaldehyde.", SubstanceShape.Drop, 0.8f,
+            var nectar = Substance(s + "Nectar.asset", "Nectar", "Flower sugar with a floral scent.", SubstanceShape.Drop, 0.8f,
                 new Color(0.98f, 0.92f, 0.6f, 0.7f), Color.white, 600f, 0f, 0f, 0.6f, 0f, 0f, 0f, 1f, new[] { new OdorEmission(Odorant.Phenylacetaldehyde, 25f) }, 0f, 1f);
 
-            var candy = Substance(s + "Candy.asset", "Fruit candy", "A boiled sweet: hard sucrose with a trace of fruit esters. Flies taste it with their feet and lick it.", SubstanceShape.Drop, 3f,
+            var candy = Substance(s + "Candy.asset", "Candy", "A boiled sweet: hard sugar with a trace of fruit scent. Flies taste it with their feet.", SubstanceShape.Sweet, 3f,
                 new Color(0.86f, 0.16f, 0.2f, 0.9f), new Color(1f, 0.55f, 0.5f, 1f), 900f, 0f, 0f, 0.05f, 2f, 0f, 0.85f, 1.5f,
                 new[] { new OdorEmission(Odorant.EthylButyrate, 25f), new OdorEmission(Odorant.IsoamylAcetate, 15f) }, 0f, 1f);
-            var syrup = Substance(s + "Syrup.asset", "Sugar syrup", "A drop of thick sucrose syrup, about 1.5 M.", SubstanceShape.Drop, 2.2f,
+            var syrup = Substance(s + "Syrup.asset", "Syrup", "Thick sugar syrup, about 1.5 M sucrose.", SubstanceShape.Drop, 2.2f,
                 new Color(0.86f, 0.62f, 0.2f, 0.8f), Color.white, 1500f, 0f, 0f, 0.55f, 0f, 0f, 0f, 2.5f, new OdorEmission[0], 0f, 1f);
 
             var config = Asset<HabitatConfig>(Configs + "/Habitat/HabitatConfig.asset");
@@ -272,6 +275,7 @@ namespace SynapseWorld.App.Editor
             layers.GetArrayElementAtIndex(8).stringValue = HabitatLayers.Habitat;
             layers.GetArrayElementAtIndex(9).stringValue = HabitatLayers.Glass;
             layers.GetArrayElementAtIndex(10).stringValue = HabitatLayers.Organisms;
+            layers.GetArrayElementAtIndex(11).stringValue = HabitatLayers.Foliage;
             tags.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -382,6 +386,14 @@ namespace SynapseWorld.App.Editor
             var serialized = new SerializedObject(target);
             var property = serialized.FindProperty(field) ?? throw new System.ArgumentException($"{target.GetType().Name} has no field {field}");
             property.objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Set(Object target, string field, float value)
+        {
+            var serialized = new SerializedObject(target);
+            var property = serialized.FindProperty(field) ?? throw new System.ArgumentException($"{target.GetType().Name} has no field {field}");
+            property.floatValue = value;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

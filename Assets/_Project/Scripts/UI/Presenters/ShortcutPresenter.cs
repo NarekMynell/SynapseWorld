@@ -1,58 +1,36 @@
 using SynapseWorld.Audio;
-using SynapseWorld.Interaction;
-using SynapseWorld.Organisms;
 using SynapseWorld.Simulation;
 using UnityEngine.InputSystem;
 using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
+    // The few keys that save a trip to the bar. Everything they do has a button.
     internal sealed class ShortcutPresenter : ITickable
     {
-        private readonly float[] _speeds = { 0.1f, 0.25f, 0.5f, 1f, 2f };
-
-        private readonly IToolbox _tools;
         private readonly ISimulationClock _clock;
         private readonly ISimulationControl _control;
         private readonly INeuralView _neural;
         private readonly ISoundscape _sound;
         private readonly IHelpView _help;
-        private readonly IUiLayout _layout;
 
-        public ShortcutPresenter(IToolbox tools, ISimulationClock clock, ISimulationControl control, INeuralView neural, ISoundscape sound, IHelpView help,
-            IUiLayout layout)
+        public ShortcutPresenter(ISimulationClock clock, ISimulationControl control, INeuralView neural, ISoundscape sound, IHelpView help)
         {
-            _tools = tools;
             _clock = clock;
             _control = control;
             _neural = neural;
             _sound = sound;
             _help = help;
-            _layout = layout;
         }
 
         public void Tick()
         {
-            var k = Keyboard.current;
-            if (k == null) return;
-            if (k.vKey.wasPressedThisFrame) _tools.Use(ToolKind.Select);
-            if (k.tKey.wasPressedThisFrame) _tools.Use(ToolKind.Touch);
-            if (k.pKey.wasPressedThisFrame) _tools.Use(ToolKind.Pipette);
-            if (k.hKey.wasPressedThisFrame) _tools.Use(ToolKind.Heat);
-            if (k.lKey.wasPressedThisFrame) _tools.Use(ToolKind.Light);
-            if (k.kKey.wasPressedThisFrame) _tools.Use(ToolKind.Tap);
-            if (k.gKey.wasPressedThisFrame) _tools.Use(ToolKind.Air);
-            if (k.xKey.wasPressedThisFrame) _tools.Use(ToolKind.Remove);
-            if (k.spaceKey.wasPressedThisFrame) _control.SetPaused(!_clock.IsPaused);
-            if (k.nKey.wasPressedThisFrame) _neural.Toggle();
-            if (k.mKey.wasPressedThisFrame) _sound.BioacousticMonitor = !_sound.BioacousticMonitor;
-            if (k.slashKey.wasPressedThisFrame) _help.Toggle();
-            if (k.tabKey.wasPressedThisFrame) _layout.ShowPanels(!_layout.PanelsShown);
-            if (k.digit1Key.wasPressedThisFrame) _control.SetSpeed(_speeds[0]);
-            if (k.digit2Key.wasPressedThisFrame) _control.SetSpeed(_speeds[1]);
-            if (k.digit3Key.wasPressedThisFrame) _control.SetSpeed(_speeds[2]);
-            if (k.digit4Key.wasPressedThisFrame) _control.SetSpeed(_speeds[3]);
-            if (k.digit5Key.wasPressedThisFrame) _control.SetSpeed(_speeds[4]);
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.spaceKey.wasPressedThisFrame) _control.SetPaused(!_clock.IsPaused);
+            if (keys.nKey.wasPressedThisFrame) _neural.Toggle();
+            if (keys.mKey.wasPressedThisFrame) _sound.BioacousticMonitor = !_sound.BioacousticMonitor;
+            if (keys.slashKey.wasPressedThisFrame) _help.Toggle();
         }
     }
 }

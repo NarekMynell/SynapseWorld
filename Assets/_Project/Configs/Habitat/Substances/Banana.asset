@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Banana
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Ripe banana
-  _description: 'Fermenting fruit: esters, ethanol and acetic acid; sugars on contact.'
+  _displayName: Banana slice
+  _description: 'Ripe fruit: sweet to the touch, and it smells of esters, alcohol and acetic acid.'
   _shape: 3
   _radius: 11
   _color: {r: 0.96, g: 0.9, b: 0.68, a: 1}

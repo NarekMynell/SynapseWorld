@@ -32,7 +32,8 @@ namespace SynapseWorld.Core.Meshes
             return Build("Ellipsoid", vertices, normals, uvs, null, triangles);
         }
 
-        public static Mesh Rock(float radius, int seed, float roughness = 0.35f, int subdivisions = 2, Vector3? squash = null)
+        // `grain` is how fine the unevenness is: low for broad, worn shapes, high for broken ones.
+        public static Mesh Rock(float radius, int seed, float roughness = 0.35f, int subdivisions = 2, Vector3? squash = null, float grain = 1.6f)
         {
             Icosphere(subdivisions, out var vertices, out var triangles);
             var scale = squash ?? new Vector3(1f, 0.7f, 0.9f);
@@ -40,7 +41,7 @@ namespace SynapseWorld.Core.Meshes
             for (var i = 0; i < vertices.Count; i++)
             {
                 var d = vertices[i];
-                var n = Noise(d * 1.6f + offset) * 0.65f + Noise(d * 4.1f + offset * 1.7f) * 0.35f;
+                var n = Noise(d * grain + offset) * 0.65f + Noise(d * grain * 2.56f + offset * 1.7f) * 0.35f;
                 vertices[i] = Vector3.Scale(d, scale) * radius * (1f + (n - 0.5f) * 2f * roughness);
             }
 
@@ -135,9 +136,9 @@ namespace SynapseWorld.Core.Meshes
             var triangles = ShellTriangles(sides, path.Count - 1);
             if (capEnds)
             {
-                AddCap(vertices, normals, uvs, colours, triangles, path[0], (path[0] - path[1]).normalized, 0, sides, true);
+                AddCap(vertices, normals, uvs, colours, triangles, path[0], (path[0] - path[1]).normalized, 0, sides, true, true);
                 var last = path.Count - 1;
-                AddCap(vertices, normals, uvs, colours, triangles, path[last], (path[last] - path[last - 1]).normalized, last * (sides + 1), sides, false);
+                AddCap(vertices, normals, uvs, colours, triangles, path[last], (path[last] - path[last - 1]).normalized, last * (sides + 1), sides, false, true);
             }
 
             return Build("Tube", vertices, normals, uvs, colours, triangles);
@@ -179,8 +180,8 @@ namespace SynapseWorld.Core.Meshes
             var triangles = ShellTriangles(sides, sections.Count - 1);
             var first = sections[0];
             var last = sections[sections.Count - 1];
-            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, first.Lift, first.Along), Vector3.back, 0, sides, true);
-            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, last.Lift, last.Along), Vector3.forward, (sections.Count - 1) * (sides + 1), sides, false);
+            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, first.Lift, first.Along), Vector3.back, 0, sides, true, false);
+            AddCap(vertices, normals, uvs, colours, triangles, new Vector3(0f, last.Lift, last.Along), Vector3.forward, (sections.Count - 1) * (sides + 1), sides, false, false);
             return Build("Loft", vertices, normals, uvs, colours, triangles);
         }
 
@@ -334,13 +335,30 @@ namespace SynapseWorld.Core.Meshes
             return triangles;
         }
 
+        // Closes one end. A sawn-off end (flat) has its own rim, so it is lit as the plane it is; sharing the rim with the
+        // side would shade it like a bowl. The end of a rounded body shares it.
         private static void AddCap(List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<Color> colours, List<int> triangles,
-            Vector3 centre, Vector3 normal, int ringStart, int sides, bool flip)
+            Vector3 centre, Vector3 normal, int ringStart, int sides, bool flip, bool flat)
         {
+            if (flat)
+            {
+                var rim = vertices.Count;
+                for (var s = 0; s <= sides; s++)
+                {
+                    var a = (float)s / sides * Mathf.PI * 2f;
+                    vertices.Add(vertices[ringStart + s]);
+                    normals.Add(normal);
+                    uvs.Add(new Vector2(0.5f + 0.5f * Mathf.Cos(a), 0.5f + 0.5f * Mathf.Sin(a)));
+                    colours.Add(colours[ringStart + s]);
+                }
+
+                ringStart = rim;
+            }
+
             var centreIndex = vertices.Count;
             vertices.Add(centre);
             normals.Add(normal);
-            uvs.Add(new Vector2(0.5f, flip ? 0f : 1f));
+            uvs.Add(flat ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, flip ? 0f : 1f));
             colours.Add(new Color(flip ? 0f : 1f, 0, 0, 1));
             for (var s = 0; s < sides; s++)
             {

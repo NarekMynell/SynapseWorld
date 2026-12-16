@@ -22,11 +22,16 @@ namespace SynapseWorld.Interaction
             builder.RegisterInstance(_config);
             builder.Register<Toolbox>(Lifetime.Singleton).As<IToolbox>();
             builder.Register<Selection>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register<PropGrab>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register(r => new CameraRig(_config, _camera, _volume, r.Resolve<IPointerBlocker>(), r.Resolve<ISelection>(), r.Resolve<IToolbox>(), r.Resolve<IPlacement>(),
-                r.Resolve<IPropGrab>(), r.Resolve<IOrganismRegistry>(), r.Resolve<IHabitatLayout>()), Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<Placement>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<ScenePicker>(Lifetime.Singleton).As<IScenePicker>();
+            builder.Register<ToolUse>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<PlacementUse>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<ICameraLens>(_ => new CameraLens(_camera, _volume), Lifetime.Singleton);
+            builder.Register(r => new CameraRig(_config, _camera, r.Resolve<IOrganismRegistry>(), r.Resolve<IHabitatLayout>(), r.Resolve<ICameraLens>()), Lifetime.Singleton).AsImplementedInterfaces();
+            // The pointer decides whose the button is before the camera looks at it.
             builder.Register<PointerController>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<CameraInput>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<SelectionOutline>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<InteractionOverlay>(Lifetime.Singleton).AsImplementedInterfaces();
         }
     }

@@ -23,7 +23,7 @@ MonoBehaviour:
   _bodyLength: 1
   _maxCount: 30
   _accent: {r: 0.62, g: 0.86, b: 0.55, a: 1}
-  _neuralNoise: 1.75
+  _neuralNoise: 2
   _weightPerUnit: 0.275
   _adaptation: 0
   _sensoryGain: 1

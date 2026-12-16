@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Yeast
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Baker's yeast
-  _description: 'Saccharomyces paste: ethanol, CO2 and esters; the fly''s main food.'
+  _displayName: Yeast
+  _description: Baker's yeast paste, the main food of fruit flies. It gives off alcohol, carbon dioxide and esters.
   _shape: 1
   _radius: 3.5
   _color: {r: 0.93, g: 0.86, b: 0.68, a: 1}

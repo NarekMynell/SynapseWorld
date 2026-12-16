@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fceda76722daf604180a35359c5e2aac, type: 3}
   m_Name: InteractionConfig
   m_EditorClassIdentifier: SynapseWorld.Interaction::SynapseWorld.Interaction.Configs.InteractionConfig
-  _minDistance: 0.3
+  _minDistance: 1.5
   _maxDistance: 650
-  _orbitDegreesPerPixel: 0.22
-  _zoomPerNotch: 0.15
+  _zoomPerNotch: 0.2
   _smoothingSeconds: 0.09
   _overviewPivot: {x: 0, y: 38, z: -6}
   _overviewDistance: 360
   _overviewAngles: {x: 24, y: -18}
   _overlayShader: {fileID: 4800000, guid: 6d0e6422ef0648248b488a4ff9d8270f, type: 3}
+  _outlineShader: {fileID: 4800000, guid: ebeb7d430196d9b48aa32e2de98c3ad1, type: 3}

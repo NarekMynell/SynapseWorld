@@ -1,26 +1,23 @@
+using System.Collections.Generic;
+using SynapseWorld.Core.Meshes;
 using UnityEngine;
 
 namespace SynapseWorld.Habitat.Items
 {
     internal interface IHabitatItemView
     {
-        IHabitatItem Item { get; }
+        Transform Root { get; }
 
-        void Bind(IHabitatItem item);
-
-        void ShowAmount(float amount);
+        // Where the item is now: it moves when it is a solid thing, or lies on one.
+        Vector3 Position { get; }
 
         Collider[] Colliders { get; }
 
-        // Where the item is now: it moves when it is a rigid body.
-        Vector3 Position { get; }
+        void ShowAmount(float amount);
 
-        // Gives the item weight: from now on, put down, it falls and rolls.
-        void MakeRigid(IRigidPropFactory factory);
+        void Lay(Vector3 position, Vector3 normal);
 
-        void Place(Vector3 position, Vector3 normal);
-
-        void SetCarried(bool carried);
+        void AppendShapes(List<DrawnShape> shapes);
 
         void Dispose();
     }

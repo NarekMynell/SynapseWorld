@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b107098b3dc40514d99d15b5eafb294f, type: 3}
   m_Name: Apple
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
-  _displayName: Apple wedge
-  _description: Fruit esters and green-leaf volatiles.
+  _displayName: Apple slice
+  _description: Sweet and juicy, with fruit esters and a green-leaf scent.
   _shape: 3
   _radius: 9
   _color: {r: 0.97, g: 0.94, b: 0.8, a: 1}
