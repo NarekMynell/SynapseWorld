@@ -9,6 +9,8 @@ namespace SynapseWorld.Organisms.Core
     {
         IOrganismView CreateWorm(IWormPose pose);
 
+        IOrganismView CreateMaleWorm(IMaleWormPose pose);
+
         IOrganismView CreateFly(IFlyPose pose);
 
         IOrganismView CreateCiona(ICionaPose pose);

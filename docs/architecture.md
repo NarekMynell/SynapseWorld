@@ -40,12 +40,16 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Irradiance with occlusion | `ILightModel` | `LightModel` | `EnvironmentProbe` |
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
-| Habitat | A loose thing that can be carried to a new place | `IHabitatProp` | `HabitatItem`, `BodyProp` | interaction |
+| Habitat | A loose thing: what it is, where, and the shape it is drawn with | `IHabitatProp` | `HabitatItem`, `BodyProp` | interaction, UI |
 | Habitat | Finding the loose thing behind a collider, or listing them | `IHabitatProps` | `HabitatProps` | interaction |
-| Habitat | Registering loose things, and following the ones in motion | `IPropRegistry` | `HabitatProps` | items, terrarium builder |
-| Habitat | Following a loose thing under gravity until it rests | `IMovingProp` | `RigidProp` | prop registry |
-| Habitat | Giving a loose thing weight: hold, place, release | `IRigidProp` | `RigidProp` | props, items |
-| Habitat | Attaching a rigid body to a loose thing | `IRigidPropFactory` | `RigidPropFactory` | terrarium builder, item factory |
+| Habitat | Registering loose things | `IPropRegistry` | `HabitatProps` | items, terrarium builder |
+| Habitat | Carrying a loose thing with the pointer, through free space only | `IPropHand` | `PropHand` | interaction, UI |
+| Habitat | What the hand needs of the thing it holds | `IHeldProp` | `HabitatItem`, `BodyProp` | `PropHand` |
+| Habitat | The rigid body of a loose thing and its solid shape | `ILooseBody` | `LooseBody` | physics, hand, props |
+| Habitat | Giving a loose thing a rigid body | `ILooseBodyFactory` | `LooseBodyFactory` | terrarium builder, item factory |
+| Habitat | Gravity and buoyancy for the bodies that are awake | `IHabitatPhysics` | `HabitatPhysics` | hand, items |
+| Habitat | Letting everything come to rest before the start | `ISettling` | `HabitatPhysics` | terrarium builder |
+| Habitat | Which things are in motion, and how fast | `IMovingThings` | `HabitatPhysics` | organism contact |
 | Habitat | Moving one instance of a scattered draw | `IScatterInstances` | `ScatterBatch` | `BodyProp` |
 | Habitat | One placed substance | `IHabitatItem` | `HabitatItem` | organisms, fields |
 | Habitat | An item its registry owns and releases | `IOwnedHabitatItem` | `HabitatItem` | `HabitatItems` |
@@ -81,9 +85,14 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Organisms | Sound and vibration made | `IAcousticSource` | `Organism` | audio |
 | Organisms | All animals | `IOrganismRegistry` | `OrganismSpawner` | interaction, UI, audio |
 | Organisms | Adding and removing animals | `IOrganismSpawner` | `OrganismSpawner` | interaction, UI, App |
-| Organisms | Body, senses and motor program | `IOrganismModel` | `WormModel`, `FlyModel`, `CionaModel`, `PlatynereisModel` | organism phases |
+| Organisms | Bringing an animal a mate | `IMatchmaker` | `Matchmaker` | interaction |
+| Organisms | Body, senses and motor program | `IOrganismModel` | `HermaphroditeModel`, `MaleModel`, `FlyModel`, `CionaModel`, `PlatynereisModel` | organism phases |
+| Organisms | Where a mate is set down beside an animal | `IPairable` | `HermaphroditeModel`, `MaleModel` | `Matchmaker` |
+| Organisms | What a male meets of a hermaphrodite | `IMate` | `HermaphroditeModel` | `MaleTail`, `WormMeeting` |
+| Organisms | Being told which hermaphrodite is nearest | `ISuitor` | `MaleModel` | `WormMeeting` |
+| Organisms | Senses and muscles of the male tail | `IMaleTail` | `MaleTail` | `MaleModel` |
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
-| Organisms | Poses for the views | `IWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |
+| Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |
 | Organisms | Population for the phases | `IOrganismPopulation` | `OrganismSpawner` | organism phases |
 | Organisms | Building animals | `IOrganismFactory` | `OrganismFactory` | `OrganismSpawner` |
 | Organisms | Building their views | `IOrganismViewFactory` | `OrganismViewFactory` | `OrganismFactory` |
@@ -91,8 +100,14 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Interaction | Camera | `ICameraRig` | `CameraRig` | UI |
 | Interaction | The part of the screen the camera draws into | `IViewport` | `CameraRig` | UI status bar |
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
-| Interaction | The loose thing under the pointer and the one being carried | `IPropGrab` | `PropGrab` | camera rig, overlay |
-| Interaction | Setting what is hovered and carried | `IPropGrabControl` | `PropGrab` | pointer controller |
+| Interaction | Turning, moving and zooming the view | `ICameraMotion` | `CameraRig` | camera input |
+| Interaction | Focus, depth of field and clipping | `ICameraLens` | `CameraLens` | camera rig |
+| Interaction | Whether a press belongs to a thing, a tool or the view | `IPointerClaim` | `PointerController` | camera input |
+| Interaction | What is under the pointer | `IScenePicker` | `ScenePicker` | pointer controller |
+| Interaction | Using the armed tool on it | `IToolUse` | `ToolUse` | pointer controller |
+| Interaction | Putting the armed animal down | `IPlacementUse` | `PlacementUse` | pointer controller |
+| Interaction | Bringing a mate with one click | `IPairing` | `PlacementUse` | UI |
+| Interaction | Taking an animal or a substance out | `IRemoval` | `ToolUse` | UI |
 | Interaction | Tools and their settings | `IToolbox` | `Toolbox` | UI, pointer |
 | Interaction | Placing animals | `IPlacement` | `Placement` | UI, camera, overlay, pointer |
 | Interaction | Placement preview | `IPlacementPreview` | `Placement` | `PointerController` |
@@ -103,8 +118,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | UI | Screen regions | `IUiLayout` | `UiLayout` | presenters |
 | UI | Nervous-system view switch | `INeuralView` | `NeuralViewPresenter` | presenters |
 | UI | Help screen | `IHelpView` | `HelpPresenter` | presenters |
-| UI | A mark that shows where one animal is, when it is picked from the list | `IMarkers` | `MarkerPresenter` | roster |
-| UI | Environment controls | `IEnvironmentPanel` | `EnvironmentPanel` | `InspectorPresenter` |
+| UI | A page of the dock: animals, food, stimuli, climate | `IDockPage` | `AnimalsPage`, `FoodPage`, `StimuliPage`, `ClimatePage` | `DockPresenter` |
 
 ## Data
 

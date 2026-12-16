@@ -20,6 +20,7 @@ namespace SynapseWorld.Organisms.Core
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
         private static readonly int DetailId = Shader.PropertyToID("_DetailMap");
+        private static readonly int MaleId = Shader.PropertyToID("_Male");
 
         private readonly List<Material> _owned = new List<Material>();
         private readonly Texture2D _wingMap;
@@ -27,9 +28,12 @@ namespace SynapseWorld.Organisms.Core
         public OrganismMaterials(OrganismsConfig config)
         {
             Worm = Translucent(config, "Nematode", 0, new Color(0.82f, 0.81f, 0.74f, 1f), new Color(0.30f, 0.215f, 0.12f, 1f), 0.5f);
+            WormMale = Translucent(config, "Nematode male", 0, new Color(0.82f, 0.81f, 0.74f, 1f), new Color(0.30f, 0.215f, 0.12f, 1f), 0.5f);
+            WormMale.SetFloat(MaleId, 1f);
             Larva = Translucent(config, "Ascidian skin", 1, new Color(0.83f, 0.80f, 0.68f, 1f), new Color(0.74f, 0.62f, 0.40f, 1f), 0.4f);
             Tunic = Translucent(config, "Tunic", 1, new Color(0.86f, 0.90f, 0.92f, 1f), new Color(0.86f, 0.90f, 0.92f, 1f), 0.08f);
             Tunic.renderQueue = Larva.renderQueue + 1;
+            Tunic.SetFloat(CullId, 2f);
             AnnelidSkin = Translucent(config, "Annelid skin", 1, new Color(0.74f, 0.72f, 0.48f, 1f), new Color(0.58f, 0.50f, 0.24f, 1f), 0.58f);
             Cilia = Translucent(config, "Cilia", 3, new Color(0.92f, 0.94f, 0.90f, 1f), new Color(0.92f, 0.94f, 0.90f, 1f), 0.62f);
             Cilia.SetFloat(CullId, 0f);
@@ -55,6 +59,8 @@ namespace SynapseWorld.Organisms.Core
         }
 
         public Material Worm { get; }
+
+        public Material WormMale { get; }
 
         public Material Larva { get; }
 

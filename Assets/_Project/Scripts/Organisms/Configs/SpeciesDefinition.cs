@@ -16,6 +16,8 @@ namespace SynapseWorld.Organisms.Configs
         [SerializeField, Min(0.05f)] private float _bodyLength = 1f;
         [SerializeField, Min(1)] private int _maxCount = 20;
         [SerializeField] private Color _accent = Color.white;
+        [Tooltip("The other sex of the animal, when the tank has it.")]
+        [SerializeField] private SpeciesDefinition _mate;
 
         [Header("Neural model")]
         [Tooltip("Graded networks: synaptic noise current, pA. Spiking networks: background event rate, Hz. Whole-brain GPU network: size of one background synaptic event, mV.")]
@@ -47,6 +49,8 @@ namespace SynapseWorld.Organisms.Configs
 
         public Color Accent => _accent;
 
+        public SpeciesDefinition Mate => _mate;
+
         public float NeuralNoise => _neuralNoise;
 
         public float WeightPerUnit => _weightPerUnit;
@@ -56,6 +60,8 @@ namespace SynapseWorld.Organisms.Configs
         public float SensoryGain => _sensoryGain;
 
 #if UNITY_EDITOR
+        public void PairWith(SpeciesDefinition mate) => _mate = mate;
+
         public void Configure(SpeciesKind kind, string common, string scientific, string stage, string summary, string file, string citation,
             HabitatNeed habitat, float length, int maxCount, Color accent, float noise, float weight, float adaptation, float sensoryGain)
         {

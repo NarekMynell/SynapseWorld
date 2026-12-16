@@ -10,7 +10,7 @@ const MUSCLE = /^(d|v)BWM(L|R)(\d+)$/;
 const MOTOR_INDEXED = /^(AS|DA|DB|DD|VA|VB|VC|VD)0?(\d+)$/;
 
 // Cook names VA01 / dBWML1 become OpenWorm names VA1 / MDL01.
-function canonicalName(name) {
+export function canonicalName(name) {
   const muscle = MUSCLE.exec(name);
   if (muscle) return `M${muscle[1].toUpperCase()}${muscle[2]}${muscle[3].padStart(2, '0')}`;
   const motor = MOTOR_INDEXED.exec(name);
@@ -69,7 +69,8 @@ function sheetRows(path, sheet) {
   return XLSX.utils.sheet_to_json(book.Sheets[sheet], { header: 1 });
 }
 
-export function buildCelegans(cache) {
+// What both sexes share: where the cells are, which transmitter each uses, and the predicted sign of each connection.
+export function readShared(cache) {
   const nml = readFileSync(`${cache}/celegans/c302_A_Full.net.nml`, 'utf8');
   const cells = [...nml.matchAll(/<population id="([^"]+)"[\s\S]*?<location x="([^"]+)" y="([^"]+)" z="([^"]+)"/g)]
     .map(m => ({ name: m[1], p: [Number(m[2]), Number(m[3]), Number(m[4])] }));
@@ -84,32 +85,6 @@ export function buildCelegans(cache) {
 
   const ntRows = sheetRows(`${cache}/celegans/fenyves/s003`, '1. NT expr');
   const dominantNt = new Map(ntRows.slice(1).filter(r => r[0]).map(r => [canonicalName(String(r[0]).trim()), String(r[1] ?? '').trim()]));
-
-  const builder = new ConnectomeBuilder({
-    species: 'celegans',
-    scientificName: 'Caenorhabditis elegans',
-    stage: 'adult hermaphrodite',
-    bodyLengthMm: 1.0,
-    positionFrame: { axis: 'z', headZ: toBody([0, headY, 0]).z, tailZ: toBody([0, tailY, 0]).z },
-    credits: [
-      'Cook SJ et al. (2019) Whole-animal connectomes of both Caenorhabditis elegans sexes. Nature 571:63-71',
-      'Fenyves BG et al. (2020) Synaptic polarity and sign-balance prediction using gene expression data in the C. elegans chemical synapse neuronal connectome network. PLoS Comput Biol 16:e1007974',
-      'Wicks SR, Roehrig CJ, Rankin CH (1996) A dynamic network simulation of the nematode tap withdrawal circuit: predictions concerning synaptic function using behavioral criteria. J Neurosci 16:4017-4031',
-      'Chalfie M et al. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964',
-      'Gleeson P et al. (2018) c302: a multiscale framework for modelling the nervous system of C. elegans. Phil Trans R Soc B 373:20170379',
-    ],
-  });
-
-  for (const cell of cells) {
-    const body = toBody(cell.p);
-    builder.addNeuron({
-      name: cell.name,
-      type: typeOf(cell.name),
-      cls: classify(cell.name), side: side(cell.name),
-      nt: classify(cell.name) === NeuronClass.Muscle ? Transmitter.Unknown : TRANSMITTERS[dominantNt.get(cell.name)] ?? Transmitter.Unknown,
-      ...body,
-    });
-  }
 
   // Predicted polarity per connection: NT+receptor first, NT-only second.
   const signs = new Map();
@@ -126,6 +101,47 @@ export function buildCelegans(cache) {
     if (!signs.has(key) && (polarity === '+' || polarity === '-')) signs.set(key, polarity === '+' ? 1 : -1);
   }
 
+  const transmitterOf = name => classify(name) === NeuronClass.Muscle ? Transmitter.Unknown : TRANSMITTERS[dominantNt.get(name)] ?? Transmitter.Unknown;
+  const frame = { axis: 'z', headZ: toBody([0, headY, 0]).z, tailZ: toBody([0, tailY, 0]).z };
+  return { cells, toBody, signs, transmitterOf, frame };
+}
+
+// The sign a connection has in the simulation: predicted where a prediction exists, else from the transmitter; the touch
+// receptors act on the opposing command pathway as inhibitors (see above).
+export function signOf(pre, post, transmitter, signs) {
+  const predicted = signs.get(`${pre}>${post}`);
+  const sign = predicted ?? (transmitter === Transmitter.GABA ? -1 : 1);
+  const opposing = TOUCH_RECEPTORS.test(pre) && TAP_CIRCUIT_TARGETS.test(post);
+  return { sign: opposing ? -1 : sign, predicted: predicted !== undefined, turned: opposing && sign > 0 };
+}
+
+export function describe(name) {
+  return { type: typeOf(name), cls: classify(name), side: side(name) };
+}
+
+export function buildCelegans(cache) {
+  const { cells, toBody, signs, transmitterOf, frame } = readShared(cache);
+
+  const builder = new ConnectomeBuilder({
+    species: 'celegans',
+    scientificName: 'Caenorhabditis elegans',
+    stage: 'adult hermaphrodite',
+    bodyLengthMm: 1.0,
+    positionFrame: frame,
+    credits: [
+      'Cook SJ et al. (2019) Whole-animal connectomes of both Caenorhabditis elegans sexes. Nature 571:63-71',
+      'Fenyves BG et al. (2020) Synaptic polarity and sign-balance prediction using gene expression data in the C. elegans chemical synapse neuronal connectome network. PLoS Comput Biol 16:e1007974',
+      'Wicks SR, Roehrig CJ, Rankin CH (1996) A dynamic network simulation of the nematode tap withdrawal circuit: predictions concerning synaptic function using behavioral criteria. J Neurosci 16:4017-4031',
+      'Chalfie M et al. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964',
+      'Gleeson P et al. (2018) c302: a multiscale framework for modelling the nervous system of C. elegans. Phil Trans R Soc B 373:20170379',
+    ],
+  });
+
+  for (const cell of cells) {
+    const body = toBody(cell.p);
+    builder.addNeuron({ name: cell.name, ...describe(cell.name), nt: transmitterOf(cell.name), ...body });
+  }
+
   let unsigned = 0;
   let touchCircuitEdges = 0, touchCircuitSynapses = 0;
   const edges = readFileSync(`${cache}/celegans/herm_full_edgelist.csv`, 'utf8').split(/\r?\n/).slice(1).filter(Boolean);
@@ -137,16 +153,9 @@ export function buildCelegans(cache) {
     const a = builder.indexOf(pre), b = builder.indexOf(post);
     if (type === 'electrical') { builder.addGap(a, b, weight); continue; }
 
-    let sign = signs.get(`${pre}>${post}`);
-    if (sign === undefined) {
-      const nt = builder.neurons[a].nt;
-      sign = nt === Transmitter.GABA ? -1 : 1;
-      unsigned++;
-    }
-    if (TOUCH_RECEPTORS.test(pre) && TAP_CIRCUIT_TARGETS.test(post)) {
-      if (sign > 0) { touchCircuitEdges++; touchCircuitSynapses += weight; }
-      sign = -1;
-    }
+    const { sign, predicted, turned } = signOf(pre, post, builder.neurons[a].nt, signs);
+    if (!predicted) unsigned++;
+    if (turned) { touchCircuitEdges++; touchCircuitSynapses += weight; }
     builder.addChemical(a, b, sign * weight);
   }
 
@@ -156,7 +165,7 @@ export function buildCelegans(cache) {
   return builder;
 }
 
-function readMorphology(cache, name, toBody) {
+export function readMorphology(cache, name, toBody) {
   let text;
   try { text = readFileSync(`${cache}/celegans/morphology/${name}.cell.nml`, 'utf8'); } catch { return []; }
   const segments = [...text.matchAll(/<segment id="(\d+)"[^>]*>([\s\S]*?)<\/segment>/g)].map(m => {
@@ -180,8 +189,8 @@ function readMorphology(cache, name, toBody) {
   return points;
 }
 
-function addGroups(b) {
-  const pick = names => names.map(n => b.indexOf(n));
+export function addGroups(b) {
+  const pick = names => names.filter(n => b.byName.has(n)).map(n => b.indexOf(n));
   const all = b.neurons.map((n, i) => ({ ...n, i }));
   const byPrefix = re => all.filter(n => re.test(n.name)).map(n => n.i);
 

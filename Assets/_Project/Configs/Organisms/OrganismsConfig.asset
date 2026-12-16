@@ -17,6 +17,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1cd80dbfa8154904c8a9b77be17f2655, type: 2}
   - {fileID: 11400000, guid: 5532da153e149eb4b9ec63e2e4574966, type: 2}
   - {fileID: 11400000, guid: fc220938e7b66074d8a9518add132bc3, type: 2}
+  - {fileID: 11400000, guid: 20d3f52a6279dc6489f92f16d4831411, type: 2}
   _creatureShader: {fileID: 4800000, guid: f856b49795a896949920d1edee28d1ca, type: 3}
   _translucentShader: {fileID: 4800000, guid: d77c66e3dac40f34d9fe1225e658ec43, type: 3}
   _overlayShader: {fileID: 4800000, guid: 6d0e6422ef0648248b488a4ff9d8270f, type: 3}

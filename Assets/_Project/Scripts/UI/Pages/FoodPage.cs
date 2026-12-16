@@ -30,7 +30,7 @@ namespace SynapseWorld.UI.Pages
 
         public void Build(VisualElement page)
         {
-            Group(page, "Food", SubstanceFacts.IsFood);
+            Group(page, "Food", SubstanceFacts.IsFood, "pick, then click a place");
             Group(page, "Tastes", s => !SubstanceFacts.IsFood(s) && s.Odors.Length == 0);
             Group(page, "Scents", s => !SubstanceFacts.IsFood(s) && s.Odors.Length > 0);
         }
@@ -40,9 +40,9 @@ namespace SynapseWorld.UI.Pages
             foreach (var (substance, row) in _rows) Widgets.SetOn(row, _tools.Active == ToolKind.Pipette && _tools.Substance == substance);
         }
 
-        private void Group(VisualElement page, string title, System.Predicate<SubstanceDefinition> belongs)
+        private void Group(VisualElement page, string title, System.Predicate<SubstanceDefinition> belongs, string aside = null)
         {
-            var section = Widgets.Section(page, title);
+            var section = Widgets.Section(page, title, aside);
             foreach (var substance in _items.Catalog)
             {
                 if (!belongs(substance)) continue;

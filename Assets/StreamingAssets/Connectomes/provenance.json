@@ -1,10 +1,15 @@
 {
-  "generated": "2026-12-15",
+  "generated": "2026-12-16",
   "sources": [
     {
       "file": "celegans/herm_full_edgelist.csv",
       "url": "https://raw.githubusercontent.com/openworm/ConnectomeToolbox/main/cect/data/herm_full_edgelist.csv",
       "credit": "Cook et al. (2019) Nature 571:63-71, via OpenWorm ConnectomeToolbox (MIT)"
+    },
+    {
+      "file": "celegans/SI5_adjacency_2020.xlsx",
+      "url": "https://raw.githubusercontent.com/openworm/ConnectomeToolbox/main/cect/data/SI%205%20Connectome%20adjacency%20matrices%2C%20corrected%20July%202020.xlsx",
+      "credit": "Cook et al. (2019) Nature 571:63-71, adjacency matrices of both sexes, via OpenWorm ConnectomeToolbox (MIT)"
     },
     {
       "file": "celegans/Bentley_et_al_2016_expression.csv",
@@ -91,6 +96,14 @@
       "chemicalEdges": 4562,
       "gapEntries": 2358
     },
+    "celegans-male": {
+      "file": "celegans-male.cnx",
+      "bytes": 215587,
+      "sha256": "6fa8735dd5a9e270fb985bf8ce8729a8cf5992c4a76a973544d5d6b759124992",
+      "neurons": 514,
+      "chemicalEdges": 5114,
+      "gapEntries": 3062
+    },
     "ciona": {
       "file": "ciona.cnx",
       "bytes": 13958,
@@ -102,7 +115,7 @@
     "platynereis": {
       "file": "platynereis.cnx",
       "bytes": 3243512,
-      "sha256": "d36c495a2d19ed13a8d3c0cc917718f8db55c059db3394c9f77d03b44fae9bcc",
+      "sha256": "e7105ce79ee2e5edcb7d2d669950adb8d210c2323cc1822775f8fc3496042ce9",
       "neurons": 1626,
       "chemicalEdges": 7578,
       "gapEntries": 0

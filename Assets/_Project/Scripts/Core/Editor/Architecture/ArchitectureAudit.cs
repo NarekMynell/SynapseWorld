@@ -229,7 +229,8 @@ namespace SynapseWorld.Core.Editor.Architecture
 
         internal static IEnumerable<ArchitectureFinding> ScanSource(string path, IEnumerable<string> lines, ArchitectureAuditOptions options, IReadOnlyCollection<string> services = null)
         {
-            var isFactory = Regex.IsMatch(Path.GetFileNameWithoutExtension(path), "(Factory|Pool|Installer|LifetimeScope|Registration|RegistrationExtensions)$");
+            // A partial file, FooFactory.Bar.cs, belongs to the class its name begins with.
+            var isFactory = Regex.IsMatch(Path.GetFileName(path).Split('.')[0], "(Factory|Pool|Installer|LifetimeScope|Registration|RegistrationExtensions)$");
             var newService = services != null && services.Count > 0 && !isFactory
                 ? new Regex(@"\bnew\s+(" + string.Join("|", services.Select(Regex.Escape)) + @")\s*[(<]")
                 : null;

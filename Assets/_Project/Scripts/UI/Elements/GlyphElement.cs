@@ -117,6 +117,10 @@ namespace SynapseWorld.UI.Elements
                     Line(P(6f, 6f), P(18f, 18f));
                     Line(P(18f, 6f), P(6f, 18f));
                     break;
+                case Glyph.Mate:
+                    Circle(P(9f, 12f), 5f);
+                    Circle(P(15f, 12f), 5f);
+                    break;
                 case Glyph.Play:
                     p.BeginPath();
                     p.MoveTo(P(8f, 5f));

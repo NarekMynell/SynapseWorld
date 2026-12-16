@@ -61,7 +61,7 @@ namespace SynapseWorld.App
                     if (!found) continue;
                     try
                     {
-                        await _spawner.SpawnAsync(group.Species, placed, null, cancellation);
+                        await _spawner.SpawnAsync(group.Species, placed, null, null, cancellation);
                     }
                     catch (OperationCanceledException)
                     {

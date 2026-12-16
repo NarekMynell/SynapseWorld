@@ -23,6 +23,9 @@ namespace SynapseWorld.Organisms
         // Current behaviour in plain words, decoded from the motor program.
         string Behaviour { get; }
 
+        // Its condition in a few words, such as having mated; empty when there is nothing to say.
+        string Condition { get; }
+
         Bounds Bounds { get; }
 
         // Adds the meshes the animal is drawn with, as they are posed now.

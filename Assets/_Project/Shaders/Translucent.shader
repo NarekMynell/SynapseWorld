@@ -14,6 +14,7 @@ Shader "SynapseWorld/Translucent"
         _Opacity ("Opacity", Range(0, 1)) = 0.45
         _CiliaSpeed ("Cilia beat (Hz)", Float) = 12
         _CiliaActivity ("Cilia activity", Range(0, 1)) = 1
+        _Male ("Nematode: male", Range(0, 1)) = 0
         _DetailMap ("Wing: veins in red, membrane thickness in green", 2D) = "black" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
@@ -36,6 +37,7 @@ Shader "SynapseWorld/Translucent"
             float _Opacity;
             float _CiliaSpeed;
             float _CiliaActivity;
+            float _Male;
             float _Cull;
         CBUFFER_END
 
@@ -156,7 +158,7 @@ Shader "SynapseWorld/Translucent"
 
             // The gonad folds back on itself, one arm before and one behind the middle: clear, with rows of oocytes.
             float2 gonadAt = float2(-0.3, -side * 1.3);
-            float gonadSize = 0.36 * smoothstep(0.27, 0.33, s) * (1.0 - smoothstep(0.7, 0.76, s));
+            float gonadSize = 0.36 * smoothstep(0.27, 0.33, s) * (1.0 - smoothstep(lerp(0.7, 0.88, _Male), lerp(0.76, 0.93, _Male), s));
             float gonadChord, gonadMeets;
             bool gonad = ThroughTube(p, gonadAt, gonadSize, gonadChord, gonadMeets) && gonadSize > 0.02;
 
@@ -170,7 +172,7 @@ Shader "SynapseWorld/Translucent"
                 float k = clamp(round((s - start) / spacing), 0.0, 3.0);
                 float at = start + k * spacing + 0.006 * sin(k * 5.1 + row * 2.0);
                 float meets, rim;
-                if (ThroughEgg(p, float2(-0.28 + 0.1 * sin(k * 3.7 + row), row == 0 ? -0.34 : 0.3), at, 0.39, 0.0265, meets, rim) && meets < eggMeets)
+                if (_Male < 0.5 && ThroughEgg(p, float2(-0.28 + 0.1 * sin(k * 3.7 + row), row == 0 ? -0.34 : 0.3), at, 0.39, 0.0265, meets, rim) && meets < eggMeets)
                 {
                     eggMeets = meets;
                     eggRim = rim;

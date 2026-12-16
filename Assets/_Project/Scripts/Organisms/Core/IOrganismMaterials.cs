@@ -6,6 +6,8 @@ namespace SynapseWorld.Organisms.Core
     {
         Material Worm { get; }
 
+        Material WormMale { get; }
+
         Material FlyThorax { get; }
 
         Material FlyLeg { get; }

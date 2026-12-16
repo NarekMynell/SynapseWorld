@@ -33,6 +33,9 @@ namespace SynapseWorld.Organisms.Fly
         private const float StrideLength = 1.9f;
         private const float SwingFraction = 0.42f;
         private const float BodyRadius = 0.9f;
+        // How far below the reach of its proboscis a fly can bring its mouth by bowing, mm, and how fast it bows.
+        private const float DeepestReach = 0.3f;
+        private const float BowSpeed = 60f;
         // Legs slip on a water film: a fly on water moves at a fraction of its walking speed.
         private const float WaterTraction = 0.3f;
         // A footing that turns this many degrees within a couple of millimetres of walking is a stem or a blade
@@ -47,7 +50,7 @@ namespace SynapseWorld.Organisms.Fly
         private readonly Vector3[] _swingTo = new Vector3[6];
         private int[] _forwardCruise, _forwardPursuit, _backwardDn, _steerHighLeft, _steerHighRight, _steerLowLeft, _steerLowRight, _giantFibre, _groomingDn, _proboscisMn;
         private float _forward, _backward, _turnDemand, _steerBaseline, _escape, _groom, _feed;
-        private float _walkSpeed, _turn, _gaitPhase, _airTime;
+        private float _walkSpeed, _turn, _gaitPhase, _airTime, _bow;
         private Vector3 _footingNormal = Vector3.up;
         private Vector3 _footingRotation;
         private bool _stepping, _feeding, _grooming, _falling;
@@ -101,7 +104,7 @@ namespace SynapseWorld.Organisms.Fly
 
             _feeding = _feed > FeedOnHz || _feeding && _feed > FeedOffHz;
             _grooming = !_feeding && (_groom > GroomOnHz || _grooming && _groom > GroomOffHz);
-            Proboscis = Mathf.MoveTowards(Proboscis, _feeding ? 1f : 0f, dt * 6f);
+            ReachForFood(dt);
             Grooming = Mathf.MoveTowards(Grooming, _grooming ? 1f : 0f, dt * 5f);
 
             // A fly with its proboscis on the food or its front legs at its antennae is not walking.
@@ -135,9 +138,8 @@ namespace SynapseWorld.Organisms.Fly
             if (_feeding)
             {
                 _state = FlyState.Feeding;
-                Behaviour = _contactSugar > 5f ? "Feeding" : "Proboscis extended";
-                var labellum = _position + _rotation * FlyAnatomy.Labellum(Proboscis);
-                if (Proboscis > 0.8f && _contactSugar > 5f && _items.TryFind(labellum, 0.8f, out var food))
+                Behaviour = _mouthSugar > 5f ? "Feeding" : "Proboscis extended";
+                if (_mouthSugar > 5f && _items.TryFind(Mouth, 0.8f, out var food))
                 {
                     food.Consume(dt * 0.0005f);
                     _hunger = Mathf.Max(0f, _hunger - dt / MealSeconds);
@@ -159,6 +161,32 @@ namespace SynapseWorld.Organisms.Fly
                 _state = FlyState.Standing;
                 Behaviour = _underfoot == SurfaceMedium.Water ? "Standing on the water surface" : "Standing";
             }
+        }
+
+        // Where the labellum is.
+        private Vector3 Mouth => _position + _rotation * Quaternion.Euler(_bow, 0f, 0f) * FlyAnatomy.Labellum(Proboscis);
+
+        // The proboscis goes down until the labellum touches; to food that lies lower than it reaches, the fly bows.
+        private void ReachForFood(float dt)
+        {
+            var extension = 0f;
+            var bow = 0f;
+            if (_feeding)
+            {
+                var from = _position + _rotation * FlyAnatomy.Labellum(0f);
+                var way = _position + _rotation * FlyAnatomy.Labellum(1f) - from;
+                var length = way.magnitude;
+                extension = 1f;
+                if (_surface.Cast(from, way / length, length + DeepestReach, true, out var food))
+                {
+                    var depth = Vector3.Distance(from, food.Point);
+                    extension = Mathf.Clamp(depth / length, 0.55f, 1f);
+                    bow = Mathf.Asin(Mathf.Clamp01((depth - length) / FlyAnatomy.Labellum(1f).z)) * Mathf.Rad2Deg;
+                }
+            }
+
+            Proboscis = Mathf.MoveTowards(Proboscis, extension, dt * 6f);
+            _bow = Mathf.MoveTowards(_bow, bow, dt * BowSpeed);
         }
 
         // Moves the body over whatever it stands on, at any orientation. False when the fly lost its footing.
@@ -327,7 +355,7 @@ namespace SynapseWorld.Organisms.Fly
                 {
                     _swingFrom[leg] = _feet[leg];
                     var ahead = rest + (velocity + Vector3.Cross(spin, rest - _position)) * (lead + SwingFraction / frequency);
-                    _swingTo[leg] = OnSurface(ahead, up);
+                    _swingTo[leg] = Foothold(leg, ahead, up);
                 }
 
                 if (swinging)
@@ -342,7 +370,7 @@ namespace SynapseWorld.Organisms.Fly
 
                 _swing[leg] = swinging;
                 // A foot left far behind (a sudden turn, a climb onto a stone) is put down again rather than dragged.
-                if (!swinging && (_feet[leg] - rest).sqrMagnitude > 1.7f * 1.7f) _feet[leg] = OnSurface(rest, up);
+                if (!swinging && (_feet[leg] - rest).sqrMagnitude > 1.7f * 1.7f) _feet[leg] = Foothold(leg, rest, up);
             }
         }
 
@@ -353,13 +381,27 @@ namespace SynapseWorld.Organisms.Fly
             for (var leg = 0; leg < 6; leg++)
             {
                 _swing[leg] = false;
-                var rest = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), up);
+                var rest = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), up);
                 if ((_feet[leg] - rest).sqrMagnitude > 0.45f * 0.45f) _feet[leg] = Vector3.MoveTowards(_feet[leg], rest, dt * 8f);
             }
         }
 
-        private Vector3 OnSurface(Vector3 point, Vector3 up) =>
-            _surface.Cast(point + up * 0.9f, -up, 2.4f, true, out var contact) ? contact.Point : point;
+        // Where a foot comes down: on the surface at its place or, when that is past the edge of a leaf or a blade, on the
+        // nearest part of it toward the body, as a fly clasps a stem. With nothing in reach the leg is drawn up.
+        private Vector3 Foothold(int leg, Vector3 place, Vector3 up)
+        {
+            const int tries = 6;
+            var hip = _position + _rotation * FlyAnatomy.Hip(leg);
+            var reach = FlyAnatomy.Reach(leg);
+            var under = _position - up * FlyAnatomy.StandHeight;
+            for (var i = 0; i < tries; i++)
+            {
+                var at = Vector3.Lerp(place, under, (float)i / tries);
+                if (_surface.Cast(at + up * 0.9f, -up, 2.4f, true, out var contact) && (contact.Point - hip).sqrMagnitude < reach * reach) return contact.Point;
+            }
+
+            return Vector3.Lerp(place, hip, 0.4f);
+        }
 
         private void Settle()
         {
@@ -371,7 +413,7 @@ namespace SynapseWorld.Organisms.Fly
             }
 
             var up = _rotation * Vector3.up;
-            for (var leg = 0; leg < 6; leg++) _feet[leg] = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), up);
+            for (var leg = 0; leg < 6; leg++) _feet[leg] = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), up);
         }
 
         // The jump: the middle legs throw the fly off the surface and the wings start (Card & Dickinson 2008).
@@ -388,6 +430,7 @@ namespace SynapseWorld.Organisms.Fly
             _feeding = false;
             _grooming = false;
             Proboscis = 0f;
+            _bow = 0f;
             Grooming = 0f;
         }
 
@@ -406,6 +449,7 @@ namespace SynapseWorld.Organisms.Fly
             _feeding = false;
             _grooming = false;
             Proboscis = 0f;
+            _bow = 0f;
             Grooming = 0f;
         }
 
@@ -489,7 +533,7 @@ namespace SynapseWorld.Organisms.Fly
             for (var leg = 0; leg < 6; leg++)
             {
                 _swing[leg] = false;
-                _feet[leg] = OnSurface(_position + _rotation * FlyAnatomy.FootRest(leg), normal);
+                _feet[leg] = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), normal);
             }
         }
     }

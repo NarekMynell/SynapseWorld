@@ -84,6 +84,8 @@ namespace SynapseWorld.Organisms.Ciona
 
         public string Behaviour { get; private set; } = "Resting";
 
+        public string Condition => string.Empty;
+
         public Bounds Bounds => new Bounds(_body.Position, Vector3.one * 1.4f);
 
         public float WingbeatFrequency => 0f;

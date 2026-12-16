@@ -23,6 +23,7 @@ MonoBehaviour:
   _bodyLength: 1.1
   _maxCount: 20
   _accent: {r: 0.55, g: 0.78, b: 1, a: 1}
+  _mate: {fileID: 0}
   _neuralNoise: 6
   _weightPerUnit: 0.06
   _adaptation: 1.5

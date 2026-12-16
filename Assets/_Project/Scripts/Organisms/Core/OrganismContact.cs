@@ -10,8 +10,11 @@ namespace SynapseWorld.Organisms.Core
     internal sealed class OrganismContact : ISimulationStep
     {
         private const int MaxPoints = 16;
-        // An accidental brush against another animal, on the scale of the touch tool.
+        // An accidental brush between two animals the size of a fly, on the scale of the touch tool. An animal presses no
+        // harder than its muscle can, and that goes with its cross-section: worms glide over one another and hardly
+        // notice it.
         private const float BrushForce = 0.3f;
+        private const float FlyGirth = 0.45f;
         // Speed at which something that hits an animal is as hard a blow as the touch tool can give, mm/s.
         private const float HardBlow = 400f;
 
@@ -19,6 +22,9 @@ namespace SynapseWorld.Organisms.Core
         private readonly IMovingThings _things;
         private readonly List<Vector3[]> _outlines = new List<Vector3[]>();
         private readonly List<int> _counts = new List<int>();
+        // Pairs of animals that were touching at the last step and at this one.
+        private HashSet<long> _touching = new HashSet<long>();
+        private HashSet<long> _before = new HashSet<long>();
 
         public OrganismContact(IOrganismPopulation population, IMovingThings things)
         {
@@ -40,6 +46,8 @@ namespace SynapseWorld.Organisms.Core
             for (var i = 0; i < members.Count; i++) _counts[i] = Mathf.Min(MaxPoints, members[i].Model.Outline(_outlines[i]));
             if (_things.Colliders.Count > 0) for (var i = 0; i < members.Count; i++) MeetThings(members[i].Model, _outlines[i], _counts[i]);
 
+            (_before, _touching) = (_touching, _before);
+            _touching.Clear();
             for (var i = 0; i < members.Count; i++)
             {
                 var a = members[i].Model;
@@ -50,8 +58,18 @@ namespace SynapseWorld.Organisms.Core
                     if (!Near(a.Bounds, b.Bounds, reach)) continue;
                     if (!Closest(_outlines[i], _counts[i], _outlines[j], _counts[j], out var onA, out var onB, out var distance)) continue;
                     if (distance > reach) continue;
-                    a.Touch(onA, BrushForce);
-                    b.Touch(onB, BrushForce);
+                    // Touch receptors answer a contact when it begins and fall silent under steady pressure (O'Hagan et al.
+                    // 2005).
+                    var pair = ((long)members[i].Id << 32) | (uint)members[j].Id;
+                    _touching.Add(pair);
+                    if (!_before.Contains(pair))
+                    {
+                        var thinner = Mathf.Min(a.Girth, b.Girth) / FlyGirth;
+                        var force = BrushForce * Mathf.Min(1f, thinner * thinner);
+                        a.Touch(onA, force);
+                        b.Touch(onB, force);
+                    }
+
                     if (distance < 1e-5f) continue;
                     // Two solid bodies do not share a place: each gives way by half of the overlap.
                     var apart = (onA - onB) / distance * ((reach - distance) * 0.5f);

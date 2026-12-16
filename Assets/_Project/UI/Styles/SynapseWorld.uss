@@ -68,14 +68,15 @@
 .sw-inspector { position: absolute; right: 12px; top: 12px; width: 324px; max-height: 94%; }
 .sw-inspector-head { align-items: flex-start; padding: 0; }
 .sw-scroll { flex-shrink: 1; }
-.sw-section { padding: 12px 16px; }
+.sw-section { padding: 12px 16px; flex-shrink: 0; }
 .sw-section-title { flex-direction: row; justify-content: space-between; margin-bottom: 8px; }
 .sw-row { flex-direction: row; align-items: center; justify-content: space-between; min-height: 22px; }
 .sw-actions { flex-direction: row; margin: 10px -2px 0 -2px; }
+.sw-inspector .sw-actions .sw-button { flex-grow: 1; flex-basis: 0; padding: 0 4px; }
 .sw-behaviour { margin-top: 10px; margin-bottom: 2px; color: var(--accent); font-size: var(--text-l); }
 
 /* Rows that do something */
-.sw-row-button { flex-direction: row; align-items: center; height: 48px; margin: 0 -8px; padding: 0 8px; border-width: 0; border-radius: var(--radius-m); background-color: rgba(0, 0, 0, 0); color: var(--ink-2); -unity-text-align: middle-left; }
+.sw-row-button { flex-direction: row; align-items: center; height: 50px; flex-shrink: 0; margin: 0 -8px 2px -8px; padding: 0 8px; border-width: 0; border-radius: var(--radius-m); background-color: rgba(0, 0, 0, 0); color: var(--ink-2); -unity-text-align: middle-left; }
 .sw-row-button:hover { background-color: var(--chrome-raised); color: var(--ink); }
 .sw-row-button.sw-on { background-color: var(--accent-soft); color: var(--accent); }
 .sw-row-low { height: 34px; }
@@ -86,7 +87,7 @@
 .sw-setting { padding: 6px 0 2px 30px; }
 
 .sw-cards { flex-direction: row; flex-wrap: wrap; margin: 0 -4px; }
-.sw-card { width: 138px; height: 92px; margin: 0 3px 6px 3px; padding: 10px 12px; align-items: flex-start; justify-content: space-between; border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); background-color: var(--chrome-raised); -unity-text-align: upper-left; }
+.sw-card { width: 128px; height: 92px; flex-shrink: 0; margin: 0 3px 6px 3px; padding: 10px 12px; align-items: flex-start; justify-content: space-between; border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); background-color: var(--chrome-raised); -unity-text-align: upper-left; }
 .sw-card:hover { background-color: var(--chrome-hover); }
 .sw-card.sw-on { background-color: var(--accent-soft); border-color: var(--accent-line); }
 

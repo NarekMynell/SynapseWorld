@@ -6,6 +6,8 @@ export const SOURCES = [
   // Caenorhabditis elegans
   { file: 'celegans/herm_full_edgelist.csv', url: `${GH}/openworm/ConnectomeToolbox/main/cect/data/herm_full_edgelist.csv`,
     credit: 'Cook et al. (2019) Nature 571:63-71, via OpenWorm ConnectomeToolbox (MIT)' },
+  { file: 'celegans/SI5_adjacency_2020.xlsx', url: `${GH}/openworm/ConnectomeToolbox/main/cect/data/SI%205%20Connectome%20adjacency%20matrices%2C%20corrected%20July%202020.xlsx`,
+    credit: 'Cook et al. (2019) Nature 571:63-71, adjacency matrices of both sexes, via OpenWorm ConnectomeToolbox (MIT)' },
   { file: 'celegans/Bentley_et_al_2016_expression.csv', url: `${GH}/openworm/c302/master/c302/data/Bentley_et_al_2016_expression.csv`,
     credit: 'Bentley et al. (2016) PLoS Comput Biol 12:e1005283, via OpenWorm c302 (MIT)' },
   { file: 'celegans/CElegansNeuronTables.xls', url: `${GH}/openworm/ConnectomeToolbox/main/cect/data/CElegansNeuronTables.xls`,

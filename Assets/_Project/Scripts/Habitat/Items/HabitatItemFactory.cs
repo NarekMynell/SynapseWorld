@@ -51,21 +51,21 @@ namespace SynapseWorld.Habitat.Items
                     loose = _bodies.Create(go, 2.16f, r * r * r * 1.4f);
                     break;
                 case SubstanceShape.Sweet:
-                    view.AddPart(MeshKit.Ellipsoid(new Vector3(r, r * 0.52f, r), 48, 28), _materials.ForSubstance(substance, false));
+                    AddPart(view, MeshKit.Ellipsoid(new Vector3(r, r * 0.52f, r), 48, 28), _materials.ForSubstance(substance, false));
                     Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.52f, r), 16, 10));
                     loose = _bodies.Create(go, 1.5f, 4.19f * r * r * r * 0.52f);
                     break;
                 case SubstanceShape.Lawn:
                     var film = Film(go.transform, r, normal);
-                    view.AddPart(film, _materials.ForSubstance(substance, false));
+                    AddPart(view, film, _materials.ForSubstance(substance, false));
                     go.AddComponent<MeshCollider>().sharedMesh = film;
                     break;
                 case SubstanceShape.Paste:
-                    view.AddPart(MeshKit.Rock(r, Random.Range(0, 999), 0.2f, 4, new Vector3(1f, 0.5f, 0.92f), 1.1f), _materials.ForSubstance(substance, false));
+                    AddPart(view, MeshKit.Rock(r, Random.Range(0, 999), 0.2f, 4, new Vector3(1f, 0.5f, 0.92f), 1.1f), _materials.ForSubstance(substance, false));
                     Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.5f, r * 0.92f), 14, 8));
                     break;
                 default:
-                    view.AddPart(MeshKit.Ellipsoid(new Vector3(r, r * 0.42f, r), 48, 24), _materials.ForSubstance(substance, false));
+                    AddPart(view, MeshKit.Ellipsoid(new Vector3(r, r * 0.42f, r), 48, 24), _materials.ForSubstance(substance, false));
                     Solid(go, view, MeshKit.Ellipsoid(new Vector3(r, r * 0.42f, r), 16, 10));
                     break;
             }
@@ -74,14 +74,24 @@ namespace SynapseWorld.Habitat.Items
             return new HabitatItem(id, substance, normal, view, loose, _physics);
         }
 
+        private static void AddPart(HabitatItemView view, Mesh mesh, Material material)
+        {
+            var part = new GameObject(mesh.name) { layer = view.gameObject.layer };
+            part.transform.SetParent(view.Root, false);
+            var filter = part.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+            view.AddPart(filter);
+        }
+
         private void Slice(GameObject go, HabitatItemView view, SubstanceDefinition substance)
         {
             var r = substance.Radius;
             var h = r * SliceHeight;
             // Apples have five seed chambers, bananas three.
             var lobes = substance.Hardness > 0.35f ? 5 : 3;
-            view.AddPart(NatureShapes.SliceFlesh(r, h, lobes, Random.Range(0, 99)), _materials.ForSubstance(substance, false));
-            view.AddPart(NatureShapes.SliceSkin(r, h, lobes), _materials.ForSubstance(substance, true));
+            AddPart(view, NatureShapes.SliceFlesh(r, h, lobes, Random.Range(0, 99)), _materials.ForSubstance(substance, false));
+            AddPart(view, NatureShapes.SliceSkin(r, h, lobes), _materials.ForSubstance(substance, true));
             Solid(go, view, NatureShapes.SliceSolid(r, h, lobes));
         }
 
@@ -100,7 +110,7 @@ namespace SynapseWorld.Habitat.Items
 
             var cluster = MeshKit.Combine(meshes, places, "Crystal");
             foreach (var m in meshes) m.SafeDestroy();
-            view.AddPart(cluster, _materials.ForSubstance(substance, false));
+            AddPart(view, cluster, _materials.ForSubstance(substance, false));
             var solid = go.AddComponent<MeshCollider>();
             solid.sharedMesh = cluster;
             solid.convex = true;

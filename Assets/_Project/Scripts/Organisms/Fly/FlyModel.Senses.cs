@@ -18,12 +18,15 @@ namespace SynapseWorld.Organisms.Fly
     internal sealed partial class FlyModel
     {
         private readonly List<(string Glomerulus, int[] Left, int[] Right)> _glomeruli = new List<(string, int[], int[])>();
+        // The few taste hairs of two feet count for this much of the many on the labellum.
+        private const float TarsalShare = 0.6f;
+
         private readonly FlyEye _eye = new FlyEye();
         private int[] _loomLeft, _loomRight;
         private int[] _sugar, _bitter, _water, _salt, _lowSalt, _auditory, _windLeft, _windRight, _bristles, _tastePegs, _hot, _cold, _dry, _moist;
         private float[] _ornAdaptation;
         private float _bristleTouch;
-        private float _contactSugar;
+        private float _mouthSugar;
         private SurfaceMedium _underfoot;
 
         private void SetUpSenses(IConnectome c)
@@ -80,8 +83,8 @@ namespace SynapseWorld.Organisms.Fly
 
         private void SenseChemistry(float dt)
         {
-            var left = _position + _rotation * FlyAnatomy.Antenna(-1f);
-            var right = _position + _rotation * FlyAnatomy.Antenna(1f);
+            var leftAntenna = _position + _rotation * FlyAnatomy.Antenna(-1f);
+            var rightAntenna = _position + _rotation * FlyAnatomy.Antenna(1f);
             var strongest = 0f;
             var strongestName = "none";
             for (var g = 0; g < _glomeruli.Count; g++)
@@ -96,8 +99,8 @@ namespace SynapseWorld.Organisms.Fly
                     if (w <= 0f) continue;
                     var ambient = odorant == Odorant.CarbonDioxide ? 420f : 0f;
                     var k = FlyOlfaction.HalfResponse(odorant);
-                    var cl = Mathf.Max(0f, _probe.Odor(odorant, left) - ambient);
-                    var cr = Mathf.Max(0f, _probe.Odor(odorant, right) - ambient);
+                    var cl = Mathf.Max(0f, _probe.Odor(odorant, leftAntenna) - ambient);
+                    var cr = Mathf.Max(0f, _probe.Odor(odorant, rightAntenna) - ambient);
                     responseLeft += w * cl / (cl + k);
                     responseRight += w * cr / (cr + k);
                 }
@@ -115,28 +118,33 @@ namespace SynapseWorld.Organisms.Fly
                 }
             }
 
-            // Taste on contact: the tarsi of standing legs, and the labellum once the proboscis is down.
+            // Taste on contact: the tarsi of the front legs as long as they stand, and the labellum once it is down too.
             var grounded = _state != FlyState.Flying;
-            var extended = Proboscis > 0.6f;
-            var contactPoint = extended ? _position + _rotation * FlyAnatomy.Labellum(Proboscis) : (_feet[0] + _feet[3]) * 0.5f;
-            var taste = _probe.Taste(contactPoint + Vector3.down * 0.05f);
-            var contact = !grounded ? 0f : extended ? 1f : 0.6f;
-            var highSalt = Mathf.Max(0f, taste.Salt - 150f) / (taste.Salt + 300f);
+            var extended = grounded && Proboscis > 0.5f;
+            var sole = -(_rotation * Vector3.up) * 0.05f;
+            var left = _probe.Taste(_feet[0] + sole);
+            var right = _probe.Taste(_feet[3] + sole);
+            var mouth = extended ? _probe.Taste(Mouth + sole) : default;
             // Hunger sets the sensitivity of the sugar receptors themselves (Inagaki et al. 2012): a fed fly's sweet cells
             // answer the same sugar with a fraction of the firing, which is what ends a meal.
             var appetite = Mathf.Lerp(0.05f, 1f, Mathf.Clamp01(_hunger * 2.5f));
-            CellGroups.Drive(_network, _sugar, contact * appetite * 160f * taste.Sugar / (taste.Sugar + 50f));
-            // Bitter cells also report salt above ~150 mM (Zhang, Ni & Montell 2013), which is what makes brine aversive.
-            CellGroups.Drive(_network, _bitter, contact * Mathf.Min(160f, 160f * taste.Bitter / (taste.Bitter + 1f) + 150f * highSalt));
-            CellGroups.Drive(_network, _water, contact * 120f * Mathf.Clamp01(taste.Water - (taste.Sugar + taste.Salt) / 600f));
-            CellGroups.Drive(_network, _salt, contact * 150f * highSalt);
-            CellGroups.Drive(_network, _lowSalt, contact * 80f * Mathf.Min(taste.Salt, 150f) / (taste.Salt + 50f));
+            var feet = grounded ? FlyTaste.Stronger(FlyTaste.Of(left, TarsalShare, appetite), FlyTaste.Of(right, TarsalShare, appetite)) : default;
+            var taste = FlyTaste.Stronger(feet, extended ? FlyTaste.Of(mouth, 1f, appetite) : default);
+            CellGroups.Drive(_network, _sugar, taste.Sugar);
+            CellGroups.Drive(_network, _bitter, taste.Bitter);
+            CellGroups.Drive(_network, _water, taste.Water);
+            CellGroups.Drive(_network, _salt, taste.Salt);
+            // Some of the sugar cells answer weak salt as well; they follow whichever is stronger.
+            CellGroups.Drive(_network, _lowSalt, Mathf.Max(taste.Sugar, taste.LowSalt));
             // Taste pegs inside the labellum respond to soft, wet food being taken up, not to a bare surface.
-            CellGroups.Drive(_network, _tastePegs, extended && taste.Hardness < 0.5f ? 60f * Mathf.Clamp01(Mathf.Max(taste.Water, taste.Sugar / 100f)) : 0f);
-            _contactSugar = contact > 0f ? taste.Sugar : 0f;
+            CellGroups.Drive(_network, _tastePegs, extended && mouth.Hardness < 0.5f ? 60f * Mathf.Clamp01(Mathf.Max(mouth.Water, mouth.Sugar / 100f)) : 0f);
+            _mouthSugar = mouth.Sugar;
+            var sugar = grounded ? Mathf.Max(mouth.Sugar, Mathf.Max(left.Sugar, right.Sugar)) : 0f;
+            var bitter = grounded ? Mathf.Max(mouth.Bitter, Mathf.Max(left.Bitter, right.Bitter)) : 0f;
+            var salt = grounded ? Mathf.Max(mouth.Salt, Mathf.Max(left.Salt, right.Salt)) : 0f;
             _readings[2] = new SensorReading("Odour", strongest, strongestName, Mathf.Clamp01(strongest));
-            _readings[3] = new SensorReading("Sugar (contact)", contact > 0f ? taste.Sugar : 0f, "mM", Mathf.Clamp01(taste.Sugar / 300f) * Mathf.Sign(contact));
-            _readings[4] = new SensorReading("Bitter, salt (contact)", contact > 0f ? taste.Bitter + taste.Salt * 0.01f : 0f, "mM", Mathf.Clamp01(taste.Bitter / 10f + highSalt) * Mathf.Sign(contact));
+            _readings[3] = new SensorReading("Sugar (contact)", sugar, "mM", Mathf.Clamp01(sugar / 300f));
+            _readings[4] = new SensorReading("Bitter, salt (contact)", bitter + salt * 0.01f, "mM", Mathf.Clamp01(bitter / 10f + salt / 1000f));
         }
 
         private void SenseMechanics(float dt)

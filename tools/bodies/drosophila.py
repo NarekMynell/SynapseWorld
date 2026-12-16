@@ -113,7 +113,7 @@ def main():
     total = 0
     for name, (sources, budget, smooth) in PARTS.items():
         positions, normals, triangles, volume = build(name, sources, folder, budget, smooth)
-        if volume < -1e-3:
+        if volume < 0.0:
             triangles = [(a, c, b) for a, b, c in triangles]
             normals = [-n for n in normals]
         encoded = name.encode()

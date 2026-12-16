@@ -54,7 +54,7 @@ namespace SynapseWorld.Organisms.Fly
         private float _arousal;
 
         public FlyModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface,
-            SpeciesDefinition species, Vector3 position, int seed)
+            SpeciesDefinition species, Vector3 position, Vector3? heading, int seed)
         {
             _network = network;
             _probe = probe;
@@ -63,7 +63,7 @@ namespace SynapseWorld.Organisms.Fly
             _surface = surface;
             _species = species;
             // Placement only: which way the animal happens to face when it is set down.
-            _rotation = Quaternion.Euler(0f, (float)(new System.Random(seed).NextDouble() * 360.0), 0f);
+            _rotation = heading.HasValue ? Quaternion.LookRotation(heading.Value, Vector3.up) : Quaternion.Euler(0f, (float)(new System.Random(seed).NextDouble() * 360.0), 0f);
             _position = position + Vector3.up * FlyAnatomy.StandHeight;
             SetUpSenses(network.Connectome);
             SetUpMotor(network.Connectome);
@@ -72,11 +72,13 @@ namespace SynapseWorld.Organisms.Fly
 
         public Vector3 Position => _position + _lagging;
 
-        public Quaternion Rotation => Quaternion.Normalize(_turning * _rotation);
+        public Quaternion Rotation => Quaternion.Normalize(_turning * _rotation * Quaternion.Euler(_bow, 0f, 0f));
 
         public float Speed => _speed;
 
         public string Behaviour { get; private set; } = "Standing";
+
+        public string Condition => string.Empty;
 
         public Bounds Bounds => new Bounds(_position, Vector3.one * 3.6f);
 

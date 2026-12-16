@@ -10,21 +10,26 @@ using UnityEngine.InputSystem;
 
 namespace SynapseWorld.Interaction
 {
-    internal sealed class PlacementUse : IPlacementUse, IDisposable
+    internal sealed class PlacementUse : IPlacementUse, IPairing, IDisposable
     {
         private readonly IPlacement _placement;
         private readonly IPlacementPreview _preview;
         private readonly IOrganismSpawner _spawner;
+        private readonly IMatchmaker _matchmaker;
         private readonly ISelection _selection;
+        private readonly ICameraRig _rig;
         private readonly IPublisher<NoticeRaised> _notices;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
 
-        public PlacementUse(IPlacement placement, IPlacementPreview preview, IOrganismSpawner spawner, ISelection selection, IPublisher<NoticeRaised> notices)
+        public PlacementUse(IPlacement placement, IPlacementPreview preview, IOrganismSpawner spawner, IMatchmaker matchmaker, ISelection selection, ICameraRig rig,
+            IPublisher<NoticeRaised> notices)
         {
             _placement = placement;
             _preview = preview;
             _spawner = spawner;
+            _matchmaker = matchmaker;
             _selection = selection;
+            _rig = rig;
             _notices = notices;
         }
 
@@ -59,7 +64,17 @@ namespace SynapseWorld.Interaction
             }
 
             if (dragging || Keyboard.current == null || !Keyboard.current.shiftKey.isPressed) _placement.Cancel();
-            SpawnAsync(armed, placed, _lifetime.Token).Forget();
+            AddAsync(armed, () => _spawner.SpawnAsync(armed, placed, null, null, _lifetime.Token)).Forget();
+        }
+
+        public SpeciesDefinition MateFor(IOrganism animal) => _matchmaker.MateFor(animal);
+
+        public void BringMate(IOrganism animal)
+        {
+            var mate = _matchmaker.MateFor(animal);
+            if (mate == null) return;
+            if (_rig.Followed != animal) _rig.Follow(animal);
+            AddAsync(mate, () => _matchmaker.BringAsync(animal, _lifetime.Token), false).Forget();
         }
 
         public void Cancel() => _placement.Cancel();
@@ -70,13 +85,13 @@ namespace SynapseWorld.Interaction
             _lifetime.Dispose();
         }
 
-        private async UniTaskVoid SpawnAsync(SpeciesDefinition species, Vector3 point, CancellationToken token)
+        private async UniTaskVoid AddAsync(SpeciesDefinition species, Func<UniTask<IOrganism>> add, bool select = true)
         {
             try
             {
                 _notices.Publish(new NoticeRaised($"Loading the nervous system of {species.ScientificName}", false));
-                var organism = await _spawner.SpawnAsync(species, point, null, token);
-                _selection.Select(organism);
+                var organism = await add();
+                if (select) _selection.Select(organism);
             }
             catch (OperationCanceledException)
             {

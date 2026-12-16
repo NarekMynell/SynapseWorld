@@ -15,6 +15,9 @@ namespace SynapseWorld.Organisms.Core
 
         string Behaviour { get; }
 
+        // Its condition in a few words, such as having mated; empty when there is nothing to say.
+        string Condition { get; }
+
         Bounds Bounds { get; }
 
         float WingbeatFrequency { get; }

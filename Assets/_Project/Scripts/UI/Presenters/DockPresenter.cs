@@ -33,8 +33,7 @@ namespace SynapseWorld.UI.Presenters
             head.Add(_title);
             head.Add(Widgets.Button(Glyph.Remove, null, "Close", () => Show(-1), "sw-flat"));
             _layout.Flyout.Add(head);
-            var scroll = new ScrollView(ScrollViewMode.Vertical);
-            scroll.AddToClassList("sw-scroll");
+            var scroll = Widgets.Scroll();
             _layout.Flyout.Add(scroll);
 
             for (var i = 0; i < _pages.Count; i++)

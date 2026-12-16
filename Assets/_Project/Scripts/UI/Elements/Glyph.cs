@@ -25,5 +25,6 @@ namespace SynapseWorld.UI.Elements
         Food,
         Climate,
         Tank,
+        Mate,
     }
 }

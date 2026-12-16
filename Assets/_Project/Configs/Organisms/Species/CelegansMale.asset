@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c96c7660f4821ef4eb10922a9d618a4c, type: 3}
+  m_Name: CelegansMale
+  m_EditorClassIdentifier: SynapseWorld.Organisms::SynapseWorld.Organisms.Configs.SpeciesDefinition
+  _kind: 4
+  _commonName: Nematode male
+  _scientificName: Caenorhabditis elegans
+  _stage: adult male
+  _summary: The rarer sex of the worm, with 93 neurons of his own in the tail and head. Put next to a hermaphrodite he feels her with his tail, backs along her to the vulva and mates.
+  _connectomeFile: celegans-male
+  _connectomeCitation: Cook et al. 2019
+  _habitat: 0
+  _bodyLength: 0.85
+  _maxCount: 10
+  _accent: {r: 0.45, g: 0.78, b: 0.62, a: 1}
+  _mate: {fileID: 11400000, guid: 7a903fc818d1ebe4399f6e387c634655, type: 2}
+  _neuralNoise: 2
+  _weightPerUnit: 0.275
+  _adaptation: 0
+  _sensoryGain: 1

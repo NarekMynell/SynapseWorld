@@ -32,6 +32,14 @@ namespace SynapseWorld.UI
             return button;
         }
 
+        // A list that scrolls up and down, and never sideways.
+        public static ScrollView Scroll()
+        {
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("sw-scroll");
+            return scroll;
+        }
+
         public static VisualElement Meter(out VisualElement fill)
         {
             var meter = Box("sw-meter");

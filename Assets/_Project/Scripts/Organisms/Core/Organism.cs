@@ -44,6 +44,8 @@ namespace SynapseWorld.Organisms.Core
 
         public string Behaviour => Model.Behaviour;
 
+        public string Condition => Model.Condition;
+
         public Bounds Bounds => Model.Bounds;
 
         public IReadOnlyList<NeuralChannel> Channels => Model.Channels;

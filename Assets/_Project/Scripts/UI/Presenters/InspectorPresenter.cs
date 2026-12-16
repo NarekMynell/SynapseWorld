@@ -17,32 +17,35 @@ namespace SynapseWorld.UI.Presenters
         private readonly UiConfig _config;
         private readonly ISelection _selection;
         private readonly IRemoval _removal;
+        private readonly IPairing _pairing;
         private readonly ICameraRig _rig;
         private readonly INeuralView _neural;
         private readonly List<(Label Value, VisualElement Fill)> _readings = new List<(Label, VisualElement)>();
         private readonly List<(NeuralChannel Channel, Label Value, TraceElement Trace)> _channels = new List<(NeuralChannel, Label, TraceElement)>();
         private readonly HashSet<(int Organism, string Channel)> _stimulated = new HashSet<(int, string)>();
         private VisualElement _page;
-        private Label _behaviour, _speed;
+        private Label _behaviour, _speed, _condition;
         private Button _follow;
         private IOrganism _shown;
         private IOrganism _closed;
         private float _refresh;
+        private bool _named;
 
-        public InspectorPresenter(IUiLayout layout, UiConfig config, ISelection selection, IRemoval removal, ICameraRig rig, INeuralView neural)
+        public InspectorPresenter(IUiLayout layout, UiConfig config, ISelection selection, IRemoval removal, IPairing pairing, ICameraRig rig,
+            INeuralView neural)
         {
             _layout = layout;
             _config = config;
             _selection = selection;
             _removal = removal;
+            _pairing = pairing;
             _rig = rig;
             _neural = neural;
         }
 
         public void Start()
         {
-            var scroll = new ScrollView(ScrollViewMode.Vertical);
-            scroll.AddToClassList("sw-scroll");
+            var scroll = Widgets.Scroll();
             _layout.Inspector.Add(scroll);
             _page = Widgets.Box();
             scroll.Add(_page);
@@ -53,15 +56,23 @@ namespace SynapseWorld.UI.Presenters
             var wanted = _selection.Selected;
             if (wanted != _closed) _closed = null;
             if (wanted != null && wanted == _closed) wanted = null;
-            if (_shown != wanted) Build(wanted);
+            if (_shown != wanted || !IsNamed(wanted)) Build(wanted);
             _refresh -= Time.unscaledDeltaTime;
             if (_refresh > 0f || _shown == null) return;
             _refresh = 1f / _config.RefreshHz;
             _behaviour.text = _shown.Behaviour;
+            _condition.text = _shown.Condition;
             _speed.text = $"{_shown.Speed:0.00} mm/s";
             Widgets.SetOn(_follow, _rig.Followed == _shown);
             ShowReadings();
             ShowChannels();
+        }
+
+        // An animal names its readings when it first senses something.
+        private bool IsNamed(IOrganism animal)
+        {
+            if (!(animal is ISensorReport report) || report.Readings.Count == 0) return true;
+            return report.Readings.Count == _readings.Count && (_named || string.IsNullOrEmpty(report.Readings[0].Name));
         }
 
         private void ShowReadings()
@@ -104,6 +115,7 @@ namespace SynapseWorld.UI.Presenters
             if (animal is ISensorReport report)
             {
                 var section = Widgets.Section(_page, "What it senses");
+                _named = report.Readings.Count > 0 && !string.IsNullOrEmpty(report.Readings[0].Name);
                 foreach (var reading in report.Readings)
                 {
                     var row = Widgets.Box("sw-reading");
@@ -134,6 +146,9 @@ namespace SynapseWorld.UI.Presenters
             names.Add(Widgets.Text(animal.Label, "sw-headline"));
             names.Add(Widgets.Text(animal.Species.ScientificName, "sw-latin"));
             names.Add(Widgets.Text(animal.Species.Stage, "sw-small"));
+            _condition = Widgets.Text(animal.Condition, "sw-small", "sw-wrap");
+            _condition.EnableInClassList("sw-hidden", string.IsNullOrEmpty(animal.Condition));
+            names.Add(_condition);
             top.Add(names);
             top.Add(Widgets.Button(Glyph.Remove, null, "Close", () => _closed = animal, "sw-flat"));
             head.Add(top);
@@ -153,6 +168,14 @@ namespace SynapseWorld.UI.Presenters
             actions.Add(Widgets.Button(Glyph.Neural, "Nerves", "Show or hide the nervous systems (N)", _neural.Toggle));
             actions.Add(Widgets.Button(Glyph.Remove, "Remove", "Take this animal out of the tank (Delete)", () => _removal.Remove(animal)));
             head.Add(actions);
+            var mate = _pairing.MateFor(animal);
+            if (mate != null)
+            {
+                var company = Widgets.Box("sw-actions");
+                company.Add(Widgets.Button(Glyph.Mate, "Add a mate", $"Put an {mate.Stage} beside this one and watch them", () => _pairing.BringMate(animal)));
+                head.Add(company);
+            }
+
             _page.Add(head);
         }
 

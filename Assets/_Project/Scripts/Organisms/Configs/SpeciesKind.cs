@@ -6,5 +6,6 @@ namespace SynapseWorld.Organisms.Configs
         Fly = 1,
         Ascidian = 2,
         Annelid = 3,
+        NematodeMale = 4,
     }
 }

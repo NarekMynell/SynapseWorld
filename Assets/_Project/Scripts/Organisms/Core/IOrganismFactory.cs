@@ -7,6 +7,6 @@ namespace SynapseWorld.Organisms.Core
 {
     internal interface IOrganismFactory
     {
-        ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Action<INeuralNetwork> release);
+        ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Vector3? heading, Action<INeuralNetwork> release);
     }
 }

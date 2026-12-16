@@ -9,8 +9,9 @@ using VContainer.Unity;
 
 namespace SynapseWorld.UI.Presenters
 {
-    // The annotation of what is picked out: a label joined to the thing by a thin line, saying what it is and, when it is
-    // something an animal can taste or smell, which receptors it excites. Under the pointer only the name is shown.
+    // The annotation of what is picked out: a label joined to the thing by a thin line. It names an animal, its species and
+    // what it is doing; of something an animal can taste or smell it says which receptors it excites. Under the pointer
+    // only the name is shown.
     internal sealed class CalloutPresenter : IStartable, ILateTickable
     {
         private const float Gap = 46f;
@@ -23,7 +24,7 @@ namespace SynapseWorld.UI.Presenters
         private readonly ICameraRig _rig;
         private LeaderElement _leader;
         private VisualElement _label, _facts, _actions;
-        private Label _title, _line, _name;
+        private Label _title, _latin, _line, _name;
         private object _shown;
 
         public CalloutPresenter(IUiLayout layout, ISelection selection, IRemoval removal, IPropHand hand, ICameraRig rig)
@@ -43,10 +44,12 @@ namespace SynapseWorld.UI.Presenters
             _layout.Overlay.Add(_name);
             _label = Widgets.Box("sw-callout", "sw-panel", "sw-hidden");
             _title = Widgets.Text(string.Empty, "sw-callout-title");
+            _latin = Widgets.Text(string.Empty, "sw-latin");
             _line = Widgets.Text(string.Empty, "sw-small", "sw-wrap");
             _facts = Widgets.Box("sw-facts");
             _actions = Widgets.Box("sw-actions");
             _label.Add(_title);
+            _label.Add(_latin);
             _label.Add(_line);
             _label.Add(_facts);
             _label.Add(_actions);
@@ -97,25 +100,28 @@ namespace SynapseWorld.UI.Presenters
             _shown = animal ?? (object)thing;
             _facts.Clear();
             _actions.Clear();
+            _latin.text = animal != null ? animal.Species.ScientificName : string.Empty;
+            _latin.EnableInClassList("sw-hidden", animal == null);
             if (animal != null)
             {
                 _title.text = animal.Label;
-                _actions.Add(Widgets.Button(Glyph.Follow, "Follow", "Keep the view on this animal (F)", () => _rig.Follow(animal)));
                 return;
             }
 
             if (thing == null) return;
             _title.text = thing.Label;
             if (thing.Substance == null) return;
-            foreach (var (name, value) in SubstanceFacts.Of(thing.Substance))
-            {
-                var row = Widgets.Box("sw-fact");
-                row.Add(Widgets.Text(name, "sw-fact-name"));
-                row.Add(Widgets.Text(value, "sw-fact-value"));
-                _facts.Add(row);
-            }
+            foreach (var (name, value) in SubstanceFacts.Of(thing.Substance)) AddFact(name, value);
 
             if (_removal.CanRemove(thing)) _actions.Add(Widgets.Button(Glyph.Remove, "Remove", "Take it out of the tank (Delete)", () => _removal.Remove(thing)));
+        }
+
+        private void AddFact(string name, string value)
+        {
+            var row = Widgets.Box("sw-fact");
+            row.Add(Widgets.Text(name, "sw-fact-name"));
+            row.Add(Widgets.Text(value, "sw-fact-value"));
+            _facts.Add(row);
         }
 
         private static string About(IHabitatProp thing) => thing.Substance != null ? thing.Substance.Description : "Drag to move";
@@ -139,7 +145,10 @@ namespace SynapseWorld.UI.Presenters
             if (float.IsNaN(width) || float.IsNaN(height)) return;
             var right = from.x + Gap + width + Margin < area.width - RightEdge();
             var x = right ? from.x + Gap : from.x - Gap - width;
-            var y = Mathf.Clamp(from.y - Gap - 14f, Margin, Mathf.Max(Margin, area.height - height - Margin));
+            // Below the strip that says what is being followed or held.
+            var strip = _layout.Strip.layout;
+            var top = Margin + (strip.height > 1f ? strip.yMax : 0f);
+            var y = Mathf.Clamp(from.y - Gap - 14f, top, Mathf.Max(top, area.height - height - Margin));
             _label.style.left = Mathf.Round(x);
             _label.style.top = Mathf.Round(y);
             _leader.Set(from, new Vector2(right ? x : x + width, y + 18f));

@@ -40,6 +40,9 @@ namespace SynapseWorld.Organisms.Fly
 
         public static float Tarsus(int leg) => Tarsi[leg % 3];
 
+        // How far from its hip a foot can stand without the leg being stretched straight.
+        public static float Reach(int leg) => Coxa(leg) + 0.9f * (Femur(leg) + Tibia(leg)) + 0.6f * Tarsus(leg);
+
         public static Vector3 Hip(int leg)
         {
             var side = leg < 3 ? -1f : 1f;

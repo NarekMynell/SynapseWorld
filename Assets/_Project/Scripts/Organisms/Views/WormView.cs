@@ -32,6 +32,9 @@ namespace SynapseWorld.Organisms.Views
         private Vector3[] _vertices;
         private Vector3[] _normals;
         private Vector4[] _tangents;
+        private IMaleWormPose _male;
+        private Transform _fan;
+        private Transform _spicules;
 
         public Collider Collider => _collider;
 
@@ -81,6 +84,15 @@ namespace SynapseWorld.Organisms.Views
             Present();
         }
 
+        // The male's tail, which rides on the end of the body.
+        public void Dress(Transform fan, Transform spicules, IMaleWormPose pose)
+        {
+            _fan = fan;
+            _spicules = spicules;
+            _male = pose;
+            PlaceFan();
+        }
+
         public void Present()
         {
             var nodes = _pose.Nodes;
@@ -112,9 +124,26 @@ namespace SynapseWorld.Organisms.Views
             _mesh.normals = _normals;
             _mesh.tangents = _tangents;
             _mesh.RecalculateBounds();
+            if (_fan != null) PlaceFan();
         }
 
-        public void AppendShapes(List<DrawnShape> shapes) => shapes.Add(new DrawnShape(_mesh, transform.localToWorldMatrix));
+        private void PlaceFan()
+        {
+            const int at = Rings - 8;
+            var forward = _forward[at];
+            // Worms lie on their side: the belly, and with it the open side of the fan, is turned along the ground.
+            var belly = Vector3.Cross(Vector3.up, forward);
+            belly = belly.sqrMagnitude > 1e-6f ? belly.normalized : Vector3.right;
+            _fan.localPosition = _centres[Rings - 1] + forward * 0.02f;
+            _fan.localRotation = Quaternion.LookRotation(forward, Vector3.Slerp(Vector3.up, belly, 0.35f));
+            _spicules.localScale = new Vector3(1f, 1f, 1f) * Mathf.Max(0.001f, _male.Spicules);
+        }
+
+        public void AppendShapes(List<DrawnShape> shapes)
+        {
+            shapes.Add(new DrawnShape(_mesh, transform.localToWorldMatrix));
+            if (_fan != null) shapes.Add(new DrawnShape(_fan.GetComponent<MeshFilter>().sharedMesh, _fan.localToWorldMatrix));
+        }
 
         public void Dispose()
         {

@@ -149,6 +149,10 @@ namespace SynapseWorld.App.Editor
             worm.Configure(SpeciesKind.Nematode, "Nematode", "Caenorhabditis elegans", "adult hermaphrodite",
                 "A 1 mm soil roundworm whose complete wiring diagram of 302 neurons and 95 body-wall muscles was mapped by electron microscopy.",
                 "celegans", "Cook et al. 2019", HabitatNeed.Land, 1.0f, 30, new Color(0.62f, 0.86f, 0.55f), 2f, 0.275f, 0f, 1f);
+            var male = Asset<SpeciesDefinition>(p + "CelegansMale.asset");
+            male.Configure(SpeciesKind.NematodeMale, "Nematode male", "Caenorhabditis elegans", "adult male",
+                "The rarer sex of the worm, with 93 neurons of his own in the tail and head. Put next to a hermaphrodite he feels her with his tail, backs along her to the vulva and mates.",
+                "celegans-male", "Cook et al. 2019", HabitatNeed.Land, 0.85f, 10, new Color(0.45f, 0.78f, 0.62f), 2f, 0.275f, 0f, 1f);
             var fly = Asset<SpeciesDefinition>(p + "Drosophila.asset");
             fly.Configure(SpeciesKind.Fly, "Fruit fly", "Drosophila melanogaster", "adult female",
                 "The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU.",
@@ -161,8 +165,10 @@ namespace SynapseWorld.App.Editor
             larva.Configure(SpeciesKind.Annelid, "Ragworm larva", "Platynereis dumerilii", "3-day nectochaete larva",
                 "A marine annelid larva whose whole-body connectome includes muscles, ciliary bands and glands.",
                 "platynereis", "Verasztó et al. 2025", HabitatNeed.Seawater, 0.19f, 30, new Color(0.95f, 0.78f, 0.45f), 4f, 2.5f, 0.5f, 1f);
-            foreach (var s in new Object[] { worm, fly, ciona, larva }) EditorUtility.SetDirty(s);
-            return new[] { worm, fly, ciona, larva };
+            worm.PairWith(male);
+            male.PairWith(worm);
+            foreach (var s in new Object[] { worm, fly, ciona, larva, male }) EditorUtility.SetDirty(s);
+            return new[] { worm, fly, ciona, larva, male };
         }
 
         private static SubstanceDefinition Substance(string path, string name, string description, SubstanceShape shape, float radius, Color colour, Color secondary,

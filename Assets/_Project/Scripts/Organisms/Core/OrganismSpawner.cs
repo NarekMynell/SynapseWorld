@@ -89,7 +89,7 @@ namespace SynapseWorld.Organisms.Core
             return true;
         }
 
-        public async UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, IProgress<float> progress, CancellationToken cancellationToken)
+        public async UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken)
         {
             if (Count(species) >= species.MaxCount) throw new InvalidOperationException($"At most {species.MaxCount} {species.CommonName} at once.");
             var connectome = await _connectomes.LoadAsync(species.ConnectomeFile, progress, cancellationToken);
@@ -97,7 +97,7 @@ namespace SynapseWorld.Organisms.Core
             var network = CreateNetwork(species, connectome, id);
             _ordinals.TryGetValue(species, out var ordinal);
             _ordinals[species] = ++ordinal;
-            var organism = _factory.Create(id, ordinal, species, network, position, ReleaseNetwork);
+            var organism = _factory.Create(id, ordinal, species, network, position, heading, ReleaseNetwork);
             _members.Add(organism);
             _public.Add(organism);
             if (organism.View.Collider != null) _byCollider[organism.View.Collider] = organism;
@@ -127,6 +127,7 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
+                case SpeciesKind.NematodeMale:
                     return _networks.CreateGraded(connectome, new GradedNetworkSettings { TimeStep = GradedStep, NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
                 case SpeciesKind.Fly:
                     var shiu = new SpikingNetworkSettings

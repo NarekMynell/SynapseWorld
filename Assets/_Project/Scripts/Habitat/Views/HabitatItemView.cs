@@ -24,15 +24,10 @@ namespace SynapseWorld.Habitat.Views
 
         public void Bind() => Colliders = GetComponents<Collider>();
 
-        public void AddPart(Mesh mesh, Material material)
+        public void AddPart(MeshFilter part)
         {
-            var part = new GameObject(mesh.name) { layer = gameObject.layer };
-            part.transform.SetParent(transform, false);
-            var filter = part.AddComponent<MeshFilter>();
-            filter.sharedMesh = mesh;
-            part.AddComponent<MeshRenderer>().sharedMaterial = material;
-            _parts.Add(filter);
-            Own(mesh);
+            _parts.Add(part);
+            Own(part.sharedMesh);
         }
 
         public void Own(Mesh mesh) => _meshes.Add(mesh);

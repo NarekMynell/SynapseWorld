@@ -59,7 +59,7 @@ namespace SynapseWorld.UI.Pages
             _list = Widgets.Box("sw-list");
             here.Add(_list);
 
-            var add = Widgets.Section(page, "Add another");
+            var add = Widgets.Section(page, "Add another", "pick, then click a place");
             var cards = Widgets.Box("sw-cards");
             foreach (var species in _spawner.Species) cards.Add(Card(species));
             add.Add(cards);

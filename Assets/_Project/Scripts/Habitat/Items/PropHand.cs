@@ -143,14 +143,15 @@ namespace SynapseWorld.Habitat.Items
             return false;
         }
 
-        // A line of sight that passes beside the tank is bent to its nearest edge, so the thing slides along the glass.
+        // A line of sight that passes beside the room there is for the thing is moved to its nearest edge, so the thing
+        // slides along the glass.
         private static Ray Into(Bounds room, Ray ray)
         {
             if (room.Contains(ray.origin) || room.IntersectRay(ray)) return ray;
             var along = Mathf.Max(0f, Vector3.Dot(room.center - ray.origin, ray.direction));
-            var target = room.ClosestPoint(ray.GetPoint(along));
-            target = Vector3.MoveTowards(target, room.center, 0.5f);
-            return new Ray(ray.origin, (target - ray.origin).normalized);
+            var nearest = ray.GetPoint(along);
+            var edge = Vector3.MoveTowards(room.ClosestPoint(nearest), room.center, 0.1f);
+            return new Ray(ray.origin + edge - nearest, ray.direction);
         }
 
         private Vector3 Inside(Bounds room, Vector3 p)
