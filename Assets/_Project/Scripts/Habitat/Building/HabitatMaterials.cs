@@ -25,6 +25,7 @@ namespace SynapseWorld.Habitat.Building
         private static readonly int DecayId = Shader.PropertyToID("_Decay");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
         private static readonly int ShoreId = Shader.PropertyToID("_Shore");
+        private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
         private static readonly int ShoreBaseId = Shader.PropertyToID("_ShoreBase");
         private static readonly int ShoreSecondId = Shader.PropertyToID("_ShoreSecond");
 
@@ -89,7 +90,9 @@ namespace SynapseWorld.Habitat.Building
                     ? Nature(substance.DisplayName + " skin", 0, a, a * 0.7f, b, 0.8f, 6f, 1.2f, 0.45f, 0.4f, 0f, 0f, 0f, 2)
                     : Nature(substance.DisplayName, 3, a, Color.Lerp(a, Color.white, 0.3f), Hex(0x9A6A3A), 0.6f, 3.2f, substance.Hardness > 0.35f ? 5f : 3f, 0.55f, 0.5f, 0f, 0.35f, 0.6f, 2),
                 SubstanceShape.Crystal => Nature(substance.DisplayName, 0, a, Color.Lerp(a, Color.white, 0.6f), Color.white, 2f, 6f, 0.6f, 0.85f, 0.2f, 0f, 0.4f, 0f, 2),
-                SubstanceShape.Lawn => Nature(substance.DisplayName, 4, a, b, a, 0.9f, 2f, 1f, 0.55f, 0.15f, 0f, 0.5f, 0f, 2),
+                SubstanceShape.Lawn => Clear(substance.DisplayName, 5, a, 0.55f),
+                SubstanceShape.Drop => Clear(substance.DisplayName, 4, a, Mathf.Clamp(a.a, 0.35f, 0.8f)),
+                SubstanceShape.Sweet => Clear(substance.DisplayName, 4, a, 0.92f),
                 SubstanceShape.Paste => Nature(substance.DisplayName, 4, a, b, a, 1.4f, 2f, 1f, 0.45f, 0.5f, 0f, 0.35f, 0f, 2),
                 _ => Nature(substance.DisplayName, 4, a, Color.Lerp(a, Color.white, 0.2f), a, 0.4f, 2f, 0.5f, 0.92f, 0.05f, 0f, 0.6f, 0f, 2),
             };
@@ -144,6 +147,17 @@ namespace SynapseWorld.Habitat.Building
             material.SetFloat(TranslucencyId, translucency);
             material.SetFloat(DecayId, decay);
             material.SetFloat(CullId, cull);
+            return Own(material);
+        }
+
+        // Something one can see through.
+        private Material Clear(string name, int pattern, Color colour, float opacity)
+        {
+            var material = new Material(_config.TranslucentShader) { name = name };
+            material.SetFloat(PatternId, pattern);
+            material.SetColor(BaseId, colour);
+            material.SetColor(SecondId, colour);
+            material.SetFloat(OpacityId, opacity);
             return Own(material);
         }
 

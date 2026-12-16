@@ -20,7 +20,7 @@ MonoBehaviour:
   _connectomeFile: platynereis
   _connectomeCitation: "Veraszt\xF3 et al. 2025"
   _habitat: 1
-  _bodyLength: 0.17
+  _bodyLength: 0.19
   _maxCount: 30
   _accent: {r: 0.95, g: 0.78, b: 0.45, a: 1}
   _neuralNoise: 4

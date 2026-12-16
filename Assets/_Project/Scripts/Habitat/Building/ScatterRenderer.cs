@@ -9,7 +9,8 @@ namespace SynapseWorld.Habitat.Building
     // Draws every scattered instance set with GPU instancing, skipping batches outside the camera frustum.
     internal sealed class ScatterRenderer : IInstancedScatter, ILateTickable
     {
-        private const float CellSize = 40f;
+        private const float CellSize = 30f;
+        private const float NearDistance = 22f;
 
         private readonly List<ScatterBatch> _batches = new List<ScatterBatch>();
         private readonly Plane[] _planes = new Plane[6];
@@ -18,7 +19,7 @@ namespace SynapseWorld.Habitat.Building
         public ScatterRenderer(Camera camera) => _camera = camera;
 
         public ScatterSlot[] Add(Mesh mesh, Material material, List<Matrix4x4> matrices, List<Vector4> colours, List<Vector4> parameters,
-            ShadowCastingMode shadows, Bounds? movableWithin = null)
+            ShadowCastingMode shadows, Bounds? movableWithin = null, Mesh near = null)
         {
             var slots = new ScatterSlot[matrices.Count];
             if (matrices.Count == 0) return slots;
@@ -40,7 +41,7 @@ namespace SynapseWorld.Habitat.Building
                     p[k] = parameters[source];
                 }
 
-                var batch = new ScatterBatch(mesh, material, m, c, p, shadows, movableWithin);
+                var batch = new ScatterBatch(mesh, material, m, c, p, shadows, movableWithin, near);
                 _batches.Add(batch);
                 for (var k = 0; k < count; k++) slots[order[start + k]] = new ScatterSlot(batch, k);
             }
@@ -56,7 +57,8 @@ namespace SynapseWorld.Habitat.Building
             {
                 var batch = _batches[i];
                 if (!GeometryUtility.TestPlanesAABB(_planes, batch.Bounds)) continue;
-                Graphics.RenderMeshInstanced(batch.Parameters, batch.Mesh, 0, batch.Matrices);
+                var close = batch.Near != null && batch.Place.SqrDistance(_camera.transform.position) < NearDistance * NearDistance;
+                Graphics.RenderMeshInstanced(batch.Parameters, close ? batch.Near : batch.Mesh, 0, batch.Matrices);
             }
         }
 

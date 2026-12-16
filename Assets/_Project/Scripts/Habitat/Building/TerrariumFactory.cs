@@ -587,7 +587,8 @@ namespace SynapseWorld.Habitat.Building
         // Soil grains and sand lie in the relief map; pebbles are loose stones with colliders.
         private void ScatterGround()
         {
-            var grain = Own(MeshKit.Rock(1f, 3, 0.45f, 0));
+            var grain = Own(NatureShapes.Grain(3, 0));
+            var nearGrain = Own(NatureShapes.Grain(3, 2));
             var grains = NewSet();
             var sand = NewSet();
             var bounds = _layout.Interior;
@@ -608,8 +609,8 @@ namespace SynapseWorld.Habitat.Building
 
             ScatterPebbles(bounds);
 
-            _scatter.Add(grain, _materials.Surface(SurfaceKind.Grain), grains.Matrices, grains.Colours, grains.Parameters, ShadowCastingMode.Off);
-            _scatter.Add(grain, _materials.Surface(SurfaceKind.Sand), sand.Matrices, sand.Colours, sand.Parameters, ShadowCastingMode.Off);
+            _scatter.Add(grain, _materials.Surface(SurfaceKind.Grain), grains.Matrices, grains.Colours, grains.Parameters, ShadowCastingMode.Off, null, nearGrain);
+            _scatter.Add(grain, _materials.Surface(SurfaceKind.Sand), sand.Matrices, sand.Colours, sand.Parameters, ShadowCastingMode.Off, null, nearGrain);
         }
 
         private void ScatterPebbles(Bounds bounds)

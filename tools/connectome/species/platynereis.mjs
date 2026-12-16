@@ -114,17 +114,32 @@ export function buildPlatynereis(cache) {
   const all = centroid(keep.map(k => k.name));
   const axisOf = (a, b) => { const d = [0, 1, 2].map(i => b[i] - a[i]); const m = d.map(Math.abs); const k = m.indexOf(Math.max(...m)); return { from: k, sign: Math.sign(d[k]) }; };
   const ax = { x: axisOf(left, right), y: axisOf(ventral, dorsal), z: axisOf(posterior, apical) };
-  const toBody = p => ({
-    x: ax.x.sign * (p[ax.x.from] - all[ax.x.from]) * 1e-6,
-    y: ax.y.sign * (p[ax.y.from] - all[ax.y.from]) * 1e-6,
-    z: ax.z.sign * (p[ax.z.from] - all[ax.z.from]) * 1e-6,
-  });
+  // The fixed specimen holds its head bent up by 23 degrees against the trunk (the angle between the planes of its
+  // prototroch and its paratrochs) and its tail a little to one side. Both bends are taken out, the head's about the
+  // neck, so that the cells lie in the straight body of the living animal.
+  const ease = t => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
+  const centre = [0.0739, 0.1097, 0.0783];
+  const neck = [0.098, 0.076];
+  const bend = Math.atan2(0.392, 0.919);
+  const toBody = p => {
+    const [x, y, z] = p.map(v => v * 1e-6);
+    const dy = y - neck[0], dz = z - neck[1];
+    const a = bend * ease((0.018 - dz * 0.96 - dy * 0.28) / 0.045);
+    const c = Math.cos(a), s = Math.sin(a);
+    const body = {
+      x: ax.x.sign * (x - centre[0]),
+      y: ax.y.sign * (neck[0] + dy * c - dz * s - centre[1]),
+      z: ax.z.sign * (neck[1] + dy * s + dz * c - centre[2]),
+    };
+    body.x -= 0.014 * ease((-0.02 - body.z) / 0.055);
+    return body;
+  };
 
   const builder = new ConnectomeBuilder({
     species: 'platynereis',
     scientificName: 'Platynereis dumerilii',
     stage: 'three-day-old nectochaete larva',
-    bodyLengthMm: 0.17,
+    bodyLengthMm: 0.19,
     orientationAxes: ax,
     credits: [
       'Verasztó C et al. (2025) Whole-body connectome of a segmented annelid larva. eLife (Reviewed Preprint RP97964)',

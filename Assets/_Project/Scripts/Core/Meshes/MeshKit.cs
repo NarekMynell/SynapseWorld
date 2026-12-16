@@ -185,6 +185,29 @@ namespace SynapseWorld.Core.Meshes
             return Build("Loft", vertices, normals, uvs, colours, triangles);
         }
 
+        // More cross-sections along the same smooth outline (Catmull-Rom through the given ones).
+        public static LoftSection[] Smooth(IReadOnlyList<LoftSection> sections, int count)
+        {
+            var result = new LoftSection[count];
+            var last = sections.Count - 1;
+            for (var i = 0; i < count; i++)
+            {
+                var x = (float)i / (count - 1) * last;
+                var k = Mathf.Min((int)x, last - 1);
+                var t = x - k;
+                var a = sections[Mathf.Max(k - 1, 0)];
+                var b = sections[k];
+                var c = sections[k + 1];
+                var d = sections[Mathf.Min(k + 2, last)];
+                float Through(float p, float q, float r, float u) =>
+                    0.5f * (2f * q + (r - p) * t + (2f * p - 5f * q + 4f * r - u) * t * t + (3f * q - p - 3f * r + u) * t * t * t);
+                result[i] = new LoftSection(Through(a.Along, b.Along, c.Along, d.Along), Mathf.Max(1e-4f, Through(a.HalfWidth, b.HalfWidth, c.HalfWidth, d.HalfWidth)),
+                    Mathf.Max(1e-4f, Through(a.Above, b.Above, c.Above, d.Above)), Mathf.Max(1e-4f, Through(a.Below, b.Below, c.Below, d.Below)), Through(a.Lift, b.Lift, c.Lift, d.Lift));
+            }
+
+            return result;
+        }
+
         public static Mesh Disc(float radius, int segments, float dome = 0f)
         {
             var vertices = new List<Vector3> { new Vector3(0f, dome, 0f) };

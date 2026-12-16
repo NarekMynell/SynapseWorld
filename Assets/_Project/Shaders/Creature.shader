@@ -84,8 +84,12 @@ Shader "SynapseWorld/Creature"
                     float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, pupil);
                     col *= lerp(0.55, 1.0, lens);
                     o.albedo = col;
-                    o.smoothness = lerp(0.35, 0.9, lens);
-                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, lens * 0.03, 1.0);
+                    // Seen from farther off, the facets run together into an even sheen.
+                    float facets = saturate(1.6 - length(fwidth(h)) * 3.0);
+                    col = lerp(lerp(_BaseColor.rgb, _SecondColor.rgb, pupil) * 0.85, col, facets);
+                    o.albedo = col;
+                    o.smoothness = lerp(0.62, lerp(0.35, 0.82, lens), facets);
+                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, lens * 0.004 * facets, 1.0);
                     o.emission = _BaseColor.rgb * 0.06 * lens;
                 }
                 else
@@ -110,7 +114,7 @@ Shader "SynapseWorld/Creature"
                     o.translucency = 0.35 * pale * (1.0 - dark);
                     // The finest down of the cuticle breaks the shine up.
                     float close = saturate(1.5 - length(fwidth(q)) * 60.0);
-                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, down * 0.0035 * close + mottle * 0.004, 1.0);
+                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, down * 0.0016 * close + mottle * 0.0014, 1.0);
                 }
             }
             ENDHLSL

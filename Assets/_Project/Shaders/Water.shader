@@ -8,7 +8,7 @@ Shader "SynapseWorld/Water"
         _Clarity ("Visibility (mm)", Float) = 60
         _RippleScale ("Ripple scale (1/mm)", Float) = 0.12
         _RippleStrength ("Ripple strength", Float) = 0.35
-        _Refraction ("Refraction (mm)", Float) = 2.5
+        _Refraction ("Bending of the line of sight at the surface", Float) = 0.25
     }
 
     SubShader
@@ -70,10 +70,14 @@ Shader "SynapseWorld/Water"
                 if (!isFrontFace) n = -n;
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
+                // A ripple shifts what lies under it by its slope times the depth of water, so something just under the
+                // surface is hardly moved at all, at any magnification.
                 float2 uv = i.screen.xy / i.screen.w;
-                float2 offset = n.xz * _Refraction / max(1.0, length(GetCameraPositionWS() - i.positionWS)) * 2.0;
-                float sceneDepth = LinearEyeDepth(SampleSceneDepth(uv + offset), _ZBufferParams);
                 float surfaceDepth = LinearEyeDepth(i.positionCS.z, _ZBufferParams);
+                float beneath = max(0.0, LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams) - surfaceDepth);
+                float2 slope = mul((float3x3)UNITY_MATRIX_V, float3(n.x, 0.0, n.z)).xy;
+                float2 offset = clamp(slope * _Refraction * beneath / (surfaceDepth + beneath) * UNITY_MATRIX_P._m11 * 0.5, -0.04, 0.04);
+                float sceneDepth = LinearEyeDepth(SampleSceneDepth(uv + offset), _ZBufferParams);
                 if (sceneDepth < surfaceDepth) offset = 0;
                 sceneDepth = LinearEyeDepth(SampleSceneDepth(uv + offset), _ZBufferParams);
                 float thickness = max(0.0, sceneDepth - surfaceDepth);
@@ -84,8 +88,22 @@ Shader "SynapseWorld/Water"
                 float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(n, v)), 5.0);
                 float3 reflected = GlossyEnvironmentReflection(reflect(-v, n), 0.05, 1.0);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 400.0) * light.shadowAttenuation;
-                float3 col = lerp(water, reflected, fresnel) + spec * light.color * 2.0;
+                // Glints are for the far view. Close up, one ripple fills the picture and its glint would be a white disc.
+                float range = distance(GetCameraPositionWS(), i.positionWS);
+                float glint = smoothstep(25.0, 140.0, range);
+                float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 400.0) * light.shadowAttenuation * glint;
+                // Looking down at an animal in the water, the surface over it is clear.
+                float window = 0.0;
+                if (_SW_Subject.w > 0.0 && _SW_Subject.y < _SW_WaterLevel)
+                {
+                    float3 toSubject = _SW_Subject.xyz - GetCameraPositionWS();
+                    float3 toPoint = i.positionWS - GetCameraPositionWS();
+                    float along = dot(toPoint, normalize(toSubject));
+                    float aside = length(toPoint - normalize(toSubject) * along);
+                    window = 1.0 - smoothstep(_SW_Subject.w * 1.5, _SW_Subject.w * 4.0, aside);
+                }
+
+                float3 col = lerp(lerp(water, behind, window * 0.85), reflected, fresnel * (1.0 - window)) + spec * light.color * 1.2;
                 col = lerp(col, col * 0.1, _SW_XRay);
                 return half4(SWFinite(col), 1.0);
             }

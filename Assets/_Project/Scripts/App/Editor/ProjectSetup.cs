@@ -160,7 +160,7 @@ namespace SynapseWorld.App.Editor
             var larva = Asset<SpeciesDefinition>(p + "Platynereis.asset");
             larva.Configure(SpeciesKind.Annelid, "Ragworm larva", "Platynereis dumerilii", "3-day nectochaete larva",
                 "A marine annelid larva whose whole-body connectome includes muscles, ciliary bands and glands.",
-                "platynereis", "Verasztó et al. 2025", HabitatNeed.Seawater, 0.17f, 30, new Color(0.95f, 0.78f, 0.45f), 4f, 2.5f, 0.5f, 1f);
+                "platynereis", "Verasztó et al. 2025", HabitatNeed.Seawater, 0.19f, 30, new Color(0.95f, 0.78f, 0.45f), 4f, 2.5f, 0.5f, 1f);
             foreach (var s in new Object[] { worm, fly, ciona, larva }) EditorUtility.SetDirty(s);
             return new[] { worm, fly, ciona, larva };
         }

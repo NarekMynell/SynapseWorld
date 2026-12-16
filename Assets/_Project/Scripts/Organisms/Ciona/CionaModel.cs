@@ -16,6 +16,7 @@ namespace SynapseWorld.Organisms.Ciona
     internal sealed class CionaModel : IOrganismModel, ICionaPose
     {
         private const float TailBeatHz = 22f;
+        private const float TailSwing = 1.5f;
         private const float SwimSpeed = 4f;
         private const float BodyRadius = 0.2f;
         private const float BodyReach = 0.45f;
@@ -32,8 +33,9 @@ namespace SynapseWorld.Organisms.Ciona
         private SensoryFilter _prIFilter, _prIIFilter;
         private float _touchFront, _touchTail;
         private float _phase;
+        private float _roll;
         private float _swim;
-        private float _tail;
+        private float _lean;
 
         public CionaModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, ISurface surface, SpeciesDefinition species, Vector3 position, int seed)
         {
@@ -72,7 +74,11 @@ namespace SynapseWorld.Organisms.Ciona
 
         public Quaternion Rotation => _body.Rotation;
 
-        public float TailAngle => _tail;
+        public float Beat => _swim * TailSwing;
+
+        public float BeatPhase => _phase;
+
+        public float Lean => _lean;
 
         public float Speed => _body.Velocity.magnitude;
 
@@ -131,12 +137,14 @@ namespace SynapseWorld.Organisms.Ciona
             var right = CellGroups.MeanOutput(_network, _right);
             var drive = Mathf.Clamp01((left + right) * 0.5f / 25f);
             _swim = Mathf.MoveTowards(_swim, drive > 0.15f ? Mathf.Lerp(0.4f, 1f, drive) : 0f, dt * 2.5f);
-            _phase += 2f * Mathf.PI * TailBeatHz * dt * (_swim > 0f ? 1f : 0f);
+            _phase = Mathf.Repeat(_phase + 2f * Mathf.PI * TailBeatHz * dt * (_swim > 0f ? 1f : 0f), 2f * Mathf.PI);
+            _roll = Mathf.Repeat(_roll + dt * (_swim > 0f ? 1f : 0f), 1000f);
             var bias = Mathf.Clamp((left - right) / 40f, -0.5f, 0.5f);
-            _tail = _swim * 0.6f * Mathf.Sin(_phase) + bias * 0.3f;
+            // Stronger firing on one side holds the tail bent to that side; a flick of it turns the resting larva.
+            _lean = Mathf.Lerp(_lean, -bias * 1.6f, 1f - Mathf.Exp(-dt / 0.06f));
 
             var thrust = SwimSpeed * _swim;
-            var yaw = bias * 3f + _swim * 0.6f * Mathf.Sin(_phase * 0.07f);
+            var yaw = bias * 3f + _swim * 0.6f * Mathf.Sin(_roll * 2f * Mathf.PI * TailBeatHz * 0.07f);
             var roll = _swim * 6f;
             if (_body.Step(_layout, _surface, dt, thrust, yaw, 0f, roll, _swim > 0.05f ? 0f : 0.15f, 0.05f, out var contact) && _swim > 0.05f)
             {

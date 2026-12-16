@@ -10,8 +10,9 @@ namespace SynapseWorld.Habitat.Building
 
         // A batch whose instances can be moved is given bounds it can never leave.
         public ScatterBatch(Mesh mesh, Material material, Matrix4x4[] matrices, Vector4[] colours, Vector4[] parameters, ShadowCastingMode shadows,
-            Bounds? fixedBounds = null)
+            Bounds? fixedBounds = null, Mesh near = null)
         {
+            Near = near;
             Mesh = mesh;
             Matrices = matrices;
             Properties = new MaterialPropertyBlock();
@@ -19,6 +20,7 @@ namespace SynapseWorld.Habitat.Building
             Properties.SetVectorArray(InstanceParamsId, parameters);
             var bounds = new Bounds(matrices[0].GetColumn(3), Vector3.zero);
             for (var i = 1; i < matrices.Length; i++) bounds.Encapsulate((Vector3)matrices[i].GetColumn(3));
+            Place = bounds;
             bounds.Expand(mesh.bounds.size.magnitude * 3f);
             Bounds = fixedBounds ?? bounds;
             Parameters = new RenderParams(material)
@@ -37,6 +39,12 @@ namespace SynapseWorld.Habitat.Building
         private static readonly int InstanceParamsId = Shader.PropertyToID("_InstanceParams");
 
         public Mesh Mesh { get; }
+
+        // Drawn instead of it from close by; null when there is only one.
+        public Mesh Near { get; }
+
+        // The space its instances stand in.
+        public Bounds Place { get; }
 
         public Matrix4x4[] Matrices { get; }
 
