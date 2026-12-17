@@ -45,7 +45,16 @@
     const percent = document.getElementById("percent");
     const stage = document.getElementById("stage");
     const problem = document.getElementById("problem");
-    function fail(message) { problem.innerHTML = message; problem.style.display = "block"; stage.textContent = "Stopped"; }
+    // A failure after the start brings the panel back over the stopped picture, with what went wrong and a way to start again.
+    let started = false;
+    function fail(message) {
+      const text = String(message && message.message ? message.message : message);
+      problem.innerHTML = started ? "The simulation stopped: " + text.replace(/[<>&]/g, "") + ". <a href=\"\" onclick=\"location.reload(); return false;\">Start again</a>" : text;
+      problem.style.display = "block";
+      stage.textContent = "Stopped";
+      boot.style.display = "";
+      boot.classList.remove("done");
+    }
 
     if (!navigator.gpu) {
       fail("This simulator runs the fly's 138,639-neuron brain on the GPU and needs <b>WebGPU</b>. " +
@@ -76,8 +85,9 @@
           percent.textContent = value + "%";
           stage.textContent = p < 0.9 ? "Loading engine" : "Starting";
         }).then(() => {
+          started = true;
           boot.classList.add("done");
-          setTimeout(() => boot.remove(), 800);
+          setTimeout(() => { if (boot.classList.contains("done")) boot.style.display = "none"; }, 800);
         }).catch(fail);
       };
       document.body.appendChild(script);
