@@ -79,7 +79,7 @@ reference model, which was only run for a second from rest:
 | | | Warming above Tc − 2 °C (Tc = 20 °C) | AFD |
 | | | O₂ above 15 %, CO₂ rise | URX, AQR, PQR; BAG |
 | | | Bacterial lawn: its texture, its chemistry | CEP, ADE, PDE (6 pA); ASI, ADF, ASG |
-| | | Ascarosides (ascr#3) on the ground: their fall; crowd levels | ASK (OFF cell); ADL. Male: CEM, rise or fall per cell |
+| | | Ascarosides (ascr#3) on the ground: their fall; crowd levels; in the male, their level and change | ASK (OFF cell); ADL; CEM |
 | | Male tail | A body under the fan: the cue of its cuticle; pressure; a vulva | ray B neurons; ray A neurons; HOA, HOB, PCA–PCC |
 | | Nose | Touch, running into something | ASH, FLP, OLQ, IL1 |
 | | Body | Gentle touch front / back half, plate taps; harsh touch | ALM, AVM / PLM, PVM; PVD, FLP |
@@ -142,16 +142,21 @@ connectome. Nothing tells him which worm is a hermaphrodite: he meets the smell 
 her cuticle, and his nervous system does the rest.
 *Ascarosides.* Hermaphrodites give off ascr#3, the most potent part of the ascaroside blend that attracts males
 (Srinivasan et al. 2008), at 2.2 fmol an hour, the rate of a young adult (55 fmol from 25 worm-hours; Kaplan F et al.
-2011), spread over the body into the water of the ground. Males give off mostly ascr#10 instead (Izrayelit et al. 2012),
-which is not modelled. The ascarosides spread on a 0.5 mm grid over the tank floor with the diffusivity of a small
-molecule in water (5 × 10⁻⁴ mm²/s), dissolved in 1 mm of wet ground and lost from it with a time constant of 2 h; the
-pool takes up what reaches it. ASK, in both sexes, is an OFF cell: its calcium falls when ascarosides come and recovers
+2011). Where it leaves the body is not known, so it is let go along the whole body into the ground under it, where it
+spreads as told under Habitat physics. Males give off mostly ascr#10 instead (Izrayelit et al. 2012), which is not
+modelled. ASK, in both sexes, is an OFF cell: its calcium falls when ascarosides come and recovers
 when they go (Macosko et al. 2009). It is driven by the fall of the log concentration against a level adapted over 5 s,
 felt from 10 pM, in the hermaphrodite at 0.3 of the male's strength, since the high NPR-1 activity of the laboratory
-strain damps it (Macosko et al. 2009). The male's four CEMs feel ascr#3 from 1 pM (Srinivasan et al. 2008); within one
-male a CEM may answer with excitation or inhibition, whichever cell it is (Narayan et al. 2016), so each male draws for
-each of his CEMs whether it answers a rise or a fall, two in three a rise. ADL answers only from 100 nM, the level of a
-crowd, and drives the hermaphrodite away; in the male it answers at 0.3 (Jang et al. 2012).
+strain damps it (Macosko et al. 2009). Males reverse more often on ground that holds ascr#3 evenly, from 1 pM up
+(Srinivasan et al. 2008), which an answer that adapts away cannot do: the male's four CEMs carry a held current of
+2.5 pA for each e-fold of ascr#3 above 1 pM, besides 25 pA per unit of log contrast against a level adapted over 5 s,
+together at most 40 pA. In an intact male some CEMs answer by a fall instead, and which ones is not fixed by the cell;
+but the answers grow when synapses are silenced, and a male left with a single CEM is drawn at every concentration
+(Narayan et al. 2016). So the receptor excites every CEM, and the network between them is left to shape the rest. ADL
+answers only from 100 nM, the level of a crowd, and drives the hermaphrodite away; in the male it answers at 0.3
+(Jang et al. 2012). The volatile sex pheromone that draws males from afar is made by females and by hermaphrodites that
+have run out of their own sperm (Chasnov et al. 2007; Leighton et al. 2014; Wan & Sternberg 2024); the hermaphrodites
+here are young and carry sperm, so they give off none.
 *Touch.* Each ray holds two neurons. The B type opens to the outside and carries the polycystins LOV-1 and PKD-2
 (Barr et al. 2001), without which a male does not respond to a hermaphrodite (Barr & Sternberg 1999); it is driven by the
 cue on the cuticle under the fan: 1 on an adult hermaphrodite, 0.1 on a male, as males retain other males only
@@ -212,7 +217,14 @@ worms crawl over one another.
 Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/s), transport by air flow, ventilation
 (1.5 air changes per minute), relaxation to the climate set-points, evaporation over water and wet soil. Light: lamp with
 ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
-moist substrate spread as Gaussian profiles around each item; standing in or on the pool tastes of its salinity. Taps
+moist substrate spread as Gaussian profiles around each item; standing in or on the pool tastes of its salinity.
+Ascarosides left by worms spread by diffusion (5 × 10⁻⁴ mm²/s, a 0.3 kDa molecule in water) sideways over the ground and
+down into its 1 mm of water. A fresh trail is as narrow as the worm, a footprint of 0.03 mm in a film of 0.01 mm: each
+deposit is followed on its own, its concentration at the surface exact for an instantaneous source on the boundary of a
+half-space (Crank 1975), and deposits of like place and age are pooled as they spread, by 0.05, 0.1 and then 0.25 mm.
+At 10.6 minutes, when a deposit has spread through the wet layer (πDt = 1 mm²) and 0.8 mm sideways, a 0.5 mm grid with
+zero-flux walls takes it over at that spread; the pool takes up what reaches it. Ascarosides are stable molecules;
+living soil is taken to remove them over a day, an assumption. Taps
 decay over 45 mm and 0.12 s; sound pressure is converted to particle velocity (v = p/ρc). Everything that looks solid
 is solid for every animal; grains, sand and moss are a relief map of rounded bumps. Pebbles (260), leaves (110), twigs (12),
 and slices of fruit and crystals are rigid bodies (convex hulls, density 2.4 mg/mm³, friction 0.7, bounce 0.05, gravity
@@ -231,9 +243,9 @@ front half then reverses the worm and noise alone does so now and then.
 
 | | Simulator | Animal |
 |---|---|---|
-| Reversals on the lawn | 2.4 – 2.8 per minute, backward 8 – 9 % of the time (two worms, 150 s) | of the order of 1 – 3 per minute |
-| Reversals off food | 3.2 – 8.4 per minute, backward 18 – 37 % (three worms, 150 s; 15 of the 21 reversals of the busiest one followed a bump into something) | more than on food (local search, Gray et al. 2005) |
-| Male, off food | 5.6 – 7.2 per minute, backward 9 %, reversals of 0.7 – 1.0 s (two males, 150 s) | not compared |
+| Reversals on the lawn | 2.8 – 3.2 per minute, backward 11 – 14 % of the time (two worms, 150 s) | of the order of 1 – 3 per minute |
+| Reversals off food | 4.4 – 7.6 per minute, backward 18 – 33 % (four worms, 150 s; 14 of the 19 reversals of the busiest one followed a bump into something) | more than on food (local search, Gray et al. 2005) |
+| Male, off food | 6.4 – 7.6 per minute, backward 9 – 11 %, reversals of 0.7 – 1.1 s (two males, 150 s) | not compared |
 | Gentle touch, front half | backs within 2.5 s in 13 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
 | Gentle touch, nose | 13 of 16 on the lawn and off food | most trials (Kaplan & Horvitz 1993) |
 | Gentle touch, tail | backs in 0 of 16 on the lawn, 4 of 16 off food; speeds up in 6 and 5 | speeds up, does not back |
@@ -268,18 +280,29 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 %, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
 0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
 
-**Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 1 – 7 s after the
-pair was placed, sperm reached her 18 – 24 s after, and the pairs parted at 82 – 97 s; none joined again. A male set
+**Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 2 – 5 s after the
+pair was placed, sperm reached her 19 – 22 s after, and the pairs parted at 58 – 95 s; none joined again. A male set
 down the same way beside another male (three pairs, 120 s) had his tail on him for 20 – 75 s and backed along him for
 5 – 20 s, and his spicules never came out; in the same run, beside hermaphrodites, the tail lay on her for 8 – 110 s,
 backed for 7 – 95 s, and two of the three mated.
 
-**Finding a mate.** Five males set down 1.5 mm from hermaphrodites that had crawled for 5 minutes, beside five controls
-whose ascarosides were wiped every frame, followed for 5 minutes: none of the five with ascarosides touched her; one
-control did, by running into her, and mated (touch at 138 s, spicules in at 139 s, sperm at 156 s). Ascarosides at the
-males' noses were 0 – 7 pM. From 3 mm, after 10 minutes of her crawling, none of eight males found her within
-5.3 minutes. In a spot retention assay after Srinivasan et al. (2008), males set down on 20 fmol of ascr#3 stayed within
-1 mm of it for 37 s of 4 minutes, males on an empty spot for 26 s (five each).
+**Smell of a mate.** The ascaroside field against the exact solution for 1000 amol let go at one point: at 10 s, 1 and
+5 minutes the surface concentration at its centre was 1 – 2 % under it, and 0.3 and 1 mm off within 6 %; after the
+grid takes it over at 10.6 minutes, within 9 % (4.5 % at 20 minutes). Light-gated current into the four CEMs of males
+(15 pA, 20 s on and 20 s off, 600 s, two males): 14.7 reversals a minute while on against 6.8 while off, forward 63 %
+against 91 % of the time; the same into ASK 12.0 against 13.8, into ADL 10.5 against 12.4, sham 10.2 against 11.0. In
+a spot retention assay after Srinivasan et al. (2008), 20 fmol of ascr#3 in a drop spread over 2.5 mm, males set down at
+its middle and scored within 2.5 mm for 300 s, five each: 197 s on ascr#3 (79 s to all 300 s), 45 s on an empty spot
+(38 – 54 s); Srinivasan et al. found males 6.6 times longer on ascr#3 than on the control region.
+Males set down 3 mm from hermaphrodites that had crawled off food for 5 minutes, ten each, for 10 minutes: with
+ascarosides none touched her, and they spent on average 20 s within 1 mm of her (two of them 55 and 145 s); with the
+ground wiped every frame one touched her, at 349 s, and they spent 4 s. Most males never met her smell: a trail is as
+wide as the worm and spreads by a quarter of a millimetre in a minute. Set down 1 mm from her side and heading at her,
+after she had crawled a minute, ten each: with ascarosides the head of 2 reached her and no tail touched her (peak at
+the nose 23 – 583 pM, 10 reversals a minute); wiped, the head of one, whose tail touched her (6.4 reversals a minute).
+On the bacterial lawn, five hermaphrodites with a male 3 mm from each, followed for 10 minutes: with ascarosides two
+males touched a hermaphrodite and mated, at 134 and 323 s, the nearest at 248 pM on average at his nose; wiped, three,
+at 51, 376 and 503 s.
 
 **Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
 pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre. Carried and put down
@@ -301,9 +324,11 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 - A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
   reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
   measured separately.
-- Males find hermaphrodites by running into them. Ascarosides reach their CEM and ASK, but in this network they hold a
-  male only weakly (37 against 26 s on a spot of 20 fmol), where real males stay (Srinivasan et al. 2008); worm
-  chemotaxis to other odours has not been measured either.
+- Males find hermaphrodites by running into them. Ascarosides hold a male where they are (4.4 times longer on a spot of
+  ascr#3) and near her (5 times longer off food), but over 10 minutes they did not make a touch more likely (0 of 10
+  against 1 of 10 off food, 2 of 5 against 3 of 5 on the lawn): a trail is as narrow as the worm, and young
+  hermaphrodites give off no volatile pheromone. Males are drawn to every concentration, not to a preferred range
+  (Narayan et al. 2016), nor kept away by the levels of a crowd. Worm chemotaxis to other odours has not been measured.
 - Only the worm mates. The fly brain is the female FlyWire connectome: a male fly would need the male central nervous
   system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell
   types, so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the
@@ -311,9 +336,9 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
   times of a mating and the male's pause after it are taken from measurements, not produced by the network, and the
   male's tail muscles are reduced to four read-outs (backing, brake, spicules, pressing the fan). The cue on the cuticle
   is one number per sex because its molecules are unknown. Of the ascarosides only ascr#3 is modelled: not ascr#2,
-  ascr#4 and ascr#8 and the synergy of the blend, nor the male's ascr#10 and the hermaphrodite's answer to it. The
-  volatile sex pheromone of hermaphrodites that have run out of sperm (Chasnov et al. 2007) is not modelled, nor the
-  search of males that leave food when no mate is near.
+  ascr#4 and ascr#8 and the synergy of the blend, nor the male's ascr#10 and the hermaphrodite's answer to it.
+  Hermaphrodites do not age, so none runs out of sperm and gives off the volatile sex pheromone (Leighton et al. 2014);
+  nor do males leave food to search when no mate is near.
 - Worm cells are fitted inside the simulated body: the reconstruction is wider than the body drawn, so cross-body
   positions are scaled to the local radius (82 %).
 - On phones the page draws at 0.7 of the resolution and without multisampling, and the interface is enlarged. It has not
@@ -331,20 +356,20 @@ The simulator shows what these wiring diagrams do under these assumptions; it do
 Barr MM & Garcia LR (2006) WormBook · Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol
 11:1341 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014) Science 344:97 · Bostwick M et al.
 (2020) Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR et al. (2007) PNAS 104:6730 · Cook SJ et
-al. (2019) Nature 571:63 · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen
+al. (2019) Nature 571:63 · Crank J (1975) The Mathematics of Diffusion, 2nd edn, Oxford University Press · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen
 C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gendrel M, Atlas EG, Hobert O
 (2016) eLife 5:e17686 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell 125:143
 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK et al. (2012) Cell 148:583 ·
 Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron 75:585 · Kaplan F et al. (2011) PLoS One
 6:e17804 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kourakis MJ et al.
 (2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · LeBoeuf B et al. (2014) eLife
-3:e02938 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et
+3:e02938 · Leighton DHW et al. (2014) PNAS 111:17905 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et
 al. (2009) Nature 458:1171 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 ·
 Nishino A et al. (2010) BMC Neurosci 11:6 · Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z,
 Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR
 (2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 · Sherlekar
 AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Srinivasan J et al. (2008) Nature 454:1115 ·
 Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife · von
-Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750
+Reyn CR et al. (2017) Neuron 94:1190 · Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750
 · Weng JW et al. (2023) Curr Biol 33:3585 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI &
 Laurent G (2005) J Neurosci 25:9069 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.

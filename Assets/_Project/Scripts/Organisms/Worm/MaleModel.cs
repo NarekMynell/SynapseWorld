@@ -4,7 +4,6 @@ using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
 using UnityEngine;
-using Random = System.Random;
 
 namespace SynapseWorld.Organisms.Worm
 {
@@ -12,18 +11,19 @@ namespace SynapseWorld.Organisms.Worm
     // by what they leave on the ground and knows one by the touch of her cuticle; nothing tells him which worm she is.
     internal sealed class MaleModel : WormModel, ISuitor, IMaleWormPose, IPairable
     {
-        // Ascr#3 draws males from 1 pM (Srinivasan et al. 2008), nM; receptor adaptation, s.
+        // Males reverse more often on ground that holds ascr#3 evenly, from 1 pM (Srinivasan et al. 2008): the CEM answer
+        // does not adapt away. Level felt, nM; current held per e-fold of concentration above it, and the answer to a
+        // change, pA; receptor adaptation, s; the most a receptor current reaches, pA.
         private const float CemFloor = 0.001f;
+        private const float CemHeld = 2.5f;
+        private const float CemChange = 25f;
         private const float CemAdaptSeconds = 5f;
-        // Within one male about two CEM responses in three are a rise in calcium and the rest a fall, whichever of the
-        // four cells it is (Narayan et al. 2016).
-        private const double ExcitedShare = 2.0 / 3.0;
+        private const float CemMostCurrent = 40f;
 
         private readonly IMaleTail _tail;
         private readonly INeuralNetwork _network;
         private readonly float _gain;
         private readonly int[] _cem;
-        private readonly bool[] _cemExcited;
         private SensoryFilter _cemFilter;
 
         public MaleModel(IMaleTail tail, INeuralNetwork network, IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items,
@@ -34,9 +34,6 @@ namespace SynapseWorld.Organisms.Worm
             _network = network;
             _gain = species.SensoryGain;
             _cem = CellGroups.OrEmpty(network.Connectome, "mate.scent");
-            _cemExcited = new bool[_cem.Length];
-            var draw = new Random(seed * 7919 + 17);
-            for (var i = 0; i < _cem.Length; i++) _cemExcited[i] = draw.NextDouble() < ExcitedShare;
             AddChannel(new NeuralChannel("CEM", "ascarosides, male only", NeuralChannelKind.Sensory, _cem));
             AddChannel(new NeuralChannel("Rays", "touch of a body at the fan", NeuralChannelKind.Sensory, Cells(_tail.Rays)));
             AddChannel(new NeuralChannel("Hook and postcloacal", "HOA, HOB, PCA to PCC, the vulva", NeuralChannelKind.Sensory, Cells(_tail.Hook, _tail.Postcloacal)));
@@ -86,11 +83,15 @@ namespace SynapseWorld.Organisms.Worm
 
         protected override void SenseMore(float dt)
         {
-            // The CEMs of the head answer ascarosides, each by a rise or by a fall of its own; after a mating his interest
-            // comes back as his answer to touch does.
+            // The CEMs of the head answer ascarosides: a held answer while they are there, more while they rise and less
+            // while they fall. In an intact male some CEMs answer by a fall instead, which cell is not fixed, and the
+            // answers grow when synapses are silenced, while a male left with one CEM is drawn at every concentration
+            // (Narayan et al. 2016): the receptor excites, and the network between the cells shapes the rest. After a
+            // mating his interest comes back as his answer to touch does.
+            var held = Mathf.Log(1f + Ascaroside / CemFloor);
             var change = _cemFilter.LogContrast(Ascaroside, CemFloor, CemAdaptSeconds, dt);
-            var drive = _gain * 25f * _tail.Readiness;
-            for (var i = 0; i < _cem.Length; i++) _network.SetDrive(_cem[i], drive * Mathf.Max(0f, _cemExcited[i] ? change : -change));
+            var answer = Mathf.Clamp(_gain * _tail.Readiness * (CemHeld * held + CemChange * change), -CemMostCurrent, CemMostCurrent);
+            for (var i = 0; i < _cem.Length; i++) _network.SetDrive(_cem[i], answer);
 
             _tail.Sense(Nodes[Nodes.Count - 1], Radii[Nodes.Count - 2], dt);
             AddReading(new SensorReading("Touch at the tail", _tail.Contact * 100f, "%", _tail.Contact));
