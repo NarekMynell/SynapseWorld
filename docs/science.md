@@ -287,22 +287,21 @@ down the same way beside another male (three pairs, 120 s) had his tail on him f
 backed for 7 – 95 s, and two of the three mated.
 
 **Smell of a mate.** The ascaroside field against the exact solution for 1000 amol let go at one point: at 10 s, 1 and
-5 minutes the surface concentration at its centre was 1 – 2 % under it, and 0.3 and 1 mm off within 6 %; after the
+5 minutes the surface concentration at its centre was 1 – 2 % under it, and 0.3 and 1 mm off within 10 %; after the
 grid takes it over at 10.6 minutes, within 9 % (4.5 % at 20 minutes). Light-gated current into the four CEMs of males
-(15 pA, 20 s on and 20 s off, 600 s, two males): 14.7 reversals a minute while on against 6.8 while off, forward 63 %
+(15 pA, 20 s on and 20 s off, 207 s, two males): 14.7 reversals a minute while on against 6.8 while off, forward 63 %
 against 91 % of the time; the same into ASK 12.0 against 13.8, into ADL 10.5 against 12.4, sham 10.2 against 11.0. In
 a spot retention assay after Srinivasan et al. (2008), 20 fmol of ascr#3 in a drop spread over 2.5 mm, males set down at
-its middle and scored within 2.5 mm for 300 s, five each: 197 s on ascr#3 (79 s to all 300 s), 45 s on an empty spot
-(38 – 54 s); Srinivasan et al. found males 6.6 times longer on ascr#3 than on the control region.
+its middle and scored within 2.5 mm for 300 s, five each: 197 s on ascr#3 (from 79 s; two stayed past 250 s), 45 s on
+an empty spot (38 – 54 s); Srinivasan et al. found males 6.6 times longer on ascr#3 than on the control region.
 Males set down 3 mm from hermaphrodites that had crawled off food for 5 minutes, ten each, for 10 minutes: with
 ascarosides none touched her, and they spent on average 20 s within 1 mm of her (two of them 55 and 145 s); with the
 ground wiped every frame one touched her, at 349 s, and they spent 4 s. Most males never met her smell: a trail is as
 wide as the worm and spreads by a quarter of a millimetre in a minute. Set down 1 mm from her side and heading at her,
-after she had crawled a minute, ten each: with ascarosides the head of 2 reached her and no tail touched her (peak at
-the nose 23 – 583 pM, 10 reversals a minute); wiped, the head of one, whose tail touched her (6.4 reversals a minute).
+after she had crawled a minute, ten each: with ascarosides the head of 2 reached her and no tail touched her (at the
+nose up to 583 pM, 10 reversals a minute); wiped, the head of one, whose tail touched her (6.4 reversals a minute).
 On the bacterial lawn, five hermaphrodites with a male 3 mm from each, followed for 10 minutes: with ascarosides two
-males touched a hermaphrodite and mated, at 134 and 323 s, the nearest at 248 pM on average at his nose; wiped, three,
-at 51, 376 and 503 s.
+males touched a hermaphrodite and mated, at 134 and 323 s; wiped, three, at 51, 376 and 503 s.
 
 **Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
 pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre. Carried and put down
