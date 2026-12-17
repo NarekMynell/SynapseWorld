@@ -246,10 +246,10 @@ front half then reverses the worm and noise alone does so now and then.
 | Reversals on the lawn | 2.8 – 3.2 per minute, backward 11 – 14 % of the time (two worms, 150 s) | of the order of 1 – 3 per minute |
 | Reversals off food | 4.4 – 7.6 per minute, backward 18 – 33 % (four worms, 150 s; 14 of the 19 reversals of the busiest one followed a bump into something) | more than on food (local search, Gray et al. 2005) |
 | Male, off food | 6.4 – 7.6 per minute, backward 9 – 11 %, reversals of 0.7 – 1.1 s (two males, 150 s) | not compared |
-| Gentle touch, front half | backs within 2.5 s in 13 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
-| Gentle touch, nose | 13 of 16 on the lawn and off food | most trials (Kaplan & Horvitz 1993) |
-| Gentle touch, tail | backs in 0 of 16 on the lawn, 4 of 16 off food; speeds up in 6 and 5 | speeds up, does not back |
-| No touch, same timing | backs in 0 of 16 on the lawn, 5 of 16 off food; speeds up in 4 and 5 | |
+| Gentle touch, front half | backs within 2.5 s in 14 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
+| Gentle touch, nose | 13 of 16 on the lawn, 12 of 16 off food | most trials (Kaplan & Horvitz 1993) |
+| Gentle touch, tail | backs in 2 of 16 on the lawn, 2 of 16 off food; speeds up in 6 and 6 | speeds up, does not back |
+| No touch, same timing | backs in 2 of 16 on the lawn, 8 of 16 off food; speeds up in 8 and 2 | |
 | Speed on / off food | 0.16 – 0.17 / 0.21 – 0.23 mm/s | about 0.15 / 0.25 mm/s |
 
 Touch trials: four worms at a time, 0.3 of the tool's force, a touch only after 2 s of crawling forward; "speeds up" is
@@ -282,9 +282,9 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 
 **Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 2 – 5 s after the
 pair was placed, sperm reached her 19 – 22 s after, and the pairs parted at 58 – 95 s; none joined again. A male set
-down the same way beside another male (three pairs, 120 s) had his tail on him for 20 – 75 s and backed along him for
-5 – 20 s, and his spicules never came out; in the same run, beside hermaphrodites, the tail lay on her for 8 – 110 s,
-backed for 7 – 95 s, and two of the three mated.
+down the same way beside another male (three pairs, 120 s) had his tail on him for 21 – 68 s and backed along him for
+5 – 17 s, and his spicules never came out; in the same run, beside hermaphrodites, the tail lay on her for 18 – 107 s,
+backed for 18 – 95 s, and two of the three mated.
 
 **Smell of a mate.** The ascaroside field against the exact solution for 1000 amol let go at one point: at 10 s, 1 and
 5 minutes the surface concentration at its centre was 1 – 2 % under it, and 0.3 and 1 mm off within 10 %; after the
