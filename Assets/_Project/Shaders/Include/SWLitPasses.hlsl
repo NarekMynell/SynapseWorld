@@ -11,6 +11,11 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/PackNormalsTexture.hlsl"
 #include "SWCommon.hlsl"
 
+// A shader whose material can be the ground an animal walks on defines this as a test of its own properties.
+#ifndef SW_IS_GROUND
+    #define SW_IS_GROUND false
+#endif
+
 struct Attributes
 {
     float4 positionOS : POSITION;
@@ -78,7 +83,7 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
 {
     UNITY_SETUP_INSTANCE_ID(input);
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
     #endif
     float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
 
@@ -162,7 +167,7 @@ half4 SWShadowFragment(Varyings input) : SV_Target
 half SWDepthFragment(Varyings input) : SV_Target
 {
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
     #endif
     return input.positionCS.z;
 }
@@ -170,7 +175,7 @@ half SWDepthFragment(Varyings input) : SV_Target
 half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
     #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS);
+        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
     #endif
     float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
     return half4(PackNormalWSToTexture(normalWS), 0.0);

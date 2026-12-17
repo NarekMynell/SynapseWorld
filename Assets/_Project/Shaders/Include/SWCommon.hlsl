@@ -11,27 +11,32 @@ float _SW_XRay;           // 0..1: world fades while the nervous-system view is 
 float4 _SW_Subject;       // xyz the pinned animal, w the radius kept clear of foliage in front of it (0: off)
 float4 _SW_NearFade;      // x, y: distances from the lens between which a surface dissolves as it comes closer
 
-// Whatever stands between the camera and the pinned animal dissolves in a narrow sight line round it, so a leaf, a
-// frond or a bank never hides the animal being watched. A dither rather than a fade, so it costs no blending.
-void SWCutaway(float3 positionWS, float3 normalWS, float4 positionCS)
+// Whatever stands between the camera and the pinned animal dissolves where it hides the animal, so a leaf, a frond
+// or a bank never covers the animal being watched. The hole follows the cone the animal fills as seen from the lens:
+// it is never wider on screen than the animal itself, and only a thin rim of it is dithered, since a wide band of
+// partial dither reads as a screen-door pattern. A dither rather than a fade, so it costs no blending.
+void SWCutaway(float3 positionWS, float3 normalWS, float4 positionCS, bool ground)
 {
     float noise = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
-    // What comes right up to the lens is gone before it can fill the picture or be cut open by it.
-    clip(smoothstep(_SW_NearFade.x, max(_SW_NearFade.y, _SW_NearFade.x + 1e-4), distance(positionWS, _WorldSpaceCameraPos)) - noise * 0.99 - 0.005);
-    if (_SW_Subject.w <= 0.0) return;
-    // The ground an animal walks on is never cut: only what rises above the animal, or stands to the side of it.
-    if (normalWS.y > 0.5 && positionWS.y < _SW_Subject.y + _SW_Subject.w * 0.5) return;
-    float3 toSubject = _SW_Subject.xyz - _WorldSpaceCameraPos;
-    float range = length(toSubject);
-    float3 dir = toSubject / max(range, 1e-4);
     float3 toFragment = positionWS - _WorldSpaceCameraPos;
+    // What comes right up to the lens is gone before it can fill the picture or be cut open by it.
+    clip(smoothstep(_SW_NearFade.x, max(_SW_NearFade.y, _SW_NearFade.x + 1e-4), length(toFragment)) - noise * 0.99 - 0.005);
+    if (_SW_Subject.w <= 0.0) return;
+    // What an animal stands on is never cut, or the hole would open onto the void beneath it: the soil only where it
+    // rises well above the animal, as a bank does, and anything else, such as a stone in front of it, only above the
+    // animal's middle or to its side.
+    if ((ground || normalWS.y > 0.5) && positionWS.y < _SW_Subject.y + (ground ? _SW_Subject.w * 0.5 : 0.0)) return;
+    float3 toSubject = _SW_Subject.xyz - _WorldSpaceCameraPos;
+    float range = max(length(toSubject), 1e-4);
+    float3 dir = toSubject / range;
     float along = dot(toFragment, dir);
     float r = _SW_Subject.w;
-    // Up to the animal's own body: a blade it sits behind is looked through as well.
-    float inFront = saturate((range - r * 0.3 - along) / (r * 0.2)) * step(0.0, along);
+    // In front of the animal and up to its own body: a blade it stands among is looked through as well.
+    float inFront = saturate((range - r * 0.1 - along) / (r * 0.1)) * step(0.0, along);
+    float cone = r * along / range;
     float across = length(toFragment - dir * along);
-    float inside = 1.0 - smoothstep(r * 0.7, r * 1.6, across);
-    clip(noise - inFront * inside * 0.97);
+    float inside = 1.0 - smoothstep(cone * 0.82, cone, across);
+    clip(noise - inFront * inside * 0.999);
 }
 
 // A pixel that is not a number is one pixel until bloom and the lens blur spread it over the whole picture. The test

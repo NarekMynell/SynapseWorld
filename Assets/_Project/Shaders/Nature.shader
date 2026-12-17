@@ -51,6 +51,8 @@ Shader "SynapseWorld/Nature"
             float4 _ShoreSecond;
             float _Cull;
         CBUFFER_END
+        // The soil is the only material with a shore.
+        #define SW_IS_GROUND (_Shore > 0.5)
 
         UNITY_INSTANCING_BUFFER_START(SWInstance)
             UNITY_DEFINE_INSTANCED_PROP(float4, _InstanceColor)
