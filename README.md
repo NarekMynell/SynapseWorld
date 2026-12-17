@@ -13,6 +13,7 @@ Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` 
 | | Wiring diagram | Brain in the simulator |
 |---|---|---|
 | *Caenorhabditis elegans* — nematode | 302 neurons, 95 muscles (Cook et al. 2019) | graded-potential network with gap junctions |
+| *Caenorhabditis elegans* — nematode, male | 514 cells incl. 93 male-specific neurons and the tail muscles (Cook et al. 2019) | graded-potential network with gap junctions |
 | *Drosophila melanogaster* — fruit fly | 138,639 neurons, 15.1 million connections (FlyWire v783) | whole-brain spiking network on the GPU (Shiu et al. 2024) |
 | *Ciona intestinalis* — sea squirt larva | 223 neurons, CNS and peripheral (Ryan et al. 2016) | spiking network |
 | *Platynereis dumerilii* — ragworm larva | whole body, 1,626 cells incl. muscles and cilia (Verasztó et al. 2025) | spiking network |
@@ -27,9 +28,11 @@ simulator, and what does not work.
 ## What you can do
 
 - **Add animals**: drag a species from the list on the left into the tank, or press + and click the spot. Larvae live in
-  the seawater pool. Every animal in the tank has a row in that list: click it to select the animal, and use the
-  buttons on the row to pin the camera to it or remove it. A ring marks the animal for a few seconds when you pick it
-  from the list.
+  the seawater pool. Every animal in the tank has a row in that list: click it to go to the animal and follow it.
+  The animal you select is outlined and named in a short label; the panel on the right shows what it senses and what
+  its neurons do.
+- **Mate worms**: select a hermaphrodite and press *Add a mate*. A male is put beside her; he feels her with his tail,
+  backs along her to the vulva and mates, driven by his own wiring diagram.
 - **Move things**: pick up a pebble, a twig, a leaf, a candy or a piece of fruit and put it down in front of an animal. They
   are real bodies: let go, they fall under gravity and land. An animal that stood on one falls when you take it away.
 - **Experiment**: touch an animal, place sugar, syrup, salt, quinine, vinegar, yeast, bacteria or odours, hold a heat
@@ -46,15 +49,16 @@ simulator, and what does not work.
 
 | | |
 |---|---|
-| Drag · right drag · wheel | turn the view about the point under the pointer · move it · zoom toward the pointer (the spot stays under it) |
-| Two fingers | pinch to zoom about the midpoint, drag to move the view; one finger turns it |
-| W A S D · Q E | glide · down, up |
-| Click · double-click | select an animal · pin the camera to it, or fly to a spot |
-| Drag a thing | move a pebble, twig, leaf or food |
-| F · Home · Esc | pin the selection · whole tank · release the pinned animal, cancel |
-| V T P H L K G X | select, touch, pipette, heat, light, tap, air, remove |
-| Space · 1–5 · N · M · Tab · ? | pause · speed · natural or nervous-system view · bio-acoustics · side panels · help |
-| Delete | remove the selected animal |
+| Drag · right drag | turn the view (round a followed animal, all the way round) · move it |
+| Wheel | go to the point under the pointer and back: fast from afar, slowing as it nears a followed animal |
+| Click · double-click | see what something is · follow an animal, or fly to a spot |
+| Drag a thing | move a pebble, twig, leaf or food; the wheel turns it while it is held |
+| One finger · two fingers | turn the view · pinch to zoom, drag to move |
+| Esc · Delete | put down, let go, deselect · remove what is selected |
+
+The mouse alone does everything. Keys are a shortcut: W A S D Q E glide, the arrows turn, + and − zoom, F follows the
+selected animal, Home shows the whole tank, Space pauses, N shows the nervous system, M turns on the bio-acoustic
+monitor, ? opens the help.
 
 ## Building
 
@@ -66,8 +70,9 @@ Unity 6000.7 (URP, WebGPU). Open the project, then the scene `Assets/Scenes/Main
 
 ## Credits
 
-Connectomes: Cook et al. 2019 (*Nature*); Dorkenwald et al. 2024, Schlegel et al. 2024, Matsliah et al. 2024 (*Nature*,
-FlyWire); Shiu et al. 2024 (*Nature*, brain model, MIT); Ryan, Lu & Meinertzhagen 2016 (*eLife*, CC BY); Verasztó et
-al. 2025 (*eLife*, CC BY; data repository GPL-3.0); OpenWorm c302 and CElegansNeuroML (MIT); Fenyves et al. 2020 (*PLoS
-Comput Biol*); Wicks, Roehrig & Rankin 1996 and Chalfie et al. 1985 (*J Neurosci*, touch circuit). Typeface: IBM Plex
-(SIL Open Font License).
+Connectomes: Cook et al. 2019 (*Nature*, hermaphrodite and male); Dorkenwald et al. 2024, Schlegel et al. 2024, Matsliah
+et al. 2024 (*Nature*, FlyWire); Shiu et al. 2024 (*Nature*, brain model, MIT); Ryan, Lu & Meinertzhagen 2016 (*eLife*,
+CC BY); Verasztó et al. 2025 (*eLife*, CC BY; data repository GPL-3.0); OpenWorm c302 and CElegansNeuroML (MIT); Fenyves
+et al. 2020 (*PLoS Comput Biol*); Wicks, Roehrig & Rankin 1996 and Chalfie et al. 1985 (*J Neurosci*, touch circuit).
+Fly body: the NeuroMechFly micro-CT model (Lobato-Rios et al. 2022, *Nat Methods*; NeLy-EPFL/flygym, Apache-2.0),
+rebuilt by `tools/bodies/drosophila.py`. Typeface: IBM Plex (SIL Open Font License).

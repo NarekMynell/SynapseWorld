@@ -8,6 +8,7 @@ Units: millimetres, seconds, millivolts.
 | Species | Cells | Connections | Source |
 |---|---|---|---|
 | *Caenorhabditis elegans*, adult hermaphrodite | 302 neurons, 95 body-wall muscles | 4,562 chemical pairs, 1,179 gap-junction pairs | Cook et al. 2019 |
+| *Caenorhabditis elegans*, adult male | 514 cells: the neurons he shares with her, 93 of his own, body-wall and tail muscles | 5,114 chemical pairs, 1,531 gap-junction pairs | Cook et al. 2019 |
 | *Drosophila melanogaster*, adult female brain | 138,639 neurons | 15,091,983 signed pairs | FlyWire v783 (Dorkenwald et al. 2024) as used by Shiu et al. 2024 |
 | *Ciona intestinalis*, swimming larva | 223 neurons (CNS and peripheral) | 3,526 pairs | Ryan, Lu & Meinertzhagen 2016 |
 | *Platynereis dumerilii*, 3-day larva | 1,626 cells incl. muscles, ciliary bands, glands | 7,578 pairs, 18,409 synapses | Verasztó et al. 2025 |
@@ -21,7 +22,9 @@ chemical synapses of the touch receptors ALM, AVM and PLM onto AVA, AVB, AVD, PV
 connections, 79 synapses). Expression data predicts them excitatory, which makes a touch at the head drive the forward
 command; ablations put the anterior touch response through AVD and AVB (Chalfie et al. 1985), and the polarity search of
 Wicks, Roehrig & Rankin (1996) calls the chemical synapses of these three cell classes inhibitory. That study fitted
-polarities to behaviour, so this is a hypothesis adopted, not a measurement.
+polarities to behaviour, so this is a hypothesis adopted, not a measurement. In the male, connections between the cells
+he shares with her take the same signs; his own neurons inhibit where they use GABA (Gendrel et al. 2016) and excite
+otherwise.
 *Drosophila*: Shiu et al. 2024 (acetylcholine excitatory; GABA and glutamate inhibitory, after Eckstein et al. 2024),
 with two corrections from the curated annotations of Schlegel et al. 2024: cells whose transmitter is histamine
 (10,591 photoreceptor-class cells; Hardie 1989) and antennal-lobe local neurons not curated as cholinergic or
@@ -34,7 +37,8 @@ aminergic or peptidergic; no fast inhibitory transmitter is reported); transmitt
 
 **Weights.** *Ciona* contact depth (µm of 60 nm sections) is stored as section counts. Positions of *Ciona* neurons are
 schematic (region and side from Ryan et al.); *Platynereis* somata come from the public CATMAID reconstruction (1,422 of
-1,626 cells; the rest are placed with their cell class); *C. elegans* positions and neurite arbours from OpenWorm;
+1,626 cells; the rest are placed with their cell class); *C. elegans* positions and neurite arbours from OpenWorm (the
+male's own neurons, which have no published coordinates, stand where their ganglion is and are marked as schematic);
 *Drosophila* from the FlyWire annotation release.
 
 ## Neural models
@@ -97,10 +101,12 @@ early: half of the full answer at a tenth of the touch tool's force. Harsh recep
 it. ASH answers the stronger of noxious chemistry and nose touch, FLP the stronger of nose and harsh touch. Touch
 decays over 0.4 s.
 
-**Worm stretch receptors.** The motor neurons that carry the wave get ±8 pA with the bend beside them. This swing
-moves the command neurons by 0.0002 of their balance, that is, not at all. While the wave runs forward the B-type
-neurons also carry a steady 0.27 pA, which through their gap junctions with AVB holds the forward command up by 0.0077
-(0.028 per pA). It is the one current chosen for its effect on behaviour: see "Worm" below.
+**Worm stretch receptors.** The motor neurons that carry the wave get ±8 pA with the bend beside them. This swing moves
+the command neurons by 0.0002 of their balance, that is, not at all. While the wave runs forward the B-type neurons also
+carry a steady 0.4 pA, which through their gap junctions with AVB holds the forward command up by about 0.011 (0.028 per
+pA). It is the one current chosen for its effect on behaviour: see "Worm" below. The male carries 1.2 pA: in his
+reconstruction the B-type neurons move the command balance a third as much per pA, and the balance wavers two thirds as
+far.
 
 **Fly eyes.** Photoreceptors and most of the optic lobe signal with graded potentials, which a spiking model cannot
 carry (Shiu et al. exclude them), so photoreceptors are not driven. Each eye is sampled as 96 facets by ray casts; a
@@ -109,10 +115,12 @@ passing through the view when the fly turns is not expansion. Looming cells resp
 60 s⁻¹; a quarter of an eye expanding fast drives LPLC2 and LC4 of that side at 180 Hz (Klapoetke et al. 2017; von
 Reyn et al. 2017).
 
-**Fly taste and hunger.** Tarsi weigh 0.6 of the labellum. Sugar cells fire up to 160 Hz (half at 50 mM); bitter
-cells also answer salt above 150 mM (Zhang, Ni & Montell 2013). Hunger rises over 15 minutes and falls while the fly
-feeds (45 s for a full meal); it scales the sweet receptors themselves between 0.05 and 1 (Inagaki et al. 2012),
-which is what ends a meal. Hunger and daylight also set the arousal level above.
+**Fly taste and hunger.** The front tarsi taste wherever they stand; the labellum tastes once the proboscis is out and
+touches (the proboscis reaches down until it does, and the fly bows its body for food that lies lower). The taste hairs
+of the tarsi weigh 0.6 of the labellum's. Sugar cells fire up to 160 Hz (half at 50 mM); bitter cells also answer salt
+above 150 mM (Zhang, Ni & Montell 2013). Hunger rises over 15 minutes and falls while the fly feeds (45 s for a full
+meal); it scales the sweet receptors themselves between 0.05 and 1 (Inagaki et al. 2012), which is what ends a meal.
+Hunger and daylight also set the arousal level above.
 
 ## Bodies and motor programs
 
@@ -126,6 +134,21 @@ of the backward command neurons). Vigour follows the leading command; dopaminerg
 65 % (basal slowing, Sawin et al. 2000); muscle tempo has a Q10 of 2. The head is steered by the head motor neurons and
 the first eight muscle cells of each quadrant. Nothing scripts a reversal or a turn. A rise of 0.3 mm within a body
 width stops the leading end of the body, which feels it: the nose crawling forward, the tail backing.
+
+**Male worm and mating.** The male is 0.85 mm long and slimmer, with a fan and rays at the tail, and runs on his own
+connectome. His tail's sense organs drive identified cells: the nine pairs of rays feel her skin under the fan; the hook
+(HOA, HOB) and the postcloacal sensilla (PCA, PCB, PCC) feel the lips of her vulva; the spicule neurons feel the
+opening; the cephalic CEM cells smell her, a scent that falls off as one over the distance, half of it left 1 mm from
+her (Barr & Garcia 2006; Narayan et al. 2016). The body reads three outputs: PVX and PVY, the interneurons that order
+him backward when the rays are touched, add to the shared backward command (Sherlekar et al. 2013); the hook and
+postcloacal neurons are the brake, from activity 0.2 to a stop at 0.4, without which a male backs past the vulva (Liu &
+Sternberg 1995); the protractor muscles push the spicules out between activity 0.085 and 0.14. The rest is mechanics: a
+fan pressed to her holds on and slides along her only as he crawls, the hook catches at the vulva, the spicules go in
+where there is an opening and lock there. Two times are taken from the literature, not from the network: sperm reaches
+her 17 s after the spicules go in, and the pair parts at 90 s (Schindelman et al. 2006); after a mating that delivered
+sperm he does not answer a mate for 12 minutes (LeBoeuf et al. 2014). A mated hermaphrodite carries his sperm, which the
+inspector shows; nothing about offspring is modelled. A male placed with *Add a mate* starts alongside her, his tail at
+her neck, as in a mating assay.
 
 **Fly.** The brain connectome stops at the neck, so the nerve cord is a model: a tripod gait with planted feet and
 inverse-kinematic legs, driven only by descending and motor neurons read from the brain.
@@ -186,15 +209,19 @@ front half then reverses the worm and noise alone does so now and then.
 
 | | Simulator | Animal |
 |---|---|---|
-| Reversals on the lawn | 1.0 – 3.9 per minute, backward 2 – 16 % of the time (four worms, three runs of 1 – 2.5 min) | of the order of 1 – 3 per minute |
-| Reversals off food | 4.8 – 6.3 per minute, backward 22 – 29 % (three worms, 2.5 min) | more than on food (local search, Gray et al. 2005) |
-| Gentle touch, front half | backs within 2.5 s in 16 of 16 | most trials (Chalfie et al. 1985) |
-| Gentle touch, nose | 10 of 16 | most trials (Kaplan & Horvitz 1993) |
-| Gentle touch, tail | backs in 1 of 16, speeds up in 5 | speeds up, does not back |
-| Speed on / off food | 0.1 – 0.2 / 0.2 – 0.6 mm/s | about 0.15 / 0.25 mm/s |
+| Reversals on the lawn | 2.4 – 2.8 per minute, backward 8 – 9 % of the time (two worms, 150 s) | of the order of 1 – 3 per minute |
+| Reversals off food | 3.2 – 8.4 per minute, backward 18 – 37 % (three worms, 150 s; 15 of the 21 reversals of the busiest one followed a bump into something) | more than on food (local search, Gray et al. 2005) |
+| Male, off food | 5.6 – 7.2 per minute, backward 9 %, reversals of 0.7 – 1.0 s (two males, 150 s) | not compared |
+| Gentle touch, front half | backs within 2.5 s in 13 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
+| Gentle touch, nose | 13 of 16 on the lawn and off food | most trials (Kaplan & Horvitz 1993) |
+| Gentle touch, tail | backs in 0 of 16 on the lawn, 4 of 16 off food; speeds up in 6 and 5 | speeds up, does not back |
+| No touch, same timing | backs in 0 of 16 on the lawn, 5 of 16 off food; speeds up in 4 and 5 | |
+| Speed on / off food | 0.16 – 0.17 / 0.21 – 0.23 mm/s | about 0.15 / 0.25 mm/s |
 
-A plate tap excites front and back receptors alike; their effects nearly cancel here (−0.035 and +0.031), where adult
-worms mostly back.
+Touch trials: four worms at a time, 0.3 of the tool's force, a touch only after 2 s of crawling forward; "speeds up" is
+15 % above the speed at the touch. Without a touch the worms back and speed up about as often as after a touch on the
+tail, so the tail touch's effect is not told apart from chance here. A plate tap excites front and back receptors alike;
+their effects nearly cancel here (−0.035 and +0.031), where adult worms mostly back.
 
 **Fly brain.** In the reference model, without background or adaptation: sugar receptors at 100 Hz give MN9 79 Hz,
 silent again when they stop; sugar with bitter leaves MN9 silent; bristles at 100 Hz give the grooming neuron 24 Hz;
@@ -204,8 +231,8 @@ After-discharge: sugar receptors lit for 2 s on six or seven flies, five times. 
 for more than 5 s in 5 of 30 trials and fired with no sugar underfoot 12.9 % of the time; with adaptation 1 of 35 and
 0.2 %; mean forward drive 11.7 and 12.1 Hz.
 
-**Fly behaviour.** A hungry fly released on a 900 mM candy extends its proboscis and feeds for about 8 s (MN9 18 –
-62 Hz, hunger 0.58 → 0.35), then walks off. Before looming was tied to one object per facet, a fly put on the floor
+**Fly behaviour.** A hungry fly released on a 900 mM candy extends its proboscis and fed for 14 s without a break (MN9
+20 – 87 Hz, hunger 0.60 → 0.31). Before looming was tied to one object per facet, a fly put on the floor
 took off within 1.2 s and flies spent 0 % of their time there; afterwards six flies spent 0 – 23 % of 2.5 minutes on
 the floor, 49 – 90 % on walls and plants and up to 29 % under the lid, flew 0 – 1 % of the time, and two of them found
 food and fed unaided. Two flies released on one spot both jump away; two worms released across each other both back
@@ -215,8 +242,17 @@ With the gravity and air-relative antenna drive added (60 s of simulated time, f
 of the time on the floor, 21 – 55 % on walls, 1 – 36 % under the lid, no flying and none on water, three fed unaided.
 Short run: the shares carry a wide uncertainty and were not compared fly by fly with the figures above.
 
+**Fly feet.** Over 75 s of a fly walking and standing on soil, stones and plants: walking 49 % of the time, standing 24
+%, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
+0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
+
+**Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 2 – 10 s after the
+pair was placed and sperm reached her 19 – 27 s after.
+
 **Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
-pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre.
+pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre. Carried and put down
+at 252 places over the tank: none ended overlapping another thing, outside the tank or under the soil, none was thrown,
+and the hand cost 0.18 ms a frame.
 
 **Solid ground.** Over 4 minutes with 17 animals (8 flies, 4 worms, 5 larvae), checked every frame: no body centre
 below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside the tank, no fly under water.
@@ -233,16 +269,19 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 - A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
   reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
   measured separately.
-- No animal mates, because the data in the project do not allow it honestly. The fly brain is the female FlyWire
-  connectome, so a male cannot be driven by a real male brain; the worm is a self-fertilising hermaphrodite; the two
-  larvae are far from maturity. A fly that courts or accepts a mate would need a male central-nervous-system connectome
-  and the circuits of courtship and receptivity, which are not in this model.
+- Only the worm mates. The fly brain is the female FlyWire connectome: a male fly would need the male central nervous
+  system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell
+  types, so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the
+  tracking of a moving female), which are not in this model. The two larvae are far from maturity. In the worm the two
+  times of a mating and the male's pause after it are taken from measurements, not produced by the network, and the
+  male's tail muscles are reduced to three read-outs (backing, brake, spicules).
 - Worm cells are fitted inside the simulated body: the reconstruction is wider than the body drawn, so cross-body
   positions are scaled to the local radius (82 %).
 - On phones the page draws at 0.7 of the resolution and without multisampling, and the interface is enlarged. It has not
   been tried on a real device.
 - A third of the worm's chemical connections have no predicted sign and default to excitatory; the touch circuit's
-  polarity is adopted from a model fit; the worm's tap response is ambiguous.
+  polarity is adopted from a model fit; the worm's tap response is ambiguous, and its speeding up after a touch on the
+  tail is not told apart from chance.
 - Background activity, adaptation and the worm's noise and steady stretch current are set against behaviour, as
   stated above; none of them is measured in the animals in these units.
 
@@ -250,17 +289,20 @@ The simulator shows what these wiring diagrams do under these assumptions; it do
 
 ## References
 
-Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014) Science 344:97 · Bostwick M et al. (2020)
-Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Cook SJ et al. (2019) Nature 571:63 · Dorkenwald S et
-al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen C et al. (2010) PNAS 107:20323 · Fenyves
-BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA &
-Carlson JR (2006) Cell 125:143 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK
-et al. (2012) Cell 148:583 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 ·
-Kourakis MJ et al. (2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Lobato-Rios V
-et al. (2022) Nat Methods 19:620 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Nishino A et al. (2010) BMC Neurosci
-11:6 · Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 ·
-Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schlegel P et al.
-(2024) Nature 634:139 · Shiu PK et al. (2024) Nature 634:210 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et
-al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife · von Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S
-et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750 · Wicks SR, Roehrig CJ, Rankin CH (1996) J
-Neurosci 16:4017 · Wilson RI & Laurent G (2005) J Neurosci 25:9069 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.
+Barr MM & Garcia LR (2006) WormBook · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014)
+Science 344:97 · Bostwick M et al. (2020) Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Cook SJ et al.
+(2019) Nature 571:63 · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen C
+et al. (2010) PNAS 107:20323 · Gendrel M, Atlas EG, Hobert O (2016) eLife 5:e17686 · Fenyves BG et al. (2020) PLoS
+Comput Biol 16:e1007974 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell
+125:143 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK et al. (2012) Cell
+148:583 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kourakis MJ et al.
+(2019) eLife 8:e44753 · LeBoeuf B et al. (2014) eLife 3:e02938 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Kunert J,
+Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Münch D & Galizia
+CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 · Nishino A et al. (2010) BMC Neurosci 11:6 ·
+Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal
+N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schindelman G et al.
+(2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu
+PK et al. (2024) Nature 634:210 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 ·
+Verasztó C et al. (2025) eLife · von Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S et al. (2024) Nat Methods
+21:2353 · Wen Q et al. (2012) Neuron 76:750 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI &
+Laurent G (2005) J Neurosci 25:9069 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.
