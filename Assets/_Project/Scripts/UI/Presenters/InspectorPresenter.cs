@@ -68,11 +68,12 @@ namespace SynapseWorld.UI.Presenters
             ShowChannels();
         }
 
-        // An animal names its readings when it first senses something.
+        // An animal names its readings when it first senses something; until then there is nothing to show.
         private bool IsNamed(IOrganism animal)
         {
             if (!(animal is ISensorReport report) || report.Readings.Count == 0) return true;
-            return report.Readings.Count == _readings.Count && (_named || string.IsNullOrEmpty(report.Readings[0].Name));
+            var named = !string.IsNullOrEmpty(report.Readings[0].Name);
+            return named == _named && (!named || report.Readings.Count == _readings.Count);
         }
 
         private void ShowReadings()
@@ -116,11 +117,12 @@ namespace SynapseWorld.UI.Presenters
             {
                 var section = Widgets.Section(_page, "What it senses");
                 _named = report.Readings.Count > 0 && !string.IsNullOrEmpty(report.Readings[0].Name);
-                foreach (var reading in report.Readings)
+                if (!_named) section.Add(Widgets.Text("Senses once the simulation runs", "sw-muted"));
+                for (var i = 0; _named && i < report.Readings.Count; i++)
                 {
                     var row = Widgets.Box("sw-reading");
                     var head = Widgets.Box("sw-row");
-                    head.Add(Widgets.Text(reading.Name ?? string.Empty, "sw-muted"));
+                    head.Add(Widgets.Text(report.Readings[i].Name ?? string.Empty, "sw-muted"));
                     var value = Widgets.Text(string.Empty, "sw-mono");
                     head.Add(value);
                     row.Add(head);
