@@ -21,7 +21,7 @@ namespace SynapseWorld.UI
             builder.RegisterEntryPoint<StripPresenter>();
             builder.RegisterEntryPoint<CompactPresenter>();
             builder.RegisterEntryPoint<TopBarPresenter>();
-            builder.RegisterEntryPoint<DockPresenter>();
+            builder.RegisterEntryPoint<DockPresenter>().As<IDockView>();
             builder.RegisterEntryPoint<StatusBarPresenter>();
             builder.RegisterEntryPoint<TooltipPresenter>();
             builder.RegisterEntryPoint<InspectorPresenter>();

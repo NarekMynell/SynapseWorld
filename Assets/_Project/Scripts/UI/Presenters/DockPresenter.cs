@@ -8,7 +8,7 @@ using VContainer.Unity;
 namespace SynapseWorld.UI.Presenters
 {
     // Four subjects, one open at a time. Choosing the open one again closes it.
-    internal sealed class DockPresenter : IStartable, ITickable
+    internal sealed class DockPresenter : IDockView, IStartable, ITickable
     {
         private const float RefreshSeconds = 0.15f;
 
@@ -26,12 +26,16 @@ namespace SynapseWorld.UI.Presenters
             _pages.Sort((a, b) => a.Order.CompareTo(b.Order));
         }
 
+        public bool IsOpen => _open >= 0;
+
+        public void Close() => Show(-1);
+
         public void Start()
         {
             var head = Widgets.Box("sw-flyout-head");
             _title = Widgets.Text(string.Empty, "sw-headline");
             head.Add(_title);
-            head.Add(Widgets.Button(Glyph.Remove, null, "Close", () => Show(-1), "sw-flat"));
+            head.Add(Widgets.Button(Glyph.Remove, null, "Close", Close, "sw-flat"));
             _layout.Flyout.Add(head);
             var scroll = Widgets.Scroll();
             _layout.Flyout.Add(scroll);

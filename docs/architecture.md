@@ -118,6 +118,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | UI | Screen regions | `IUiLayout` | `UiLayout` | presenters |
 | UI | Nervous-system view switch | `INeuralView` | `NeuralViewPresenter` | presenters |
 | UI | Help screen | `IHelpView` | `HelpPresenter` | presenters |
+| UI | The subject panel beside the dock: open or not, closing it | `IDockView` | `DockPresenter` | presenters |
 | UI | A page of the dock: animals, food, stimuli, climate | `IDockPage` | `AnimalsPage`, `FoodPage`, `StimuliPage`, `ClimatePage` | `DockPresenter` |
 
 ## Data

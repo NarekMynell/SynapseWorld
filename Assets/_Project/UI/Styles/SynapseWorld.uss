@@ -5,6 +5,7 @@
 .sw-root { flex-grow: 1; flex-direction: column; color: var(--ink); font-size: var(--text-m); -unity-font-definition: var(--font-sans); }
 .sw-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .sw-hidden { display: none; }
+.sw-covered { display: none; }
 .sw-panel { background-color: var(--chrome); border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); }
 
 /* Text */
