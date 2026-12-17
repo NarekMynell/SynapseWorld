@@ -59,6 +59,8 @@ namespace SynapseWorld.Organisms.Worm
         private const float AskFloor = 0.01f;
         private const float AdlFloor = 100f;
         private const float PheromoneAdaptSeconds = 5f;
+        // Ascarosides at the nose are read ten times a second, faster than any receptor of theirs answers.
+        private const float ScentSampleSeconds = 0.1f;
         // A rise this steep within one body width is a wall, not a slope.
         private const float WallRise = 0.3f;
         // How steeply the body can lie, as rise over its own length. The rest of the length lies along the ground, so the
@@ -105,6 +107,7 @@ namespace SynapseWorld.Organisms.Worm
         private float _touchAnteriorLevel, _touchPosteriorLevel, _harshLevel, _noseLevel, _vibration;
         private float _bacteria;
         private float _groundTimer;
+        private float _scentTimer;
         private float _pendingBody;
         private float _wetness;
         private float _cultivation = 20f;
@@ -291,7 +294,13 @@ namespace SynapseWorld.Organisms.Worm
             // they go (Macosko et al. 2009), and with CEM it draws males to hermaphrodites (Srinivasan et al. 2008). ADL
             // drives the hermaphrodite away from them (Jang et al. 2012), but only at the levels of a crowd, a hundred times
             // those that draw males; ASK and ADL are driven once, each by what reaches it.
-            Ascaroside = _probe.Ascaroside(head);
+            _scentTimer -= dt;
+            if (_scentTimer <= 0f)
+            {
+                _scentTimer = ScentSampleSeconds;
+                Ascaroside = _probe.Ascaroside(head);
+            }
+
             var ask = _askFilter.LogContrast(Ascaroside, AskFloor, PheromoneAdaptSeconds, dt);
             CellGroups.Drive(_network, _cells.Ask, gain * (12f * light + AskShare * 25f * Mathf.Max(0f, -ask)));
             var adl = _adlFilter.LogContrast(Ascaroside, AdlFloor, PheromoneAdaptSeconds, dt);

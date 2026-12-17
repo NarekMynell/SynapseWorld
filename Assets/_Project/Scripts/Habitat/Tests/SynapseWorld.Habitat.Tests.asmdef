@@ -1,0 +1,21 @@
+{
+    "name": "SynapseWorld.Habitat.Tests",
+    "rootNamespace": "SynapseWorld.Habitat.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "SynapseWorld.Habitat",
+        "SynapseWorld.Simulation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
