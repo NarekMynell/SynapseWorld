@@ -34,6 +34,7 @@ namespace SynapseWorld.Habitat
             builder.Register<ClimateController>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<StimulusField>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<AirField>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<PheromoneField>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<LightModel>(Lifetime.Singleton).As<ILightModel>();
             builder.Register<EnvironmentProbe>(Lifetime.Singleton).As<IEnvironmentProbe>();
             builder.Register<HabitatMaterials>(Lifetime.Singleton).AsImplementedInterfaces();

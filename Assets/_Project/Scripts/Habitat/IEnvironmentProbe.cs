@@ -12,6 +12,9 @@ namespace SynapseWorld.Habitat
 
         ContactTaste Taste(Vector3 position);
 
+        // Ascarosides (ascr#3) dissolved in the water of the ground under the point, nM.
+        float Ascaroside(Vector3 position);
+
         LightSample Light(Vector3 position);
     }
 }

@@ -37,6 +37,8 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Stimulus physics | `IStimulusPhysics` | `StimulusField` | probe, light model |
 | Habitat | Odour releases | `IOdorReleaseQueue` | `StimulusField` | `AirField` |
 | Habitat | Air field | `IAirField` | `AirField` | `EnvironmentProbe` |
+| Habitat | Leaving ascarosides on the ground | `IPheromoneRelease` | `PheromoneField` | worm models |
+| Habitat | Ascarosides in the water of the ground | `IPheromoneField` | `PheromoneField` | `EnvironmentProbe` |
 | Habitat | Irradiance with occlusion | `ILightModel` | `LightModel` | `EnvironmentProbe` |
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
@@ -88,8 +90,9 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Organisms | Bringing an animal a mate | `IMatchmaker` | `Matchmaker` | interaction |
 | Organisms | Body, senses and motor program | `IOrganismModel` | `HermaphroditeModel`, `MaleModel`, `FlyModel`, `CionaModel`, `PlatynereisModel` | organism phases |
 | Organisms | Where a mate is set down beside an animal | `IPairable` | `HermaphroditeModel`, `MaleModel` | `Matchmaker` |
-| Organisms | What a male meets of a hermaphrodite | `IMate` | `HermaphroditeModel` | `MaleTail`, `WormMeeting` |
-| Organisms | Being told which hermaphrodite is nearest | `ISuitor` | `MaleModel` | `WormMeeting` |
+| Organisms | A worm body as another worm's tail meets it: outline and the cue on its cuticle | `IWormBody` | `HermaphroditeModel`, `MaleModel` | `MaleTail`, `WormMeeting` |
+| Organisms | A hermaphrodite: a body with a vulva | `IMate` | `HermaphroditeModel` | `MaleTail` |
+| Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMeeting` |
 | Organisms | Senses and muscles of the male tail | `IMaleTail` | `MaleTail` | `MaleModel` |
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
 | Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |

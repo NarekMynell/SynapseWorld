@@ -31,8 +31,9 @@ simulator, and what does not work.
   the seawater pool. Every animal in the tank has a row in that list: click it to go to the animal and follow it.
   The animal you select is outlined and named in a short label; the panel on the right shows what it senses and what
   its neurons do.
-- **Mate worms**: select a hermaphrodite and press *Add a mate*. A male is put beside her; he feels her with his tail,
-  backs along her to the vulva and mates, driven by his own wiring diagram.
+- **Mate worms**: put a male in the tank, or select a hermaphrodite and press *Add a mate* to set one beside her. Nothing
+  tells him who she is: he smells the ascarosides she leaves on the ground, knows her by the touch of her cuticle, backs
+  along her to the vulva and mates, driven by his own wiring diagram. Another male he mostly passes by.
 - **Move things**: pick up a pebble, a twig, a leaf, a candy or a piece of fruit and put it down in front of an animal. They
   are real bodies: let go, they fall under gravity and land. An animal that stood on one falls when you take it away.
 - **Experiment**: touch an animal, place sugar, syrup, salt, quinine, vinegar, yeast, bacteria or odours, hold a heat

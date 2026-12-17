@@ -23,7 +23,7 @@ namespace SynapseWorld.Organisms.Worm
     // motor neurons while the worm moves forward (Wen et al. 2012) and the A-type ones while it backs up (Gao et al.
     // 2018), so the motor circuit supports whichever command is running, as it does through their gap junctions.
     // What the two sexes do not share is in HermaphroditeModel and MaleModel.
-    internal abstract class WormModel : IOrganismModel, IWormPose
+    internal abstract class WormModel : IOrganismModel, IWormPose, IWormBody
     {
         private const int Segments = 24;
         private const float BodyRadius = 0.04f;
@@ -54,6 +54,11 @@ namespace SynapseWorld.Organisms.Worm
         // A gentle touch already saturates the touch receptors; half of the full answer at this share of the tool's force.
         private const float GentleHalfForce = 0.1f;
         private const float GroundRefreshSeconds = 0.1f;
+        // Ascaroside levels, nM, below which changes are not felt: males answer ascr#3 from 1 pM (Srinivasan et al. 2008),
+        // ASK is counted from 10 pM and ADL from 100 nM; receptor adaptation, s.
+        private const float AskFloor = 0.01f;
+        private const float AdlFloor = 100f;
+        private const float PheromoneAdaptSeconds = 5f;
         // A rise this steep within one body width is a wall, not a slope.
         private const float WallRise = 0.3f;
         // How steeply the body can lie, as rise over its own length. The rest of the length lies along the ground, so the
@@ -64,6 +69,7 @@ namespace SynapseWorld.Organisms.Worm
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
+        private readonly IPheromoneRelease _pheromones;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly SpeciesDefinition _species;
@@ -83,11 +89,11 @@ namespace SynapseWorld.Organisms.Worm
         private readonly float[] _run = new float[Segments];
         // Where each node was when the way was last known to be free.
         private readonly Vector3[] _clear = new Vector3[Segments + 1];
-        private const int SharedReadings = 8;
+        private const int SharedReadings = 9;
         private readonly List<SensorReading> _readings = new List<SensorReading>();
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly WormNeurons _cells;
-        private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _lightFilter;
+        private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _lightFilter, _askFilter, _adlFilter;
         private float _phase;
         private float _direction = 1f;
         private float _steer;
@@ -103,11 +109,12 @@ namespace SynapseWorld.Organisms.Worm
         private float _wetness;
         private float _cultivation = 20f;
 
-        protected WormModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface,
+        protected WormModel(INeuralNetwork network, IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items, ISurface surface,
             SpeciesDefinition species, Vector3 position, Vector3? heading, int seed)
         {
             _network = network;
             _probe = probe;
+            _pheromones = pheromones;
             _layout = layout;
             _items = items;
             _species = species;
@@ -120,7 +127,7 @@ namespace SynapseWorld.Organisms.Worm
 
             _cells = new WormNeurons(network.Connectome);
             _channels.Add(new NeuralChannel("Touch receptors", "ALM, AVM, PLM, PVM", NeuralChannelKind.Sensory, Concat(_cells.TouchAnterior, _cells.TouchPosterior)));
-            _channels.Add(new NeuralChannel("Chemosensory", "ASE, AWA, AWC", NeuralChannelKind.Sensory, Concat(_cells.SaltOn, _cells.SaltOff, _cells.Awa, _cells.Awc)));
+            _channels.Add(new NeuralChannel("Chemosensory", "ASE, AWA, AWC, ASK", NeuralChannelKind.Sensory, Concat(_cells.SaltOn, _cells.SaltOff, _cells.Awa, _cells.Awc, _cells.Ask)));
             _channels.Add(new NeuralChannel("Nociceptors", "ASH, ADL", NeuralChannelKind.Sensory, Concat(_cells.Ash, _cells.Adl)));
             _channels.Add(new NeuralChannel("Thermosensory", "AFD", NeuralChannelKind.Sensory, _cells.Afd));
             _channels.Add(new NeuralChannel("Forward command", "AVB, PVC", NeuralChannelKind.Central, _cells.Forward));
@@ -154,6 +161,8 @@ namespace SynapseWorld.Organisms.Worm
         // Thickness of the body against the hermaphrodite's.
         public abstract float Girdle { get; }
 
+        public abstract float CuticleCue { get; }
+
         public float Length => _length;
 
         public virtual string Condition => string.Empty;
@@ -171,6 +180,17 @@ namespace SynapseWorld.Organisms.Worm
 
         // How much of the crawling is held back, 0..1.
         protected virtual float Stillness => 0f;
+
+        // Ascarosides given off, attomoles a second, spread over the body.
+        protected virtual float AscarosideRelease => 0f;
+
+        // How strongly ASK and ADL answer ascarosides, against the male's ASK and the hermaphrodite's ADL.
+        protected abstract float AskShare { get; }
+
+        protected abstract float AdlShare { get; }
+
+        // Ascarosides in the water of the ground at the nose, nM.
+        protected float Ascaroside { get; private set; }
 
         protected virtual void SenseMore(float dt)
         {
@@ -265,8 +285,17 @@ namespace SynapseWorld.Organisms.Worm
             var lightLevel = env.Light.Weighted(1f, 0.3f, 0.02f, 0f);
             var light = Mathf.Max(0f, _lightFilter.LogContrast(lightLevel, 0.5f, 20f, dt)) + Mathf.Clamp01(lightLevel / 40f);
             CellGroups.Drive(_network, _cells.Ash, gain * ReceptorCurrent * Mathf.Max(noxious, _noseLevel));
-            CellGroups.Drive(_network, _cells.Adl, gain * ReceptorCurrent * noxious);
             CellGroups.Drive(_network, _cells.Light, gain * 12f * light);
+
+            // Ascarosides in the water of the ground. ASK is an OFF cell: its calcium falls when they come and rises when
+            // they go (Macosko et al. 2009), and with CEM it draws males to hermaphrodites (Srinivasan et al. 2008). ADL
+            // drives the hermaphrodite away from them (Jang et al. 2012), but only at the levels of a crowd, a hundred times
+            // those that draw males; ASK and ADL are driven once, each by what reaches it.
+            Ascaroside = _probe.Ascaroside(head);
+            var ask = _askFilter.LogContrast(Ascaroside, AskFloor, PheromoneAdaptSeconds, dt);
+            CellGroups.Drive(_network, _cells.Ask, gain * (12f * light + AskShare * 25f * Mathf.Max(0f, -ask)));
+            var adl = _adlFilter.LogContrast(Ascaroside, AdlFloor, PheromoneAdaptSeconds, dt);
+            CellGroups.Drive(_network, _cells.Adl, gain * (ReceptorCurrent * noxious + AdlShare * 25f * Mathf.Max(0f, adl)));
 
             // AFD: responds to warming above T* = cultivation temperature - 2 C (Clark et al. 2006).
             var warming = _thermoFilter.Change(env.Temperature, 10f, dt);
@@ -314,6 +343,7 @@ namespace SynapseWorld.Organisms.Worm
             _readings[5] = new SensorReading("CO2", _probe.Odor(Odorant.CarbonDioxide, head), "ppm", Mathf.Clamp01(_probe.Odor(Odorant.CarbonDioxide, head) / 3000f));
             _readings[6] = new SensorReading("UV + blue", lightLevel, "W/m²", Mathf.Clamp01(lightLevel / 60f));
             _readings[7] = new SensorReading("Vibration", _vibration, "mm/s", Mathf.Clamp01(_vibration / 10f));
+            _readings[8] = new SensorReading("Ascarosides", Ascaroside * 1000f, "pM", Mathf.Clamp01(Mathf.Log10(1f + Ascaroside * 1000f) / 3f));
             _readings.RemoveRange(SharedReadings, _readings.Count - SharedReadings);
             SenseMore(dt);
         }
@@ -341,6 +371,7 @@ namespace SynapseWorld.Organisms.Worm
 
             LieOnGround(dt);
             Feed(dt);
+            Excrete(dt);
         }
 
         public void Touch(Vector3 point, float force)
@@ -680,6 +711,14 @@ namespace SynapseWorld.Organisms.Worm
         {
             if (_bacteria < 0.1f) return;
             if (_items.TryFind(_nodes[0], 0.5f, out var item) && item.Substance.Bacteria > 0f) item.Consume(dt * 0.00002f * PharynxActivity);
+        }
+
+        // Ascarosides leave the body into the water of the ground under it, a share at every node.
+        private void Excrete(float dt)
+        {
+            var each = AscarosideRelease * dt / _nodes.Length;
+            if (each <= 0f || _wetness <= 0f) return;
+            for (var i = 0; i < _nodes.Length; i++) _pheromones.Release(_nodes[i], each);
         }
 
         private static int[] Concat(params int[][] groups)

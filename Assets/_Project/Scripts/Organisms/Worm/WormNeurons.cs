@@ -29,6 +29,7 @@ namespace SynapseWorld.Organisms.Worm
             Awa = CellGroups.OrEmpty(c, "odor.awa");
             Awb = CellGroups.OrEmpty(c, "odor.awb");
             Awc = CellGroups.OrEmpty(c, "odor.awc");
+            Ask = CellGroups.Named(c, "ASKL", "ASKR");
             Afd = CellGroups.OrEmpty(c, "thermo.afd");
             Oxygen = CellGroups.OrEmpty(c, "oxygen");
             Co2 = CellGroups.OrEmpty(c, "co2");
@@ -79,6 +80,9 @@ namespace SynapseWorld.Organisms.Worm
         public int[] Awb { get; }
 
         public int[] Awc { get; }
+
+        // ASK, the pheromone neurons that also sense light.
+        public int[] Ask { get; }
 
         public int[] Afd { get; }
 

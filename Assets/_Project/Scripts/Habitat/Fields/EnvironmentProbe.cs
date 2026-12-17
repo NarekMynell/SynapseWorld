@@ -16,9 +16,10 @@ namespace SynapseWorld.Habitat.Fields
         private readonly IStimulusReadout _stimulusState;
         private readonly IClimateReadout _climate;
         private readonly IHabitatItems _items;
+        private readonly IPheromoneField _pheromones;
 
         public EnvironmentProbe(IHabitatLayout layout, IAirField air, ILightModel light, IStimulusPhysics stimuli,
-            IStimulusReadout stimulusState, IClimateReadout climate, IHabitatItems items)
+            IStimulusReadout stimulusState, IClimateReadout climate, IHabitatItems items, IPheromoneField pheromones)
         {
             _layout = layout;
             _air = air;
@@ -27,6 +28,7 @@ namespace SynapseWorld.Habitat.Fields
             _stimulusState = stimulusState;
             _climate = climate;
             _items = items;
+            _pheromones = pheromones;
         }
 
         public EnvironmentSample Sample(Vector3 position)
@@ -54,6 +56,8 @@ namespace SynapseWorld.Habitat.Fields
         public float Odor(Odorant odorant, Vector3 position) => _layout.IsSubmerged(position) ? 0f : _air.Odor(odorant, position);
 
         public LightSample Light(Vector3 position) => _light.Sample(position);
+
+        public float Ascaroside(Vector3 position) => _layout.IsSubmerged(position) ? 0f : _pheromones.Concentration(position);
 
         // Dissolved substances spread from each item through the moist substrate as a Gaussian profile; touching the
         // item itself gives its full composition.

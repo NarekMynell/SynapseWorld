@@ -6,24 +6,30 @@ using UnityEngine;
 namespace SynapseWorld.Organisms.Worm
 {
     // The tail of the male: the sense organs that know a mate by touch, and the muscles they end in. Between the two is
-    // his own connectome (Cook et al. 2019); nothing here says what to do next.
-    //   Senses: the nine pairs of rays feel her skin; the hook and the postcloacal sensilla feel the lips of her vulva; the
-    //   cephalic CEM cells smell her (Barr & Garcia 2006; Narayan et al. 2016).
+    // his own connectome (Cook et al. 2019); nothing here says what to do next, nor which worm is a hermaphrodite.
+    //   Senses: each of the nine pairs of rays holds two neurons. The B type opens to the outside and carries the
+    //   polycystins LOV-1 and PKD-2 (Barr et al. 2001), without which a male does not answer a hermaphrodite (Barr &
+    //   Sternberg 1999); it is driven by the cue on the cuticle under the fan, which adult hermaphrodites carry and males
+    //   hardly do. The A type is driven by
+    //   pressure: a fan that only brushes a body presses lightly, one held to a living body presses on its firm wall, and
+    //   that keeps the answer going once the cuticle has started it (Weng et al. 2023). The hook and the postcloacal
+    //   sensilla feel the lips of a vulva, which only a hermaphrodite has.
     //   Muscles: PVX and PVY, the interneurons that order him backward when the rays are touched (Sherlekar et al. 2013),
     //   are read together with the shared command cells. The hook and postcloacal neurons are the brake: without them a
     //   male backs past the vulva and does not stop there (Liu & Sternberg 1995). The protractor muscles push out the
     //   spicules.
-    // The rest is mechanics: a fan that is pressed to her holds on to her, and slides along her only as he crawls; the
-    // hook catches on the vulva; the spicules go in where there is an opening and lock there.
+    // The rest is mechanics: a fan that is pressed to a body holds on to it and slides along it only as he crawls; the
+    // hook catches on a vulva; the spicules go in where there is an opening and lock there.
     internal sealed class MaleTail : IMaleTail
     {
         private const float ReceptorCurrent = 40f;
-        private const float ScentCurrent = 40f;
         // The fan reaches this far beyond the body, mm.
         private const float FanReach = 0.045f;
         private const float Bend = 0.2f;
         private const float ContactSeconds = 0.35f;
         private const float TornApart = 0.2f;
+        // Pressure on the A-type rays of a fan that only brushes a body, against one that is held to it.
+        private const float Brushing = 0.1f;
         // Feeling of the vulva falls off with distance along her body; its lips and the stretch of his tail that carries
         // the hook and the postcloacal sensilla are some tens of micrometres long.
         private const float VulvaReach = 0.05f;
@@ -32,7 +38,10 @@ namespace SynapseWorld.Organisms.Worm
         private const float BackingShare = 0.8f;
         private const float BackingRest = 0.025f;
         private const float OrderSeconds = 0.3f;
-        private const float HoldingActivity = 0.12f;
+        // Activity of the muscles that curl the tail ventrally (the diagonal and the posterior ventral body-wall muscles) at
+        // which the fan is pressed to the body it touches, and below which a pressed fan lets go.
+        private const float PressOnset = 0.035f;
+        private const float PressRelease = 0.025f;
         // Activity of the hook and postcloacal neurons at which he begins to slow down, and at which he has stopped; the
         // rays alone bring them to 0.15.
         private const float BrakeOnset = 0.2f;
@@ -48,21 +57,20 @@ namespace SynapseWorld.Organisms.Worm
         private const float PartingSeconds = 90f;
         // Until he mates again some 12 minutes pass (LeBoeuf et al. 2014); his answer to a mate comes back over that time.
         private const float RefractorySeconds = 720f;
-        // What she gives off spreads by diffusion, so away from her it thins out as one over the distance; half of it is
-        // left this far from her, mm.
-        private const float ScentHalf = 1f;
         private const float HoldSpeed = 1.2f;
 
         private readonly INeuralNetwork _network;
-        private readonly int[] _rays, _hook, _postcloacal, _spiculeSense, _scent, _backing, _protractor;
+        private readonly int[] _raysA, _raysB, _rays, _hook, _postcloacal, _spiculeSense, _backing, _protractor, _press;
         private readonly float _gain;
+        private IReadOnlyList<IWormBody> _worms;
+        private IWormBody _self;
+        // The body under the fan, and her, when it is a hermaphrodite's.
+        private IWormBody _touched;
         private IMate _mate;
-        private float _contact, _atVulva, _refractory, _joined, _contraction, _order;
-        private bool _delivered;
-        private float _along;
-        private Vector3 _onMate;
-        private Vector3 _mateAxis;
-        private float _mateRadius;
+        private float _contact, _cue, _atVulva, _refractory, _joined, _contraction, _order;
+        private bool _pressed, _delivered;
+        private Vector3 _on, _axis;
+        private float _along, _bodyRadius;
 
         public MaleTail(INeuralNetwork network, float gain)
         {
@@ -70,12 +78,14 @@ namespace SynapseWorld.Organisms.Worm
             _gain = gain;
             var c = network.Connectome;
             _rays = CellGroups.OrEmpty(c, "mate.rays");
+            _raysA = OfType(c, _rays, 'A');
+            _raysB = OfType(c, _rays, 'B');
             _hook = CellGroups.OrEmpty(c, "mate.hook");
             _postcloacal = CellGroups.OrEmpty(c, "mate.postcloacal");
             _spiculeSense = CellGroups.OrEmpty(c, "mate.spicule");
-            _scent = CellGroups.OrEmpty(c, "mate.scent");
             _backing = CellGroups.OrEmpty(c, "mate.backing");
             _protractor = CellGroups.OrEmpty(c, "mate.protractor");
+            _press = CellGroups.OrEmpty(c, "mate.press");
         }
 
         public float Protraction { get; private set; }
@@ -98,9 +108,9 @@ namespace SynapseWorld.Organisms.Worm
 
         public float Backing { get; private set; }
 
-        public float Scent { get; private set; }
-
         public float Contact => _contact;
+
+        public float Cue => _cue;
 
         public float Stillness { get; private set; }
 
@@ -112,36 +122,42 @@ namespace SynapseWorld.Organisms.Worm
 
         public IReadOnlyList<int> Protractor => _protractor;
 
-        public void Court(IMate nearest)
+        public void Meet(IReadOnlyList<IWormBody> worms, IWormBody self)
         {
-            if (nearest != _mate) Part();
-            _mate = nearest;
+            _worms = worms;
+            _self = self;
         }
 
-        public void Sense(Vector3 head, Vector3 tail, float radius, float dt)
+        public void Sense(Vector3 tail, float radius, float dt)
         {
             var fade = Mathf.Exp(-dt / ContactSeconds);
             _contact *= fade;
+            _cue *= fade;
             _atVulva *= fade;
             _refractory = Mathf.Max(0f, _refractory - dt);
-            Scent = 0f;
-            if (_mate != null)
+            // A body taken out of the tank is not felt any more, and a mating with it is over.
+            if (_touched != null && !InTank(_touched))
             {
-                Find(head);
-                Scent = ScentHalf / (ScentHalf + Mathf.Max(0f, Vector3.Distance(head, _onMate) - _mateRadius));
-                Find(tail);
-                var gap = Apart(tail - _onMate) - _mateRadius - radius;
-                if (gap < FanReach) _contact = 1f;
-                var off = (_along - 0.5f) * _mate.Length / VulvaReach;
-                if (_contact > 0.5f) _atVulva = Mathf.Max(_atVulva, Mathf.Exp(-off * off));
+                Part();
+                _touched = null;
+                _mate = null;
+            }
+
+            var gap = Inserted ? Measure(_mate, tail) : Nearest(tail);
+            if (gap - radius < FanReach)
+            {
+                _contact = 1f;
+                _cue = Mathf.Max(_cue, _touched.CuticleCue);
+                var off = (_along - 0.5f) * _touched.Length / VulvaReach;
+                if (_mate != null) _atVulva = Mathf.Max(_atVulva, Mathf.Exp(-off * off));
             }
 
             var ready = _gain * Readiness;
-            CellGroups.Drive(_network, _rays, ready * ReceptorCurrent * _contact);
+            CellGroups.Drive(_network, _raysB, ready * ReceptorCurrent * _cue);
+            CellGroups.Drive(_network, _raysA, ready * ReceptorCurrent * _contact * (_pressed || Inserted ? 1f : Brushing));
             CellGroups.Drive(_network, _hook, ready * ReceptorCurrent * _atVulva);
             CellGroups.Drive(_network, _postcloacal, ready * ReceptorCurrent * _atVulva);
             CellGroups.Drive(_network, _spiculeSense, ready * ReceptorCurrent * 0.5f * Protraction);
-            CellGroups.Drive(_network, _scent, ready * ScentCurrent * Scent);
         }
 
         public void Act(float dt)
@@ -154,6 +170,7 @@ namespace SynapseWorld.Organisms.Worm
             var push = Mathf.InverseLerp(ProtractionOnset, ProtractionFull, _contraction);
             Protraction = Mathf.MoveTowards(Protraction, push > 0f ? 1f : 0f, dt * (push > 0f ? 1.5f * push + 0.3f : 0.6f));
 
+            // Only a vulva takes the spicules in.
             var close = _mate != null && _contact > 0.5f && Mathf.Abs(_along - 0.5f) * _mate.Length < EntryDistance;
             // Once in, the spicules are locked: they hold until the mating is over, whatever the muscles do meanwhile.
             if (!Inserted)
@@ -182,26 +199,22 @@ namespace SynapseWorld.Organisms.Worm
             if (_joined >= PartingSeconds) Part();
         }
 
-        private void Part()
-        {
-            if (Inserted && _delivered) _refractory = RefractorySeconds;
-            Inserted = false;
-        }
-
-        // Keeps a tail that is pressed to her on her, beside her body, and leaves it free to slide along it; with the
-        // spicules in, it is held at the vulva. The rest of him is drawn after the tail: when she crawls, she tows him.
+        // Keeps a tail that is pressed to a body on it, beside it, and leaves it free to slide along it; with the spicules
+        // in, it is held at the vulva. The rest of him is drawn after the tail: when she crawls, she tows him.
         public void Hold(Vector3[] nodes, float radius, float dt)
         {
-            var holding = CellGroups.MeanActivity(_network, _rays) > HoldingActivity && _contact > 0.4f;
-            if (_mate == null || !holding && !Inserted) return;
+            var press = CellGroups.MeanActivity(_network, _press);
+            _pressed = _touched != null && _contact > 0.4f && press > (_pressed ? PressRelease : PressOnset);
+            if (!_pressed && !Inserted) return;
             var last = nodes.Length - 1;
-            Find(nodes[last]);
+            Measure(_touched, nodes[last]);
             // Where he has stopped at the vulva, the hook catches on its lips and draws the tail onto it.
-            var target = Inserted ? Middle() : Vector3.Lerp(_onMate, Middle(), Stillness / StillestStop * Mathf.Clamp01(_atVulva * 2f));
-            var beside = Vector3.ProjectOnPlane(nodes[last] - target, _mateAxis);
+            var middle = _touched.Nodes[_touched.Nodes.Count / 2];
+            var target = Inserted ? middle : Vector3.Lerp(_on, middle, Stillness / StillestStop * Mathf.Clamp01(_atVulva * 2f));
+            var beside = Vector3.ProjectOnPlane(nodes[last] - target, _axis);
             beside.y = 0f;
-            beside = beside.sqrMagnitude > 1e-10f ? beside.normalized : Vector3.Cross(Vector3.up, _mateAxis).normalized;
-            target += beside * (_mateRadius + radius * 0.7f);
+            beside = beside.sqrMagnitude > 1e-10f ? beside.normalized : Vector3.Cross(Vector3.up, _axis).normalized;
+            target += beside * (_bodyRadius + radius * 0.7f);
             var pull = target - nodes[last];
             pull.y = 0f;
             pull = Vector3.ClampMagnitude(pull, HoldSpeed * dt);
@@ -211,40 +224,109 @@ namespace SynapseWorld.Organisms.Worm
         public string Describe(string otherwise)
         {
             if (Inserted) return "Mating";
-            if (Readiness < 0.5f) return otherwise;
+            if (Readiness < 0.5f || _touched == null || _contact <= 0.5f) return otherwise;
             if (_atVulva > 0.4f) return Protraction > 0.2f ? "At the vulva, spicules out" : "At the vulva";
-            return _contact > 0.5f ? Backing > 0.02f ? "Backing along a mate" : "Feeling a mate" : otherwise;
+            if (_mate != null) return Backing > 0.02f ? "Backing along a hermaphrodite" : "Tail on a hermaphrodite";
+            return Backing > 0.02f ? "Backing along a male" : "Tail on a male";
+        }
+
+        // The spicules come out of her as they part.
+        private void Part()
+        {
+            if (!Inserted) return;
+            if (_delivered) _refractory = RefractorySeconds;
+            Inserted = false;
+            Protraction = 0f;
+        }
+
+        // The body nearest to the tail, made the one under the fan; returns how far the tail is from its surface, mm.
+        private float Nearest(Vector3 tail)
+        {
+            var best = float.MaxValue;
+            IWormBody nearest = null;
+            if (_worms != null)
+            {
+                for (var i = 0; i < _worms.Count; i++)
+                {
+                    var body = _worms[i];
+                    if (body == _self) continue;
+                    var span = body.Length * 0.6f + 0.2f;
+                    if ((body.Position - tail).sqrMagnitude > span * span) continue;
+                    var gap = Gap(body, tail, out _, out _, out _, out _);
+                    if (gap >= best) continue;
+                    best = gap;
+                    nearest = body;
+                }
+            }
+
+            if (nearest == null) return float.MaxValue;
+            if (nearest != _touched)
+            {
+                _touched = nearest;
+                _mate = nearest as IMate;
+            }
+
+            return Measure(nearest, tail);
+        }
+
+        // Where on a body a point is nearest, kept for the holding and the vulva; returns how far it is from the surface, mm.
+        private float Measure(IWormBody body, Vector3 from) => body == null ? float.MaxValue : Gap(body, from, out _on, out _axis, out _along, out _bodyRadius);
+
+        // Distance from a point to the surface of a body, with the point of its axis nearest to it.
+        private static float Gap(IWormBody body, Vector3 from, out Vector3 on, out Vector3 axis, out float along, out float bodyRadius)
+        {
+            var nodes = body.Nodes;
+            var radii = body.Radii;
+            var last = nodes.Count - 1;
+            var best = float.MaxValue;
+            on = nodes[0];
+            axis = Vector3.forward;
+            along = 0f;
+            bodyRadius = radii[0];
+            for (var i = 0; i < last; i++)
+            {
+                var ab = nodes[i + 1] - nodes[i];
+                var t = Mathf.Clamp01(Vector3.Dot(from - nodes[i], ab) / Mathf.Max(1e-9f, ab.sqrMagnitude));
+                var point = nodes[i] + ab * t;
+                var r = Mathf.Lerp(radii[i], radii[i + 1], t);
+                var d = Apart(from - point) - r;
+                if (d >= best) continue;
+                best = d;
+                on = point;
+                axis = ab.sqrMagnitude > 1e-10f ? ab.normalized : Vector3.forward;
+                along = (i + t) / last;
+                bodyRadius = r;
+            }
+
+            return best;
         }
 
         // How far the tail has to reach. On rough ground the two lie at different heights, and a tail bends up and down to
-        // her more easily than it stretches.
+        // a body more easily than it stretches.
         private static float Apart(Vector3 offset)
         {
             offset.y *= Bend;
             return offset.magnitude;
         }
 
-        private Vector3 Middle() => _mate.Nodes[_mate.Nodes.Count / 2];
-
-        // The point of her body nearest to a point.
-        private void Find(Vector3 from)
+        private bool InTank(IWormBody body)
         {
-            var nodes = _mate.Nodes;
-            var last = nodes.Count - 1;
-            var best = float.MaxValue;
-            for (var i = 0; i < last; i++)
+            if (_worms == null) return false;
+            for (var i = 0; i < _worms.Count; i++) if (_worms[i] == body) return true;
+            return false;
+        }
+
+        private static int[] OfType(IConnectome connectome, int[] rays, char type)
+        {
+            var names = connectome.Cells.Names;
+            var cells = new List<int>();
+            foreach (var cell in rays)
             {
-                var ab = nodes[i + 1] - nodes[i];
-                var t = Mathf.Clamp01(Vector3.Dot(from - nodes[i], ab) / Mathf.Max(1e-9f, ab.sqrMagnitude));
-                var on = nodes[i] + ab * t;
-                var d = Apart(from - on);
-                if (d >= best) continue;
-                best = d;
-                _onMate = on;
-                _mateAxis = ab.sqrMagnitude > 1e-10f ? ab.normalized : Vector3.forward;
-                _along = (i + t) / last;
-                _mateRadius = Mathf.Lerp(_mate.Radii[i], _mate.Radii[i + 1], t);
+                var name = names[cell];
+                if (name.Length > 2 && name[2] == type) cells.Add(cell);
             }
+
+            return cells.ToArray();
         }
     }
 }

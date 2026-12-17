@@ -13,14 +13,16 @@ namespace SynapseWorld.Organisms.Core
     internal sealed class OrganismFactory : IOrganismFactory
     {
         private readonly IEnvironmentProbe _probe;
+        private readonly IPheromoneRelease _pheromones;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly IOrganismViewFactory _views;
         private readonly ISurface _surface;
 
-        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface)
+        public OrganismFactory(IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface)
         {
             _probe = probe;
+            _pheromones = pheromones;
             _layout = layout;
             _items = items;
             _views = views;
@@ -35,12 +37,12 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
-                    var worm = new HermaphroditeModel(network, _probe, _layout, _items, _surface, species, position, heading, seed);
+                    var worm = new HermaphroditeModel(network, _probe, _pheromones, _layout, _items, _surface, species, position, heading, seed);
                     model = worm;
                     view = _views.CreateWorm(worm);
                     break;
                 case SpeciesKind.NematodeMale:
-                    var male = new MaleModel(new MaleTail(network, species.SensoryGain), network, _probe, _layout, _items, _surface, species, position, heading, seed);
+                    var male = new MaleModel(new MaleTail(network, species.SensoryGain), network, _probe, _pheromones, _layout, _items, _surface, species, position, heading, seed);
                     model = male;
                     view = _views.CreateMaleWorm(male);
                     break;

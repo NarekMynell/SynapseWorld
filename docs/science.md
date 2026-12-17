@@ -79,6 +79,8 @@ reference model, which was only run for a second from rest:
 | | | Warming above Tc − 2 °C (Tc = 20 °C) | AFD |
 | | | O₂ above 15 %, CO₂ rise | URX, AQR, PQR; BAG |
 | | | Bacterial lawn: its texture, its chemistry | CEP, ADE, PDE (6 pA); ASI, ADF, ASG |
+| | | Ascarosides (ascr#3) on the ground: their fall; crowd levels | ASK (OFF cell); ADL. Male: CEM, rise or fall per cell |
+| | Male tail | A body under the fan: the cue of its cuticle; pressure; a vulva | ray B neurons; ray A neurons; HOA, HOB, PCA–PCC |
 | | Nose | Touch, running into something | ASH, FLP, OLQ, IL1 |
 | | Body | Gentle touch front / back half, plate taps; harsh touch | ALM, AVM / PLM, PVM; PVD, FLP |
 | | Body | Bend beside each motor neuron (Wen et al. 2012) | DB, VB crawling forward; DA, VA backward |
@@ -136,19 +138,39 @@ the first eight muscle cells of each quadrant. Nothing scripts a reversal or a t
 width stops the leading end of the body, which feels it: the nose crawling forward, the tail backing.
 
 **Male worm and mating.** The male is 0.85 mm long and slimmer, with a fan and rays at the tail, and runs on his own
-connectome. His tail's sense organs drive identified cells: the nine pairs of rays feel her skin under the fan; the hook
-(HOA, HOB) and the postcloacal sensilla (PCA, PCB, PCC) feel the lips of her vulva; the spicule neurons feel the
-opening; the cephalic CEM cells smell her, a scent that falls off as one over the distance, half of it left 1 mm from
-her (Barr & Garcia 2006; Narayan et al. 2016). The body reads three outputs: PVX and PVY, the interneurons that order
-him backward when the rays are touched, add to the shared backward command (Sherlekar et al. 2013); the hook and
-postcloacal neurons are the brake, from activity 0.2 to a stop at 0.4, without which a male backs past the vulva (Liu &
-Sternberg 1995); the protractor muscles push the spicules out between activity 0.085 and 0.14. The rest is mechanics: a
-fan pressed to her holds on and slides along her only as he crawls, the hook catches at the vulva, the spicules go in
-where there is an opening and lock there. Two times are taken from the literature, not from the network: sperm reaches
-her 17 s after the spicules go in, and the pair parts at 90 s (Schindelman et al. 2006); after a mating that delivered
-sperm he does not answer a mate for 12 minutes (LeBoeuf et al. 2014). A mated hermaphrodite carries his sperm, which the
-inspector shows; nothing about offspring is modelled. A male placed with *Add a mate* starts alongside her, his tail at
-her neck, as in a mating assay.
+connectome. Nothing tells him which worm is a hermaphrodite: he meets the smell she leaves on the ground and the touch of
+her cuticle, and his nervous system does the rest.
+*Ascarosides.* Hermaphrodites give off ascr#3, the most potent part of the ascaroside blend that attracts males
+(Srinivasan et al. 2008), at 2.2 fmol an hour, the rate of a young adult (55 fmol from 25 worm-hours; Kaplan F et al.
+2011), spread over the body into the water of the ground. Males give off mostly ascr#10 instead (Izrayelit et al. 2012),
+which is not modelled. The ascarosides spread on a 0.5 mm grid over the tank floor with the diffusivity of a small
+molecule in water (5 × 10⁻⁴ mm²/s), dissolved in 1 mm of wet ground and lost from it with a time constant of 2 h; the
+pool takes up what reaches it. ASK, in both sexes, is an OFF cell: its calcium falls when ascarosides come and recovers
+when they go (Macosko et al. 2009). It is driven by the fall of the log concentration against a level adapted over 5 s,
+felt from 10 pM, in the hermaphrodite at 0.3 of the male's strength, since the high NPR-1 activity of the laboratory
+strain damps it (Macosko et al. 2009). The male's four CEMs feel ascr#3 from 1 pM (Srinivasan et al. 2008); within one
+male a CEM may answer with excitation or inhibition, whichever cell it is (Narayan et al. 2016), so each male draws for
+each of his CEMs whether it answers a rise or a fall, two in three a rise. ADL answers only from 100 nM, the level of a
+crowd, and drives the hermaphrodite away; in the male it answers at 0.3 (Jang et al. 2012).
+*Touch.* Each ray holds two neurons. The B type opens to the outside and carries the polycystins LOV-1 and PKD-2
+(Barr et al. 2001), without which a male does not respond to a hermaphrodite (Barr & Sternberg 1999); it is driven by the
+cue on the cuticle under the fan: 1 on an adult hermaphrodite, 0.1 on a male, as males retain other males only
+marginally (Weng et al. 2023). The molecules of the cue are not known, so it is one number per sex. The A type is driven
+by pressure: 0.1 while the fan brushes a body, 1 once the muscles that curl the tail ventrally (the diagonal and the
+posterior ventral body-wall muscles) press it on, from their mean activity 0.035 until it falls below 0.025. So the
+fan is held by the network's own motor output, and the firm wall of a living body keeps going what the cuticle started
+(Weng et al. 2023). The hook (HOA, HOB) and the postcloacal sensilla (PCA, PCB, PCC) feel the lips of a vulva, which
+only a hermaphrodite has; the spicule neurons feel the opening.
+*Output.* The body reads three outputs: PVX and PVY, the interneurons that order him backward when the rays are touched,
+add to the shared backward command (Sherlekar et al. 2013); the hook and postcloacal neurons are the brake, from
+activity 0.2 to a stop at 0.4, without which a male backs past the vulva (Liu & Sternberg 1995); the protractor muscles
+push the spicules out between activity 0.085 and 0.14. The rest is mechanics: a fan pressed to a body holds on and
+slides along it only as he crawls, the hook catches at a vulva, the spicules go in where there is an opening and lock
+there. Two times are taken from the literature, not from the network: sperm reaches her 17 s after the spicules go in,
+and the pair parts at 90 s, when the spicules come out (Schindelman et al. 2006); after a mating that delivered sperm he
+answers neither the smell nor the touch of a mate for 12 minutes, coming back over that time (LeBoeuf et al. 2014). A
+mated hermaphrodite carries his sperm, which the inspector shows; nothing about offspring is modelled. A male placed
+with *Add a mate* starts alongside her, his tail at her neck, as in a mating assay.
 
 **Fly.** The brain connectome stops at the neck, so the nerve cord is a model: a tripod gait with planted feet and
 inverse-kinematic legs, driven only by descending and motor neurons read from the brain.
@@ -246,8 +268,18 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 %, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
 0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
 
-**Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 2 – 10 s after the
-pair was placed and sperm reached her 19 – 27 s after.
+**Mating.** Six pairs placed with *Add a mate*, at double speed: all six mated. The spicules went in 1 – 7 s after the
+pair was placed, sperm reached her 18 – 24 s after, and the pairs parted at 82 – 97 s; none joined again. A male set
+down the same way beside another male (three pairs, 120 s) had his tail on him for 20 – 75 s and backed along him for
+5 – 20 s, and his spicules never came out; in the same run, beside hermaphrodites, the tail lay on her for 8 – 110 s,
+backed for 7 – 95 s, and two of the three mated.
+
+**Finding a mate.** Five males set down 1.5 mm from hermaphrodites that had crawled for 5 minutes, beside five controls
+whose ascarosides were wiped every frame, followed for 5 minutes: none of the five with ascarosides touched her; one
+control did, by running into her, and mated (touch at 138 s, spicules in at 139 s, sperm at 156 s). Ascarosides at the
+males' noses were 0 – 7 pM. From 3 mm, after 10 minutes of her crawling, none of eight males found her within
+5.3 minutes. In a spot retention assay after Srinivasan et al. (2008), males set down on 20 fmol of ascr#3 stayed within
+1 mm of it for 37 s of 4 minutes, males on an empty spot for 26 s (five each).
 
 **Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
 pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre. Carried and put down
@@ -269,12 +301,19 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 - A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
   reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
   measured separately.
+- Males find hermaphrodites by running into them. Ascarosides reach their CEM and ASK, but in this network they hold a
+  male only weakly (37 against 26 s on a spot of 20 fmol), where real males stay (Srinivasan et al. 2008); worm
+  chemotaxis to other odours has not been measured either.
 - Only the worm mates. The fly brain is the female FlyWire connectome: a male fly would need the male central nervous
   system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell
   types, so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the
   tracking of a moving female), which are not in this model. The two larvae are far from maturity. In the worm the two
   times of a mating and the male's pause after it are taken from measurements, not produced by the network, and the
-  male's tail muscles are reduced to three read-outs (backing, brake, spicules).
+  male's tail muscles are reduced to four read-outs (backing, brake, spicules, pressing the fan). The cue on the cuticle
+  is one number per sex because its molecules are unknown. Of the ascarosides only ascr#3 is modelled: not ascr#2,
+  ascr#4 and ascr#8 and the synergy of the blend, nor the male's ascr#10 and the hermaphrodite's answer to it. The
+  volatile sex pheromone of hermaphrodites that have run out of sperm (Chasnov et al. 2007) is not modelled, nor the
+  search of males that leave food when no mate is near.
 - Worm cells are fitted inside the simulated body: the reconstruction is wider than the body drawn, so cross-body
   positions are scaled to the local radius (82 %).
 - On phones the page draws at 0.7 of the resolution and without multisampling, and the interface is enlarged. It has not
@@ -289,20 +328,23 @@ The simulator shows what these wiring diagrams do under these assumptions; it do
 
 ## References
 
-Barr MM & Garcia LR (2006) WormBook · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014)
-Science 344:97 · Bostwick M et al. (2020) Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Cook SJ et al.
-(2019) Nature 571:63 · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen C
-et al. (2010) PNAS 107:20323 · Gendrel M, Atlas EG, Hobert O (2016) eLife 5:e17686 · Fenyves BG et al. (2020) PLoS
-Comput Biol 16:e1007974 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell
-125:143 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK et al. (2012) Cell
-148:583 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kourakis MJ et al.
-(2019) eLife 8:e44753 · LeBoeuf B et al. (2014) eLife 3:e02938 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Kunert J,
-Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Münch D & Galizia
-CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 · Nishino A et al. (2010) BMC Neurosci 11:6 ·
-Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal
-N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schindelman G et al.
-(2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu
-PK et al. (2024) Nature 634:210 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 ·
-Verasztó C et al. (2025) eLife · von Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S et al. (2024) Nat Methods
-21:2353 · Wen Q et al. (2012) Neuron 76:750 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI &
+Barr MM & Garcia LR (2006) WormBook · Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol
+11:1341 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014) Science 344:97 · Bostwick M et al.
+(2020) Curr Biol 30:600 · Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR et al. (2007) PNAS 104:6730 · Cook SJ et
+al. (2019) Nature 571:63 · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen
+C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gendrel M, Atlas EG, Hobert O
+(2016) eLife 5:e17686 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell 125:143
+· Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Inagaki HK et al. (2012) Cell 148:583 ·
+Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron 75:585 · Kaplan F et al. (2011) PLoS One
+6:e17804 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kourakis MJ et al.
+(2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · LeBoeuf B et al. (2014) eLife
+3:e02938 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et
+al. (2009) Nature 458:1171 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 ·
+Nishino A et al. (2010) BMC Neurosci 11:6 · Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z,
+Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR
+(2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 · Sherlekar
+AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Srinivasan J et al. (2008) Nature 454:1115 ·
+Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife · von
+Reyn CR et al. (2017) Neuron 94:1190 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750
+· Weng JW et al. (2023) Curr Biol 33:3585 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI &
 Laurent G (2005) J Neurosci 25:9069 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.
