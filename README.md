@@ -71,7 +71,9 @@ monitor, ? opens the help.
 Unity 6000.7 (URP, WebGPU). Open the project, then the scene `Assets/Scenes/Main.unity`.
 
 - `SynapseWorld › Rebuild Project Setup` regenerates configs, render settings and the scene.
-- Build for **Web**; the build in `site/` is what is published.
+- Build for **Web**; the build in `site/` is what is published. The setup has the web player compiled for runtime
+  speed with link-time optimisation, which the editor keeps outside the versioned settings; a release build refuses to
+  start without it.
 - Connectome data: `cd tools/connectome && npm install && npm run fetch && npm run build` (see its README).
 
 ## Credits

@@ -69,6 +69,8 @@ namespace SynapseWorld.Neuro.Logic
                 for (var d = 0; d < degree; d++)
                 {
                     previous += reader.VarInt();
+                    // The networks walk these rows without bounds checks.
+                    if ((uint)previous >= (uint)count) throw new ConnectomeFormatException($"Row {r} names cell {previous} of {count}.");
                     targets[k] = previous;
                     weights[k] = signed ? reader.ZigZag() : reader.VarInt();
                     k++;

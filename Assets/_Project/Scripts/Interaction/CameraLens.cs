@@ -6,6 +6,9 @@ namespace SynapseWorld.Interaction
 {
     // A macro lens with the aperture chosen for the subject: the depth that stays sharp is a fixed fraction of the
     // distance at any magnification. From across the tank everything is sharp.
+    // Ambient occlusion reaches a fraction of a millimetre. Where that is under two pixels of the picture it changes
+    // none of them, yet has the whole scene drawn a second time for its depth and normals: it is asked for only from
+    // where it shows.
     internal sealed class CameraLens : ICameraLens
     {
         private const float AnimalBlur = 0.6f;
@@ -13,18 +16,32 @@ namespace SynapseWorld.Interaction
         private const float FullBelow = 25f;
         private const float NoneAbove = 160f;
         private const float FocusSeconds = 0.12f;
+        // Pixels the reach of the occlusion covers at which it is asked for, and under which it no longer is.
+        private const float OcclusionFrom = 2f;
+        private const float OcclusionUntil = 1.7f;
         private static readonly int SubjectId = Shader.PropertyToID("_SW_Subject");
         private static readonly int NearFadeId = Shader.PropertyToID("_SW_NearFade");
 
         private readonly Camera _camera;
         private readonly DepthOfField _depthOfField;
+        private readonly ScreenSpaceAmbientOcclusionVolumeOverride _noOcclusion;
+        private float _occlusionReach;
         private float _focus;
         private float _strength;
 
         public CameraLens(Camera camera, Volume volume)
         {
             _camera = camera;
-            if (volume != null && volume.profile != null && volume.profile.TryGet(out DepthOfField dof)) _depthOfField = dof;
+            if (volume == null || volume.profile == null) return;
+            if (volume.profile.TryGet(out DepthOfField dof)) _depthOfField = dof;
+
+            // A profile that says what occlusion it wants is left alone. Otherwise this one takes it away while it
+            // is active, and while it is not the profiles under it decide.
+            if (volume.profile.Has<ScreenSpaceAmbientOcclusionVolumeOverride>()) return;
+            _noOcclusion = volume.profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
+            _noOcclusion.mode = ScreenSpaceAmbientOcclusionMode.SSAO;
+            _noOcclusion.intensity = 0f;
+            _noOcclusion.active = false;
         }
 
         public void Look(Vector3 subject, float subjectRadius, float distance, float seconds)
@@ -38,6 +55,7 @@ namespace SynapseWorld.Interaction
             Shader.SetGlobalVector(NearFadeId, animal ? new Vector4(distance * 0.1f, distance * 0.3f, 0f, 0f) : new Vector4(distance * 0.03f, distance * 0.09f, 0f, 0f));
             Shader.SetGlobalVector(SubjectId, animal ? new Vector4(subject.x, subject.y, subject.z, subjectRadius) : Vector4.zero);
 
+            ReachOcclusion(distance);
             if (_depthOfField == null) return;
             var wanted = (animal ? AnimalBlur : PlaceBlur) * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(FullBelow, NoneAbove, distance));
             var k = seconds <= 0f ? 1f : 1f - Mathf.Exp(-seconds / FocusSeconds);
@@ -55,6 +73,22 @@ namespace SynapseWorld.Interaction
             _depthOfField.focusDistance.Override(_focus);
             _depthOfField.focalLength.Override(focal);
             _depthOfField.aperture.Override(fNumber);
+        }
+
+        private void ReachOcclusion(float distance)
+        {
+            if (_noOcclusion == null) return;
+            // The stack holds what the last frame was drawn with, once there has been one: the reach is read while
+            // it is the profiles' own.
+            if (!_noOcclusion.active)
+            {
+                var drawn = VolumeManager.instance.stack?.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>();
+                if (drawn == null) return;
+                _occlusionReach = drawn.radius;
+            }
+
+            var pixels = _occlusionReach * _camera.pixelHeight / (2f * Mathf.Max(distance, 1e-3f) * Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad));
+            if (_noOcclusion.active ? pixels >= OcclusionFrom : pixels < OcclusionUntil) _noOcclusion.active = !_noOcclusion.active;
         }
     }
 }

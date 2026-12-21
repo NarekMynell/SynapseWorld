@@ -310,7 +310,11 @@ that a touch on the front half still reverses the worm while noise alone does so
 | No touch, same timing | backs in 5 of 16 on the lawn, 6 of 16 off food; speeds up in 5 and 4 | |
 
 The wave comes out longer than the animal's, and the nose answers a touch on the lawn in half of the trials where
-the animal answers in most. Touch trials: four worms at a time, 0.3 of the tool's force, a touch only after 2 s of crawling forward; "speeds up" is
+the animal answers in most. With the stretch felt over 0.06 body lengths ahead of muscle fields of 0.08, a bend asked
+of 9 per body length and the head switching at 4.5, six worms off food crawled with the animal's wave (0.53 – 0.71
+body lengths long, 5.7 – 6.2 per body length at mid-body, 0.34 – 0.47 Hz, forward at 0.13 – 0.18 mm/s) and answered
+touch as before, but only 2 and 4 of six pairs then mated within 150 s, and a stronger curl of the male's tail did
+not mend it: those values were not kept. Touch trials: four worms at a time, 0.3 of the tool's force, a touch only after 2 s of crawling forward; "speeds up" is
 15 % above the speed at the touch. Without a touch the worms back and speed up about as often as after a touch on the
 tail, so the tail touch's effect is not told apart from chance here. A plate tap excites front and back receptors alike;
 their effects nearly cancel here (−0.035 and +0.031), where adult worms mostly back.
@@ -338,9 +342,9 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 %, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
 0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
 
-**Mating.** Six pairs placed with *Add a mate*, at double speed, three runs after the body was rebuilt: 6 of 6 mated
-within 110 s (spicules in 4 – 108 s after the pair was set down), 6 of 6 within 150 s (3 – 82 s) and 5 of 6 within
-121 s (11 – 48 s; the sixth male stood at the vulva). Where the male starts on her back he does not stop at the middle
+**Mating.** Six pairs placed with *Add a mate*, at double speed, four runs after the body was rebuilt: 6 of 6 mated
+within 110 s (spicules in 4 – 108 s after the pair was set down), 6 of 6 within 150 s (3 – 82 s), 5 of 6 within
+121 s (11 – 48 s; the sixth male stood at the vulva) and 5 of 6 within 150 s (4 – 34 s). Where the male starts on her back he does not stop at the middle
 and comes round an end of her first, which is what spreads the times. Sperm reaches her 17 s after the spicules go in
 and the pair parts 73 s after that, as set; none joined again. A male set down the same way beside another male (three
 pairs, 80 s) had his tail on him for 3 – 7 s, did not back along him, and his spicules never came out; in the same run,

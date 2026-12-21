@@ -1,4 +1,5 @@
 using System;
+using Unity.IL2CPP.CompilerServices;
 
 namespace SynapseWorld.Neuro.Logic
 {
@@ -123,6 +124,7 @@ namespace SynapseWorld.Neuro.Logic
             return from + 1 + (long)(-Math.Log(u) / (rate * _settings.TimeStep));
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void Step(float dt)
         {
             var ring = _delaySteps + 1;
@@ -198,6 +200,7 @@ namespace SynapseWorld.Neuro.Logic
             _step++;
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void Fire(int cell, int deliverySlot)
         {
             _input[cell] = 0f;

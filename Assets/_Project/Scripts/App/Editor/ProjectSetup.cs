@@ -267,7 +267,10 @@ namespace SynapseWorld.App.Editor
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
-            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            // Null and bounds checks stay in the player, so a fault is an error in the console and not a corrupted heap;
+            // the loops that are proven carry Il2CppSetOption instead.
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
+            WebBuildGuard.CompileForSpeed();
             PlayerSettings.WebGL.initialMemorySize = 512;
             PlayerSettings.WebGL.maximumMemorySize = 4096;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;

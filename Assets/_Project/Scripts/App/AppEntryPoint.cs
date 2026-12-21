@@ -33,7 +33,9 @@ namespace SynapseWorld.App
 
         public async UniTask StartAsync(CancellationToken cancellation)
         {
-            Application.targetFrameRate = _config.TargetFrameRate;
+            // A browser paces frames by its own display; a frame rate asked for here would move the player loop to a
+            // timer that drifts against the display and drops frames.
+            Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : _config.TargetFrameRate;
             _progress.Publish(new StartupProgressed(0.1f, "Building the habitat"));
             await _habitat.BuildAsync(cancellation);
             _progress.Publish(new StartupProgressed(0.6f, "Loading connectomes"));

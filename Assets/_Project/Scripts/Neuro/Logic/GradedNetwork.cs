@@ -1,4 +1,5 @@
 using System;
+using Unity.IL2CPP.CompilerServices;
 
 namespace SynapseWorld.Neuro.Logic
 {
@@ -111,6 +112,7 @@ namespace SynapseWorld.Neuro.Logic
             }
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void Step(float dt)
         {
             UpdateNoise(dt);
@@ -157,6 +159,7 @@ namespace SynapseWorld.Neuro.Logic
             }
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void UpdateNoise(float dt)
         {
             var sigma = _settings.NoiseCurrent * _noiseLevel;

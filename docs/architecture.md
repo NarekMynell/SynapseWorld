@@ -9,7 +9,7 @@ compiled with `noEngineReferences` and tested in Edit Mode.
 
 `SimulationClock` advances every `ISimulationStep` in phase order each frame:
 
-1. **Environment**: climate, stimuli, air field (temperature, humidity, 14 odorants), light.
+1. **Environment**: climate, stimuli, air field (temperature, humidity, 14 odorants and the worms' volatile pheromone), light.
 2. **Sensing**: each animal converts what its sense organs receive into drive for identified sensory neurons.
 3. **Neural**: CPU networks integrate; the GPU brain cluster dispatches all fly brains together.
 4. **Body**: motor programs read motor neurons or descending neurons and move the body.
@@ -18,6 +18,31 @@ compiled with `noEngineReferences` and tested in Edit Mode.
 
 When the work exceeds the frame budget, or the GPU brains fall behind (`ISimulationLoad`), the clock slows simulated
 time instead of skipping neural steps, and the interface shows the achieved real-time factor.
+
+## The frame in the browser
+
+The web player has one thread: the simulation, the commands that draw the picture and the interface share it. The
+browser paces its frames (`requestAnimationFrame`). A frame rate asked of Unity would move the player's loop to a timer
+that drifts against the display and drops frames, so on the web none is set.
+
+Most of a frame there is not simulation but drawing: every draw call is several calls through the browser's WebGPU
+layer, with a buffer write or three. Two settings follow the lens and keep them down without changing a pixel. Shadows
+reach only as far as the lens can tell them apart (`ShadowReach`). Ambient occlusion reaches 0.3 mm and has the whole
+scene drawn a second time for its depth and normals; where that reach covers less than two pixels the picture is the
+same to the last bit with it and without, so it is asked for only from closer (`CameraLens`).
+
+The player's C++ is compiled for speed with link-time optimisation; the editor keeps that choice outside the versioned
+settings, so `WebBuildGuard` refuses a release build without it. Null and bounds checks stay in the player, so that a
+fault is an error in the console and not a corrupted heap. The loops whose indices are fixed when their arrays are made
+(the steps of the two networks, the worm's body, the grids of the air and of the ascarosides) carry `Il2CppSetOption`
+and go without; the rows of a connectome are checked when they are read.
+
+Measured in Chrome on one desktop (1920 x 945, the four starting animals, the whole tank in view): 9.8 ms of the main
+thread a frame (95 % of frames under 11.0 ms, 99 % under 12.1) at the display's 60 frames a second, in 480 draw calls
+and 1,135 buffer writes. Before these changes: 13.2 ms (95 % under 15.7, 99 % under 18.3), 785 draw calls and 1,744
+writes, on a timer that gave 52 - 58 frames a second with a frame late every second. Following a worm at macro
+distance, with occlusion and depth of field on: 9.6 ms. Of the remaining draw calls about 160 are the grains, sand
+and moss, which the player draws in lots of 128 and uploads anew every frame; they are the next to go.
 
 ## Capability map
 
@@ -116,7 +141,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Interaction | The part of the screen the camera draws into | `IViewport` | `CameraRig` | UI status bar |
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
 | Interaction | Turning, moving and zooming the view | `ICameraMotion` | `CameraRig` | camera input |
-| Interaction | Focus, depth of field and clipping | `ICameraLens` | `CameraLens` | camera rig |
+| Interaction | Focus, depth of field, clipping and how far ambient occlusion is asked for | `ICameraLens` | `CameraLens` | camera rig |
 | Interaction | Whether a press belongs to a thing, a tool or the view | `IPointerClaim` | `PointerController` | camera input |
 | Interaction | What is under the pointer | `IScenePicker` | `ScenePicker` | pointer controller |
 | Interaction | Using the armed tool on it | `IToolUse` | `ToolUse` | pointer controller |

@@ -1,4 +1,5 @@
 using System;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 
 namespace SynapseWorld.Organisms.Worm
@@ -161,6 +162,7 @@ namespace SynapseWorld.Organisms.Worm
 
 
         // One step of the balance between drag, muscles and contacts.
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         public void Step(float dt)
         {
             double cx = 0, cz = 0;
@@ -323,6 +325,7 @@ namespace SynapseWorld.Organisms.Worm
             return Mathf.Sqrt(best);
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void Rebuild()
         {
             var angle = _heading;
@@ -336,6 +339,7 @@ namespace SynapseWorld.Organisms.Worm
 
         // Cholesky factorisation of the symmetric positive matrix held in its upper triangle, then the two triangular
         // solves; the answer replaces the right-hand side.
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void SolveInPlace()
         {
             const int n = Unknowns;

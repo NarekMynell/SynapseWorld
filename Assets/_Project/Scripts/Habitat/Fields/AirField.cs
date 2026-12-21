@@ -1,6 +1,7 @@
 using System;
 using SynapseWorld.Habitat.Configs;
 using SynapseWorld.Simulation;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 
 namespace SynapseWorld.Habitat.Fields
@@ -211,6 +212,7 @@ namespace SynapseWorld.Habitat.Fields
 
         // Diffusion with walls that let nothing through, drift with the wind, then the pull toward a level. Returns whether
         // any cell is still off that level. The result takes the place of the field, and the old field becomes the scratch.
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private bool Spread(ref float[] field, float diffusivity, float dt, bool windy, float level, float pull)
         {
             // A cell within a millionth of the level is at it: without this the last of an odour would be carried

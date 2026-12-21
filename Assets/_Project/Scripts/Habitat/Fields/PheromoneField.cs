@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SynapseWorld.Simulation;
+using Unity.IL2CPP.CompilerServices;
 using UnityEngine;
 
 namespace SynapseWorld.Habitat.Fields
@@ -356,6 +357,7 @@ namespace SynapseWorld.Habitat.Fields
 
         // One explicit step over the part of the floor that holds any, grown by a cell so that it can spread outward.
         // The box only grows, so the two buffers agree outside it and can be swapped.
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private void Step(float dt)
         {
             if (!_anyOnGrid) return;
@@ -390,6 +392,7 @@ namespace SynapseWorld.Habitat.Fields
             (_amount, _next) = (_next, _amount);
         }
 
+        [Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
         private float Neighbour(int i) => _sea[i] ? 0f : _amount[i];
 
         private struct Deposit
