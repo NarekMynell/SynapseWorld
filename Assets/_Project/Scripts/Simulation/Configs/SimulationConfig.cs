@@ -9,7 +9,7 @@ namespace SynapseWorld.Simulation.Configs
         [SerializeField, Min(0.005f)] private float _maxFrameSeconds = 0.05f;
 
         [Tooltip("Simulation work per frame above which the clock slows simulated time.")]
-        [SerializeField, Min(1f)] private float _frameBudgetMilliseconds = 22f;
+        [SerializeField, Min(1f)] private float _frameBudgetMilliseconds = 12f;
 
         [SerializeField, Range(0.02f, 1f)] private float _minimumThrottle = 0.05f;
 

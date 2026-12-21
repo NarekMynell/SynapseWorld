@@ -33,8 +33,12 @@ simulator, and what does not work.
   its neurons do.
 - **Mate worms**: put a male in the tank, or select a hermaphrodite and press *Add a mate* to set one beside her. Nothing
   tells him who she is: the ascarosides she leaves along her trail keep him where she has been, he knows her by the
-  touch of her cuticle, backs along her to the vulva and mates, driven by his own wiring diagram. Another male he mostly
-  passes by.
+  touch of her cuticle, presses his curled tail to her, backs along her, comes round her head or tail to the side her
+  vulva is on and mates, driven by his own wiring diagram. Another male he mostly passes by. Worms are bodies to each
+  other: they push one another aside or crawl across, and do not pass through.
+- **Watch her eggs**: a hermaphrodite holds her fertilised eggs, which show through her body, and lays them when her
+  egg-laying neurons open the vulva. *A day later* in her panel takes her life a day on: on the third day her own sperm
+  is gone.
 - **Move things**: pick up a pebble, a twig, a leaf, a candy or a piece of fruit and put it down in front of an animal. They
   are real bodies: let go, they fall under gravity and land. An animal that stood on one falls when you take it away.
 - **Experiment**: touch an animal, place sugar, syrup, salt, quinine, vinegar, yeast, bacteria or odours, hold a heat

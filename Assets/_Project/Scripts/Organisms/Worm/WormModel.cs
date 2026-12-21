@@ -122,7 +122,7 @@ namespace SynapseWorld.Organisms.Worm
 
         // Steady current in the B-type neurons while the wave runs forward, pA. Through their gap junctions with AVB it
         // holds the forward command up, by 0.028 of the command balance per pA.
-        protected virtual float ForwardHoldCurrent => 0.55f;
+        protected virtual float ForwardHoldCurrent => 0.45f;
 
         // How much of the crawling is held back, 0..1.
         protected virtual float Stillness => 0f;

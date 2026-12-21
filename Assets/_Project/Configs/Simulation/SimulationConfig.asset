@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SimulationConfig
   m_EditorClassIdentifier: SynapseWorld.Simulation::SynapseWorld.Simulation.Configs.SimulationConfig
   _maxFrameSeconds: 0.05
-  _frameBudgetMilliseconds: 22
+  _frameBudgetMilliseconds: 12
   _minimumThrottle: 0.05
   _speeds:
   - 0.1

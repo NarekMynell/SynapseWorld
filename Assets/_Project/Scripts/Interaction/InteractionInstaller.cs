@@ -32,6 +32,7 @@ namespace SynapseWorld.Interaction
             builder.Register<PointerController>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<CameraInput>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<SelectionOutline>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<ShadowReach>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<InteractionOverlay>(Lifetime.Singleton).AsImplementedInterfaces();
         }
     }

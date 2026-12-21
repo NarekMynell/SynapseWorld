@@ -10,9 +10,11 @@ namespace SynapseWorld.Organisms.Worm
     // her by and the ascarosides she leaves on the ground.
     // Reproduction, at 20 C. She makes about 300 sperm before she turns to making oocytes (Ward & Carrel 1979) and uses
     // one for each egg, a male's before her own once she has mated; her own are gone on the third day of adulthood
-    // (Leighton et al. 2014), which is one oocyte fertilised every ten minutes. Fertilised eggs wait in the uterus. Its
-    // stretch excites the HSN neurons (Collins et al. 2016), and when they and VC4 and VC5 drive the vulval muscles hard
-    // enough the vulva opens and an egg is laid: nothing here decides when. Off food she holds her eggs back. Two to three
+    // (Leighton et al. 2014), which is one oocyte fertilised every ten minutes. Fertilised eggs wait in the uterus. The
+    // vulval muscles are driven by the HSN neurons and by VC4 and VC5, and eggs that pile up drive them too, whatever
+    // the HSNs do (Collins et al. 2016); the muscles themselves are not in her reconstruction, so their drive is the
+    // activity of those neurons with the stretch of the uterus added. When it is strong enough the vulva opens and an
+    // egg is laid: nothing here decides when. Off food she holds her eggs back. Two to three
     // days after her last egg was fertilised she begins to give off the volatile pheromone that draws males from afar,
     // and stops again when she is mated (Leighton et al. 2014).
     internal sealed class HermaphroditeModel : WormModel, IMate, IPairable, IAged
@@ -26,12 +28,12 @@ namespace SynapseWorld.Organisms.Worm
         private const float OvulationSeconds = 600f;
         private const int UterusHolds = 15;
         private const int UterusAtEase = 9;
-        // Current into each HSN for every egg beyond those the uterus holds at ease, pA, and the share of it that is left
-        // off food.
-        private const float EggStretchCurrent = 3f;
+        // What every egg beyond those the uterus holds at ease adds to the drive of the vulval muscles, in the units of
+        // the activity of the neurons, and the share of it that is left off food.
+        private const float EggStretch = 0.03f;
         private const float OffFoodShare = 0.3f;
-        // Activity of the egg-laying neurons at which the vulva opens, how fast the vulval muscles follow them, s, and
-        // the least time between two eggs, s.
+        // Drive at which the vulva opens (the neurons alone, by their noise, reach 0.24), how fast the vulval muscles
+        // follow their drive, s, and the least time between two eggs, s.
         private const float VulvaOpens = 0.32f;
         private const float VulvaSeconds = 0.4f;
         private const float BetweenEggs = 5f;
@@ -43,7 +45,6 @@ namespace SynapseWorld.Organisms.Worm
 
         private readonly IEggGround _nest;
         private readonly IOdorRelease _air;
-        private readonly int[] _hsn;
         private readonly int[] _layers;
         private int _ownSperm = OwnSperm - UterusAtEase;
         private int _maleSperm;
@@ -60,7 +61,6 @@ namespace SynapseWorld.Organisms.Worm
         {
             _nest = habitat.Nest;
             _air = habitat.Air;
-            _hsn = CellGroups.Named(network.Connectome, "HSNL", "HSNR");
             _layers = CellGroups.Named(network.Connectome, "HSNL", "HSNR", "VC4", "VC5");
             AddChannel(new NeuralChannel("Egg-laying neurons", "HSN, VC4, VC5", NeuralChannelKind.Motor, _layers));
         }
@@ -135,12 +135,6 @@ namespace SynapseWorld.Organisms.Worm
             return (tail + axis * mate.BodyLength, axis);
         }
 
-        protected override void SenseMore(float dt)
-        {
-            var stretch = SensoryGain * EggStretchCurrent * Mathf.Max(0, _uterus - UterusAtEase) * (OnFood ? 1f : OffFoodShare);
-            for (var i = 0; i < _hsn.Length; i++) Network.SetDrive(_hsn[i], stretch);
-        }
-
         protected override void ActMore(float dt)
         {
             var lived = dt * Tempo;
@@ -158,7 +152,8 @@ namespace SynapseWorld.Organisms.Worm
                 }
             }
 
-            _vulva = Mathf.Lerp(_vulva, CellGroups.MeanActivity(Network, _layers), 1f - Mathf.Exp(-dt / VulvaSeconds));
+            var stretch = EggStretch * Mathf.Max(0, _uterus - UterusAtEase) * (OnFood ? 1f : OffFoodShare);
+            _vulva = Mathf.Lerp(_vulva, CellGroups.MeanActivity(Network, _layers) + stretch, 1f - Mathf.Exp(-dt / VulvaSeconds));
             _sinceLaid += dt;
             if (_uterus > 0 && _vulva > VulvaOpens && _sinceLaid > BetweenEggs)
             {
