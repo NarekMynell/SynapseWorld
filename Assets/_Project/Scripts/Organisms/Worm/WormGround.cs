@@ -14,6 +14,9 @@ namespace SynapseWorld.Organisms.Worm
         // A surface turned this far from level stands in the way of the flank instead of carrying it.
         private const float FlankNormal = 0.55f;
         private const float TankMargin = 0.5f;
+        // How far above a node the ground under it is looked for: a little more than the highest step the worm climbs,
+        // so that it climbs onto what it can and stays under a leaf that hangs over it.
+        private const float ClimbReach = WallRise + 0.1f;
 
         private readonly float[] _ground = new float[NodeCount];
         // Where each node was when the way was last known to be free, and the face of whatever stands beside it now.
@@ -113,8 +116,6 @@ namespace SynapseWorld.Organisms.Worm
                 System.Array.Copy(_nodes, _clear, NodeCount);
             }
 
-            for (var i = 0; i < NodeCount; i++) _ground[i] = _surface.Ground(_nodes[i], 1.2f);
-
             // The flanks of a crawling worm slide along a pebble or a twig; they do not climb over it sideways or pass
             // through it. A face found beside a node is kept until nothing is found there any more. It holds the node
             // where the body touches it and no further out: a slope the body lies on does not push it off.
@@ -122,19 +123,10 @@ namespace SynapseWorld.Organisms.Worm
             {
                 var node = _nodes[i];
                 var girth = _radii[i] * WormContact.Girth;
-                Vector3 from, to;
-                if (_walled[i])
-                {
-                    var normal = new Vector3(_wallX[i], 0f, _wallZ[i]);
-                    from = node + normal * (girth * 2f);
-                    to = node - normal * girth;
-                }
-                else
-                {
-                    from = _clear[i];
-                    to = node + (node - from);
-                }
-
+                // From where the way was last free: on to where the node is heading, or, beside a face already found,
+                // to the node and a little into the face, so that a body at rest against it still finds it.
+                var from = _clear[i];
+                var to = _walled[i] ? node - new Vector3(_wallX[i], 0f, _wallZ[i]) * (girth * 0.5f) : node + (node - from);
                 if (_surface.Sweep(from, to, girth, out var reached, out var contact) && contact.Normal.y < FlankNormal)
                 {
                     var nx = contact.Normal.x;
@@ -146,15 +138,16 @@ namespace SynapseWorld.Organisms.Worm
                         _wallX[i] = nx / level;
                         _wallZ[i] = nz / level;
                         _wallAt[i] = _wallX[i] * reached.x + _wallZ[i] * reached.z;
+                        _clear[i] = reached;
+                        continue;
                     }
                 }
-                else
-                {
-                    _walled[i] = false;
-                }
 
-                if (!_walled[i] || _wallX[i] * node.x + _wallZ[i] * node.z >= _wallAt[i]) _clear[i] = node;
+                _walled[i] = false;
+                _clear[i] = node;
             }
+
+            for (var i = 0; i < NodeCount; i++) _ground[i] = _surface.Ground(_nodes[i], ClimbReach);
 
             LookAhead(forwards);
         }

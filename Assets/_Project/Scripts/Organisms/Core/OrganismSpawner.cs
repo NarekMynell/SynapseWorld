@@ -91,20 +91,6 @@ namespace SynapseWorld.Organisms.Core
             return true;
         }
 
-        public bool TryPlaceBeside(SpeciesDefinition species, Vector3 point, out Vector3 placed)
-        {
-            const float above = 1.2f;
-            const float level = 0.5f;
-            placed = point;
-            if (species.Habitat == HabitatNeed.Seawater) return TryPlace(species, point, out placed);
-            var bounds = _layout.Interior;
-            if (point.x < bounds.min.x + 1f || point.x > bounds.max.x - 1f || point.z < bounds.min.z + 1f || point.z > bounds.max.z - 1f) return false;
-            if (_layout.IsInPool(point.x, point.z)) return false;
-            if (!Physics.Raycast(point + Vector3.up * above, Vector3.down, out var hit, above + level, _groundMask, QueryTriggerInteraction.Ignore)) return false;
-            placed = hit.point;
-            return Mathf.Abs(hit.point.y - point.y) <= level;
-        }
-
         public async UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken)
         {
             if (Count(species) >= species.MaxCount) throw new InvalidOperationException($"At most {species.MaxCount} {species.CommonName} at once.");

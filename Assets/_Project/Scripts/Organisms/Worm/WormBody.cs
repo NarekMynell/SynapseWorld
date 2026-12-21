@@ -25,6 +25,9 @@ namespace SynapseWorld.Organisms.Worm
         private const float SteepestLie = 0.85f;
         // Drag on a stretch of body that lies on another body instead of on the ground, against the ground's.
         private const float RidingDrag = 0.25f;
+        // Unevenness under the body smaller than this share of the distance between two joints is pressed into or
+        // bridged by the soft body and does not draw its joints together along the ground.
+        private const float Unevenness = 0.35f;
 
         private readonly Vector3[] _nodes = new Vector3[NodeCount];
         private readonly float[] _radii;
@@ -284,7 +287,7 @@ namespace SynapseWorld.Organisms.Worm
 
             for (var i = 0; i < Segments; i++)
             {
-                var rise = Mathf.Min(Mathf.Abs(_nodes[i + 1].y - _nodes[i].y), 0.98f * _spacing);
+                var rise = Mathf.Min(Mathf.Max(0f, Mathf.Abs(_nodes[i + 1].y - _nodes[i].y) - Unevenness * _spacing), 0.98f * _spacing);
                 _run[i] = Mathf.Sqrt(_spacing * _spacing - rise * rise);
             }
         }
