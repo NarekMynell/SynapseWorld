@@ -8,13 +8,19 @@ namespace SynapseWorld.Habitat.Fields
     // Temperature, humidity and odorant concentrations on a regular grid filling the tank. Explicit diffusion with
     // zero-flux walls, semi-Lagrangian transport by the airflow, ventilation through the lid, sources from habitat
     // items, the pool surface, moist soil and the heat probe. Stable for the configured cell size and update rate.
-    internal sealed class AirField : IAirField, ISimulationStep
+    // A step of the field is not done in one frame: its fields are taken a few at a time over the frames until the next
+    // step is due, each advancing by the whole step when its turn comes. An odorant that is at its ambient level
+    // everywhere stays so until something is let off into it, and is passed over.
+    internal sealed class AirField : IAirField, IOdorRelease, ISimulationStep
     {
         private const float ThermalDiffusivity = 45f;
         private const float VapourDiffusivity = 30f;
         private const float AmbientCarbonDioxidePpm = 420f;
         private const float ThermostatSeconds = 90f;
         private const float HumidifierSeconds = 160f;
+        // The odorants, then temperature and humidity.
+        private const int Fields = OdorantInfo.Count + 2;
+        private const int MostStepsAFrame = 4;
 
         private readonly HabitatConfig _config;
         private readonly IHabitatLayout _layout;
@@ -26,9 +32,18 @@ namespace SynapseWorld.Habitat.Fields
         private readonly float _cell;
         private readonly Vector3 _origin;
         private readonly float[][] _odor;
-        private readonly float[] _temperature;
-        private readonly float[] _humidity;
-        private readonly float[] _scratch;
+        private readonly bool[] _stirred;
+        private float[] _temperature;
+        private float[] _humidity;
+        private float[] _scratch;
+        // The cell of air just above the ground or the water in each column, and whether it is water.
+        private int[] _surfaceCell;
+        private bool[] _overWater;
+        // The step that is under way: which of its fields comes next, how long ago it began, and what it began with.
+        private int _nextField;
+        private float _sinceStep;
+        private ClimateState _stepClimate;
+        private Vector3 _stepWind;
         private readonly float[] _surfaceMoisture;
         private float _pending;
 
@@ -47,6 +62,8 @@ namespace SynapseWorld.Habitat.Fields
             _nz = Mathf.CeilToInt(size.z / _cell);
             _origin = layout.Interior.min;
             var count = _nx * _ny * _nz;
+            _stirred = new bool[OdorantInfo.Count];
+            _nextField = Fields;
             _odor = new float[OdorantInfo.Count][];
             for (var o = 0; o < OdorantInfo.Count; o++) _odor[o] = new float[count];
             _temperature = new float[count];
@@ -62,16 +79,24 @@ namespace SynapseWorld.Habitat.Fields
 
         public void Advance(float seconds)
         {
+            if (seconds <= 0f) return;
             _pending += seconds;
+            _sinceStep += seconds;
             var step = 1f / _config.AirUpdateHz;
-            var guard = 0;
-            while (_pending >= step && guard++ < 4)
+            for (var guard = 0; guard < MostStepsAFrame; guard++)
             {
-                Step(step);
+                // As many fields as the time since the step began calls for, so that the last is done when the next
+                // step is due.
+                var due = _nextField < Fields ? Mathf.Min(Fields, Mathf.CeilToInt(Fields * _sinceStep / step)) : Fields;
+                if (_pending >= step) due = Fields;
+                while (_nextField < due) Carry(_nextField++, step);
+                if (_pending < step) return;
                 _pending -= step;
+                _sinceStep = _pending;
+                Begin(step);
             }
 
-            if (guard >= 4) _pending = 0f;
+            _pending = 0f;
         }
 
         public float Odor(Odorant odorant, Vector3 position) => Interpolate(_odor[(int)odorant], position);
@@ -80,43 +105,44 @@ namespace SynapseWorld.Habitat.Fields
 
         public float Humidity(Vector3 position) => Mathf.Clamp01(Interpolate(_humidity, position));
 
+        public void Release(Odorant odorant, Vector3 position, float amount) => Inject(odorant, position, amount);
+
         public void Inject(Odorant odorant, Vector3 position, float amount)
         {
             var index = IndexOf(position);
-            if (index >= 0) _odor[(int)odorant][index] += amount / (_cell * _cell * _cell);
+            if (index < 0) return;
+            _odor[(int)odorant][index] += amount / (_cell * _cell * _cell);
+            _stirred[(int)odorant] = true;
         }
 
-        private void Step(float dt)
+        // A step begins: what was let off since the last one goes into the air, and the weather is read once for all of it.
+        private void Begin(float dt)
         {
-            var climate = _climate.State;
-            InjectSources(dt, climate);
+            _stepClimate = _climate.State;
+            _stepWind = WindVector(_stepClimate);
+            InjectSources(dt, _stepClimate);
+            _nextField = 0;
+        }
 
-            for (var o = 0; o < OdorantInfo.Count; o++) Diffuse(_odor[o], OdorantInfo.Diffusivity((Odorant)o), dt);
-            Diffuse(_temperature, ThermalDiffusivity, dt);
-            Diffuse(_humidity, VapourDiffusivity, dt);
-
-            var wind = WindVector(climate);
-            if (wind.sqrMagnitude > 0.25f)
+        // One field through the step: it spreads, drifts with the wind, and is drawn toward the air outside or toward
+        // what the thermostat and the humidifier ask for.
+        private void Carry(int field, float dt)
+        {
+            var windy = _stepWind.sqrMagnitude > 0.25f;
+            if (field < OdorantInfo.Count)
             {
-                for (var o = 0; o < OdorantInfo.Count; o++) Advect(_odor[o], wind, dt);
-                Advect(_temperature, wind, dt);
-                Advect(_humidity, wind, dt);
+                if (!_stirred[field]) return;
+                var ambient = field == (int)Odorant.CarbonDioxide ? AmbientCarbonDioxidePpm : 0f;
+                var exchange = 1f - Mathf.Exp(-_config.VentilationPerMinute / 60f * dt * (1f + _stepWind.magnitude * 0.02f));
+                _stirred[field] = Spread(ref _odor[field], OdorantInfo.Diffusivity((Odorant)field), dt, windy, ambient, exchange);
             }
-
-            var exchange = 1f - Mathf.Exp(-_config.VentilationPerMinute / 60f * dt * (1f + wind.magnitude * 0.02f));
-            for (var o = 0; o < OdorantInfo.Count; o++)
+            else if (field == OdorantInfo.Count)
             {
-                var ambient = o == (int)Odorant.CarbonDioxide ? AmbientCarbonDioxidePpm : 0f;
-                var field = _odor[o];
-                for (var i = 0; i < field.Length; i++) field[i] += (ambient - field[i]) * exchange;
+                Spread(ref _temperature, ThermalDiffusivity, dt, windy, _stepClimate.AirTemperature, 1f - Mathf.Exp(-dt / ThermostatSeconds));
             }
-
-            var toTarget = 1f - Mathf.Exp(-dt / ThermostatSeconds);
-            var toHumidity = 1f - Mathf.Exp(-dt / HumidifierSeconds);
-            for (var i = 0; i < _temperature.Length; i++)
+            else
             {
-                _temperature[i] += (climate.AirTemperature - _temperature[i]) * toTarget;
-                _humidity[i] += (climate.Humidity - _humidity[i]) * toHumidity;
+                Spread(ref _humidity, VapourDiffusivity, dt, windy, _stepClimate.Humidity, 1f - Mathf.Exp(-dt / HumidifierSeconds));
             }
         }
 
@@ -126,6 +152,7 @@ namespace SynapseWorld.Habitat.Fields
         {
             var volume = _cell * _cell * _cell;
             while (_releases.TryTake(out var released, out var at, out var amount)) Inject(released, at, amount);
+            if (_surfaceCell == null) FindSurface();
 
             var items = _items.Items;
             for (var k = 0; k < items.Count; k++)
@@ -134,26 +161,27 @@ namespace SynapseWorld.Habitat.Fields
                 var index = IndexOf(item.Position + item.Normal * (_cell * 0.5f));
                 if (index < 0) continue;
                 var odors = item.Substance.Odors;
-                for (var e = 0; e < odors.Length; e++) _odor[(int)odors[e].Odorant][index] += odors[e].Rate * item.Amount * dt / volume;
+                for (var e = 0; e < odors.Length; e++)
+                {
+                    var given = odors[e].Rate * item.Amount * dt / volume;
+                    if (given == 0f) continue;
+                    _odor[(int)odors[e].Odorant][index] += given;
+                    _stirred[(int)odors[e].Odorant] = true;
+                }
+
                 if (item.Substance.TemperatureOffset != 0f) _temperature[index] += item.Substance.TemperatureOffset * dt * 0.05f;
             }
 
             // Evaporation: air just above water or wet soil tends toward saturation.
-            for (var ix = 0; ix < _nx; ix++)
+            var moistening = 1f - Mathf.Exp(-dt / 20f);
+            var warming = 1f - Mathf.Exp(-dt / 30f);
+            for (var column = 0; column < _surfaceCell.Length; column++)
             {
-                for (var iz = 0; iz < _nz; iz++)
-                {
-                    var x = _origin.x + (ix + 0.5f) * _cell;
-                    var z = _origin.z + (iz + 0.5f) * _cell;
-                    var ground = _layout.GroundHeight(x, z);
-                    var water = ground < _layout.WaterLevel;
-                    var surface = water ? _layout.WaterLevel : ground;
-                    var iy = Mathf.Clamp(Mathf.FloorToInt((surface - _origin.y) / _cell) + 1, 0, _ny - 1);
-                    var index = (iy * _nz + iz) * _nx + ix;
-                    var wetness = water ? 1f : climate.SoilMoisture * 0.9f;
-                    _humidity[index] += (wetness - _humidity[index]) * (1f - Mathf.Exp(-dt / 20f)) * wetness;
-                    if (water) _temperature[index] += (climate.WaterTemperature - _temperature[index]) * (1f - Mathf.Exp(-dt / 30f));
-                }
+                var index = _surfaceCell[column];
+                var water = _overWater[column];
+                var wetness = water ? 1f : climate.SoilMoisture * 0.9f;
+                _humidity[index] += (wetness - _humidity[index]) * moistening * wetness;
+                if (water) _temperature[index] += (climate.WaterTemperature - _temperature[index]) * warming;
             }
 
             if (_stimuli.HeatProbeActive)
@@ -163,45 +191,100 @@ namespace SynapseWorld.Habitat.Fields
             }
         }
 
-        private void Diffuse(float[] field, float diffusivity, float dt)
+        // The ground does not change once the tank is built: where the air meets it in each column is found once.
+        private void FindSurface()
         {
+            _surfaceCell = new int[_nx * _nz];
+            _overWater = new bool[_nx * _nz];
+            for (var ix = 0; ix < _nx; ix++)
+            {
+                for (var iz = 0; iz < _nz; iz++)
+                {
+                    var ground = _layout.GroundHeight(_origin.x + (ix + 0.5f) * _cell, _origin.z + (iz + 0.5f) * _cell);
+                    var water = ground < _layout.WaterLevel;
+                    var iy = Mathf.Clamp(Mathf.FloorToInt(((water ? _layout.WaterLevel : ground) - _origin.y) / _cell) + 1, 0, _ny - 1);
+                    _surfaceCell[ix * _nz + iz] = (iy * _nz + iz) * _nx + ix;
+                    _overWater[ix * _nz + iz] = water;
+                }
+            }
+        }
+
+        // Diffusion with walls that let nothing through, drift with the wind, then the pull toward a level. Returns whether
+        // any cell is still off that level. The result takes the place of the field, and the old field becomes the scratch.
+        private bool Spread(ref float[] field, float diffusivity, float dt, bool windy, float level, float pull)
+        {
+            // A cell within a millionth of the level is at it: without this the last of an odour would be carried
+            // along for ever, in numbers too small to mean anything.
+            var near = 1e-6f + 1e-7f * Mathf.Abs(level);
+            var off = false;
             var k = diffusivity * dt / (_cell * _cell);
             var strideZ = _nx;
             var strideY = _nx * _nz;
+            var lastX = _nx - 1;
+            var next = _scratch;
             for (var iy = 0; iy < _ny; iy++)
             {
                 for (var iz = 0; iz < _nz; iz++)
                 {
+                    var row = (iy * _nz + iz) * _nx;
+                    var inside = iy > 0 && iy < _ny - 1 && iz > 0 && iz < _nz - 1;
                     for (var ix = 0; ix < _nx; ix++)
                     {
-                        var i = (iy * _nz + iz) * _nx + ix;
+                        var i = row + ix;
                         var c = field[i];
-                        var sum = (ix > 0 ? field[i - 1] : c) + (ix < _nx - 1 ? field[i + 1] : c)
+                        float sum;
+                        if (inside && ix > 0 && ix < lastX)
+                        {
+                            sum = field[i - 1] + field[i + 1] + field[i - strideZ] + field[i + strideZ] + field[i - strideY] + field[i + strideY];
+                        }
+                        else
+                        {
+                            sum = (ix > 0 ? field[i - 1] : c) + (ix < lastX ? field[i + 1] : c)
                                 + (iz > 0 ? field[i - strideZ] : c) + (iz < _nz - 1 ? field[i + strideZ] : c)
                                 + (iy > 0 ? field[i - strideY] : c) + (iy < _ny - 1 ? field[i + strideY] : c);
-                        _scratch[i] = c + k * (sum - 6f * c);
+                        }
+
+                        var spread = c + k * (sum - 6f * c);
+                        if (!windy)
+                        {
+                            // In still air the pull toward the level follows at once, in the same pass.
+                            spread += (level - spread) * pull;
+                            if (Mathf.Abs(spread - level) < near) spread = level;
+                            else off = true;
+                        }
+
+                        next[i] = spread;
                     }
                 }
             }
 
-            Array.Copy(_scratch, field, field.Length);
-        }
-
-        private void Advect(float[] field, Vector3 wind, float dt)
-        {
-            var shift = wind * dt / _cell;
-            for (var iy = 0; iy < _ny; iy++)
+            (field, _scratch) = (next, field);
+            if (windy)
             {
-                for (var iz = 0; iz < _nz; iz++)
+                var shift = _stepWind * dt / _cell;
+                next = _scratch;
+                for (var iy = 0; iy < _ny; iy++)
                 {
-                    for (var ix = 0; ix < _nx; ix++)
+                    for (var iz = 0; iz < _nz; iz++)
                     {
-                        _scratch[(iy * _nz + iz) * _nx + ix] = SampleCells(field, ix - shift.x, iy - shift.y, iz - shift.z);
+                        var row = (iy * _nz + iz) * _nx;
+                        for (var ix = 0; ix < _nx; ix++) next[row + ix] = SampleCells(field, ix - shift.x, iy - shift.y, iz - shift.z);
                     }
                 }
+
+                (field, _scratch) = (next, field);
             }
 
-            Array.Copy(_scratch, field, field.Length);
+            if (!windy) return off;
+            for (var i = 0; i < field.Length; i++)
+            {
+                var value = field[i] + (level - field[i]) * pull;
+                if (Mathf.Abs(value - level) < near) value = level;
+                else off = true;
+                field[i] = value;
+            }
+
+            return off;
         }
 
         private int IndexOf(Vector3 position)

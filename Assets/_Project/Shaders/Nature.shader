@@ -111,13 +111,21 @@ Shader "SynapseWorld/Nature"
                     float detail = saturate(1.6 - footprint * 2.2);
                     float n = SWFbm(p * _NoiseScale + seed * 13.1, 4);
                     // Crumbs of uneven size and outline: the cell lattice is bent by noise, and each crumb is rough.
-                    float3 bent = p * _GrainScale + (SWFbm(p * _GrainScale * 0.6 + 3.7, 3) - 0.5) * 1.4;
-                    float cell = SWCells(bent + seed * 7.3);
-                    float crumb = 1.0 - smoothstep(0.1, 0.85, cell);
+                    // Each grain size is worked out only where the lens is close enough to tell it: elsewhere it counts
+                    // for nothing in the sum below.
+                    float crumb = 0.5;
+                    [branch] if (detail > 0.0)
+                    {
+                        float3 bent = p * _GrainScale + (SWFbm(p * _GrainScale * 0.6 + 3.7, 3) - 0.5) * 1.4;
+                        crumb = 1.0 - smoothstep(0.1, 0.85, SWCells(bent + seed * 7.3));
+                    }
+
                     float fineDetail = saturate(1.6 - footprint * 8.0);
-                    float fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0));
+                    float fine = 0.5;
+                    [branch] if (fineDetail > 0.0) fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0));
                     float microDetail = saturate(1.5 - footprint * 42.0);
-                    float micro = SWFbm(p * _GrainScale * 9.0 + 5.0, 3);
+                    float micro = 0.5;
+                    [branch] if (microDetail > 0.0) micro = SWFbm(p * _GrainScale * 9.0 + 5.0, 3);
                     float grains = lerp(0.5, crumb, detail) * 0.55 + lerp(0.5, fine, fineDetail) * 0.25 + lerp(0.5, micro, microDetail) * 0.2;
                     float height = n * 0.45 + grains * 0.55;
                     float blend = saturate((n - 0.5) * _Contrast + 0.5);

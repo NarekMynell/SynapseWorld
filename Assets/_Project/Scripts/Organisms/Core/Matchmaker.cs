@@ -32,8 +32,13 @@ namespace SynapseWorld.Organisms.Core
             // The animal walks on while the nervous system of its mate is being loaded, so the place is chosen afterwards.
             await _connectomes.LoadAsync(mate.ConnectomeFile, null, cancellationToken);
             if (!IsHere(animal)) throw new InvalidOperationException($"{animal.Label} is gone.");
-            var (position, heading) = Pairable(animal).PlaceFor(mate);
-            if (!_spawner.TryPlace(mate, position, out var placed)) throw new InvalidOperationException($"There is no room beside {animal.Label}.");
+            var (position, heading) = Pairable(animal).PlaceFor(mate, false);
+            if (!_spawner.TryPlaceBeside(mate, position, out var placed))
+            {
+                (position, heading) = Pairable(animal).PlaceFor(mate, true);
+                if (!_spawner.TryPlaceBeside(mate, position, out placed)) throw new InvalidOperationException($"There is no room beside {animal.Label}.");
+            }
+
             return await _spawner.SpawnAsync(mate, placed, heading, null, cancellationToken);
         }
 

@@ -13,7 +13,8 @@ compiled with `noEngineReferences` and tested in Edit Mode.
 2. **Sensing**: each animal converts what its sense organs receive into drive for identified sensory neurons.
 3. **Neural**: CPU networks integrate; the GPU brain cluster dispatches all fly brains together.
 4. **Body**: motor programs read motor neurons or descending neurons and move the body.
-5. **Presentation**: views follow the bodies.
+5. **Mechanics**: bodies that touch settle against each other: all the worms are moved together in one step.
+6. **Presentation**: views follow the bodies.
 
 When the work exceeds the frame budget, or the GPU brains fall behind (`ISimulationLoad`), the clock slows simulated
 time instead of skipping neural steps, and the interface shows the achieved real-time factor.
@@ -39,6 +40,7 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Habitat | Air field | `IAirField` | `AirField` | `EnvironmentProbe` |
 | Habitat | Leaving ascarosides on the ground | `IPheromoneRelease` | `PheromoneField` | worm models |
 | Habitat | Ascarosides in the water of the ground | `IPheromoneField` | `PheromoneField` | `EnvironmentProbe` |
+| Habitat | Letting a volatile off into the air | `IOdorRelease` | `AirField` | worm models |
 | Habitat | Irradiance with occlusion | `ILightModel` | `LightModel` | `EnvironmentProbe` |
 | Habitat | Scene lamp and ambient | `ILightRig` | `LightRigView` | `ClimateController` |
 | Habitat | Substances in the habitat | `IHabitatItems` | `HabitatItems` | organisms, interaction, UI, fields |
@@ -90,9 +92,19 @@ time instead of skipping neural steps, and the interface shows the achieved real
 | Organisms | Bringing an animal a mate | `IMatchmaker` | `Matchmaker` | interaction |
 | Organisms | Body, senses and motor program | `IOrganismModel` | `HermaphroditeModel`, `MaleModel`, `FlyModel`, `CionaModel`, `PlatynereisModel` | organism phases |
 | Organisms | Where a mate is set down beside an animal | `IPairable` | `HermaphroditeModel`, `MaleModel` | `Matchmaker` |
-| Organisms | A worm body as another worm's tail meets it: outline and the cue on its cuticle | `IWormBody` | `HermaphroditeModel`, `MaleModel` | `MaleTail`, `WormMeeting` |
+| Organisms | A worm as whatever meets it finds it: its body, the cue on its cuticle, the flank its belly is on | `IWormBody` | `HermaphroditeModel`, `MaleModel` | `MaleTail`, `WormMechanics`, `WormGround` |
+| Organisms | A worm in the step that moves all worms together | `IWormMechanic` | `HermaphroditeModel`, `MaleModel` | `WormMechanics` |
+| Organisms | A worm's body as what touches it finds it: where it lies, and that it pushes back | `IWormFrame` | `WormBody` | worm models, `WormMechanics`, `MaleTail`, `WormGround` |
+| Organisms | The body as its muscles bend it and its stretch receptors feel it | `IWormPosture` | `WormBody` | worm models, `WormMotor`, `WormGround` |
+| Organisms | The body as the mechanics step moves it and lays it down | `IWormMotion` | `WormBody` | worm models |
+| Organisms | Stretch receptors and body-wall muscles between a worm's neurons and its joints | `IWormMotor` | `WormMotor` | worm models |
+| Organisms | The ground under a worm and what stands in its way | `IWormGround` | `WormGround` | worm models |
+| Organisms | Building a worm of either sex | `IWormFactory` | `WormFactory` | `OrganismFactory` |
+| Organisms | The ground as a place where eggs lie | `IEggGround` | `WormEggs` | `HermaphroditeModel` |
+| Organisms | An animal whose life can be taken days on | `IAged` | `HermaphroditeModel` | `Ageing` |
+| Organisms | Letting a day pass for an animal | `IAgeing` | `Ageing` | UI |
 | Organisms | A hermaphrodite: a body with a vulva | `IMate` | `HermaphroditeModel` | `MaleTail` |
-| Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMeeting` |
+| Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMechanics` |
 | Organisms | Senses and muscles of the male tail | `IMaleTail` | `MaleTail` | `MaleModel` |
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
 | Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |

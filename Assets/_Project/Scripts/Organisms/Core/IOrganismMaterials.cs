@@ -37,6 +37,9 @@ namespace SynapseWorld.Organisms.Core
 
         Material Lipid { get; }
 
+        // The shell of a worm's egg.
+        Material Egg { get; }
+
         // Melanin.
         Material Pigment { get; }
     }

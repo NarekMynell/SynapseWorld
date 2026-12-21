@@ -17,52 +17,50 @@ namespace SynapseWorld.Organisms.Worm
     //   cross-inhibition of the D type. The two sides of the reconstruction are not in balance (11 VB against 7 DB, 13 VD
     //   against 6 DD, every synapse alike), and what balances them in the animal is not known: a row's pull is counted
     //   from its own average over the last seconds, kept apart for crawling forward and backward.
-    internal abstract partial class WormModel
+    internal sealed class WormMotor : IWormMotor
     {
+        private const int Last = WormAnatomy.Segments;
+        private const int NodeCount = WormAnatomy.Nodes;
         private const int Rows = WormAnatomy.MuscleRows;
         // The bend the muscles of one side ask for, the bend at which the head's drive changes sides, and the weight of
         // the rate of bending in what is felt, s (Ji et al. 2021).
-        private float MuscleCurvature = 6f;
-        private float SwitchBend = 3.5f;
+        private const float MuscleCurvature = 6f;
+        private const float SwitchBend = 3.5f;
         private const float RateWeight = 0.046f;
         private const float RateSeconds = 0.03f;
         // The longest one side stays driven when the bend it asks for cannot be reached, s: a plateau ends by itself.
-        private float LongestDwell = 2.5f;
+        private const float LongestDwell = 2.5f;
         // Current into a motor neuron at a full answer of its stretch receptor, pA.
-        private float StretchCurrent = 8f;
+        private const float StretchCurrent = 8f;
         // Current into a motor neuron of the head while its side is the driven one, pA: a plateau, far above a graded answer.
-        private float HeadCurrent = 20f;
+        private const float HeadCurrent = 20f;
         // The stretch of body ahead of its muscles whose bend a motor neuron of the cord feels: 200 um in a worm of 1 mm.
-        private float StretchReach = 0.12f;
+        private const float StretchReach = 0.12f;
         // The bend ahead at which that answer is full, as a share of the bend that switches the head.
-        private float FollowFull = 0.3f;
-        private float MuscleSeconds = 0.15f;
+        private const float FollowFull = 0.3f;
+        private const float MuscleSeconds = 0.15f;
         // Difference in activity between the dorsal and ventral cells of a row at which the row pulls with all its strength.
-        private float FullPull = 0.025f;
+        private const float FullPull = 0.025f;
         // Over how long the tone of a row is averaged, s, and how fast that average forms when the worm has just begun.
         private const float ToneSeconds = 10f;
         private const float FirstToneSeconds = 0.5f;
         // Stiffness of a joint held by working muscle against the drag of the ground across a millimetre of body, mm^4/s
         // for a body of 1 mm. It sets how fast a bend can grow against the ground, and with that how often the head swings.
-        private float BendingRate = 5e-4f;
-        private const float GroundDrag = 1f;
-        private const float GroundRatio = 40f;
-        private const float WaterDrag = 0.01f;
-        private const float WaterRatio = 1.5f;
+        private const float BendingRate = 5e-4f;
         // The stretch of neck whose bend switches the head, the stretch of tail that does so going backward, and from
         // where on the A-type neurons count as the tail's, as shares of the body.
         private const float NeckFrom = 0.03f;
-        private float NeckTo = 0.25f;
+        private const float NeckTo = 0.25f;
         private const float RearFrom = 0.78f;
         private const float RearTo = 0.92f;
         private const float SharpTurn = 3f;
         // Half the stretch of body that the muscles of one motor neuron bend, as a share of the body.
-        private float OwnHalf = 0.08f;
+        private const float OwnHalf = 0.08f;
         // The muscle cells grow smaller toward the tail: how strongly the last row bends the body, against the first.
-        private float RearStrength = 0.7f;
+        private const float RearStrength = 0.7f;
         // How fast a stretch receptor of the cord gets used to a bend that lasts, s, and how much of its answer stays.
-        private float AdaptSeconds = 2f;
-        private float HeldShare = 0.3f;
+        private const float AdaptSeconds = 2f;
+        private const float HeldShare = 0.3f;
         // The body-wall muscles run from behind the lips to the anus; the tail spike behind it has none and trails.
         private const float MusclesFrom = 0.02f;
         private const float MusclesTo = 0.92f;
@@ -78,27 +76,26 @@ namespace SynapseWorld.Organisms.Worm
         private readonly float[] _bend = new float[NodeCount];
         private readonly float[] _bendRate = new float[NodeCount];
         private readonly float[] _felt = new float[NodeCount];
-        private MotorUnit[] _headUnits, _forwardUnits, _backwardUnits;
+        private readonly INeuralNetwork _network;
+        private readonly IWormPosture _posture;
+        private readonly float _length;
+        // Which way a bend toward the back turns the joints, as the animal lies.
+        private readonly float _toBack;
+        private readonly MotorUnit[] _headUnits, _forwardUnits, _backwardUnits;
         // What each stretch receptor of the cord has got used to.
-        private float[] _forwardUsed, _backwardUsed;
+        private readonly float[] _forwardUsed, _backwardUsed;
         private float _headSide = 1f;
         private float _tailSide = 1f;
         private float _headDwell, _tailDwell;
         private float _turn;
 
-        private bool IsTurning => Mathf.Abs(_turn) > SharpTurn;
-
-        // Bend of the body along its length, in body lengths, toward the back positive.
-        protected float BendAt(float along)
+        public WormMotor(INeuralNetwork network, WormNeurons cells, IWormPosture posture, float length, float belly)
         {
-            var x = Mathf.Clamp(along * Last, 1f, Last - 1f);
-            var i = Mathf.Min((int)x, Last - 2);
-            return Mathf.Lerp(_bend[i], _bend[i + 1], x - i);
-        }
-
-        private void WireMuscles()
-        {
-            var connectome = _network.Connectome;
+            _network = network;
+            _posture = posture;
+            _length = length;
+            _toBack = -belly;
+            var connectome = network.Connectome;
             var names = connectome.Cells.Names;
             var dorsal = new List<int>[Rows];
             var ventral = new List<int>[Rows];
@@ -127,9 +124,9 @@ namespace SynapseWorld.Organisms.Worm
                 _rowVentral[r] = ventral[r].ToArray();
             }
 
-            _headUnits = Units(connectome, rowOf, sideOf, _cells.HeadDorsal, _cells.HeadVentral);
-            _forwardUnits = Units(connectome, rowOf, sideOf, Concat(_cells.NeckDorsal, _cells.DorsalB), Concat(_cells.NeckVentral, _cells.VentralB));
-            _backwardUnits = Units(connectome, rowOf, sideOf, _cells.DorsalA, _cells.VentralA);
+            _headUnits = Units(connectome, rowOf, sideOf, cells.HeadDorsal, cells.HeadVentral);
+            _forwardUnits = Units(connectome, rowOf, sideOf, Join(cells.NeckDorsal, cells.DorsalB), Join(cells.NeckVentral, cells.VentralB));
+            _backwardUnits = Units(connectome, rowOf, sideOf, cells.DorsalA, cells.VentralA);
             _forwardUsed = new float[_forwardUnits.Length];
             _backwardUsed = new float[_backwardUnits.Length];
         }
@@ -173,10 +170,12 @@ namespace SynapseWorld.Organisms.Worm
             return units.ToArray();
         }
 
+        public bool IsTurning => Mathf.Abs(_turn) > SharpTurn;
+
         // The stretch receptors of the motor circuit, read from the body as it is now.
-        private void Stretch(float dt)
+        public void Stretch(float dt, in MotorOrder order)
         {
-            var toBend = -Belly * _length;
+            var toBend = _toBack * _length;
             var settle = 1f - Mathf.Exp(-dt / RateSeconds);
             for (var i = 1; i < Last; i++)
             {
@@ -193,10 +192,10 @@ namespace SynapseWorld.Organisms.Worm
             var rear = Mean(_felt, RearFrom, RearTo);
             _turn = Mathf.Lerp(_turn, Mean(_bend, NeckFrom, 0.4f), 1f - Mathf.Exp(-dt));
 
-            var vigour = Mathf.Lerp(0.5f, 1.2f, _drive) * (1f - 0.65f * _dopamine) * (1f - Stillness);
-            var forwards = _direction > 0f;
-            if (forwards) Swing(ref _headSide, ref _headDwell, neck, dt);
-            else Swing(ref _tailSide, ref _tailDwell, rear, dt);
+            var vigour = order.Vigour;
+            var forwards = order.Forwards;
+            if (forwards) Swing(ref _headSide, ref _headDwell, neck, dt * order.Tempo);
+            else Swing(ref _tailSide, ref _tailDwell, rear, dt * order.Tempo);
 
             var head = forwards ? _headSide * HeadCurrent * vigour : 0f;
             for (var i = 0; i < _headUnits.Length; i++) _network.SetDrive(_headUnits[i].Cell, _headUnits[i].Side * _headUnits[i].Share * head);
@@ -207,7 +206,7 @@ namespace SynapseWorld.Organisms.Worm
             {
                 var unit = _forwardUnits[i];
                 var ahead = Adapted(Felt(unit.Field - OwnHalf - StretchReach, unit.Field - OwnHalf), ref _forwardUsed[i], used) * unit.Side / full;
-                _network.SetDrive(unit.Cell, forwards ? ForwardHoldCurrent + StretchCurrent * vigour * unit.Share * Mathf.Clamp(ahead, -1f, 1f) : 0f);
+                _network.SetDrive(unit.Cell, forwards ? order.Hold + StretchCurrent * vigour * unit.Share * Mathf.Clamp(ahead, -1f, 1f) : 0f);
             }
 
             var tail = forwards ? 0f : _tailSide * HeadCurrent * vigour;
@@ -233,19 +232,19 @@ namespace SynapseWorld.Organisms.Worm
         }
 
         // One side is driven until the bend it makes is felt past the threshold, or the plateau runs out.
-        private void Swing(ref float side, ref float dwell, float felt, float dt)
+        private static void Swing(ref float side, ref float dwell, float felt, float dt)
         {
-            dwell += dt * _tempo;
+            dwell += dt;
             if (side * felt < SwitchBend && dwell < LongestDwell) return;
             side = -side;
             dwell = 0f;
         }
 
         // The muscles of each row pull the joints beside them toward the bend their activity asks for.
-        private void Contract(float dt)
+        public void Contract(float dt, in MotorOrder order)
         {
-            var blend = 1f - Mathf.Exp(-dt * _tempo / MuscleSeconds);
-            var forwards = _direction > 0f;
+            var blend = 1f - Mathf.Exp(-dt * order.Tempo / MuscleSeconds);
+            var forwards = order.Forwards;
             var tone = forwards ? _toneForward : _toneBackward;
             var known = forwards ? _forwardSeconds += dt : _backwardSeconds += dt;
             var settle = 1f - Mathf.Exp(-dt / Mathf.Clamp(known, FirstToneSeconds, ToneSeconds));
@@ -259,8 +258,9 @@ namespace SynapseWorld.Organisms.Worm
             var rest = _posture.Rest;
             var firmness = _posture.Firmness;
             var spacing = _posture.Spacing;
-            var perJoint = -Belly * MuscleCurvature / _length * spacing;
-            var stiffness = BendingRate * GroundDrag * _length * _length * _length * _length * _tempo / spacing;
+            var perJoint = _toBack * MuscleCurvature / _length * spacing;
+            // Stiffness against the drag of the ground, which is 1 for a millimetre of body (WormContact).
+            var stiffness = BendingRate * _length * _length * _length * _length * order.Tempo / spacing;
             for (var joint = 1; joint < Last; joint++)
             {
                 var along = Mathf.InverseLerp(MusclesFrom, MusclesTo, (float)joint / Last);
@@ -276,8 +276,6 @@ namespace SynapseWorld.Organisms.Worm
                 rest[joint] = perJoint * Mathf.Lerp(1f, RearStrength, along) * Mathf.Lerp(_pull[row], _pull[row + 1], x - row);
                 firmness[joint] = stiffness;
             }
-
-            BendMore(rest);
         }
 
         // What is felt of the bend over a stretch of the body, as far as there is body there.
@@ -290,6 +288,14 @@ namespace SynapseWorld.Organisms.Worm
             var sum = 0f;
             for (var i = first; i <= last; i++) sum += values[i];
             return sum / (last - first + 1);
+        }
+
+        private static int[] Join(int[] a, int[] b)
+        {
+            var joined = new int[a.Length + b.Length];
+            a.CopyTo(joined, 0);
+            b.CopyTo(joined, a.Length);
+            return joined;
         }
 
         private readonly struct MotorUnit

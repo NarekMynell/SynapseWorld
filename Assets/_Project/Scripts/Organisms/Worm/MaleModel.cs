@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SynapseWorld.Habitat;
 using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
@@ -19,9 +20,17 @@ namespace SynapseWorld.Organisms.Worm
         private const float CemChange = 25f;
         private const float CemAdaptSeconds = 5f;
         private const float CemMostCurrent = 40f;
+        // Of the CEMs about half answer ascarosides by depolarising and a quarter by the opposite, which cell does which
+        // differing from male to male (Narayan et al. 2016).
+        private const double CemExcited = 0.5;
+        private const double CemInhibited = 0.25;
+        // The volatile pheromone of hermaphrodites without sperm reaches his AWA through the receptor SRD-1, which she
+        // does not make (Wan et al. 2019). How strongly, against diacetyl, is not known: the two are counted alike.
+        private const float PheromoneAsDiacetyl = 1f;
 
         private readonly IMaleTail _tail;
         private readonly int[] _cem;
+        private readonly float[] _cemAnswer;
         private SensoryFilter _cemFilter;
 
         public MaleModel(IMaleTail tail, WormFlesh flesh, INeuralNetwork network, WormHabitat habitat, SpeciesDefinition species, int seed)
@@ -29,6 +38,14 @@ namespace SynapseWorld.Organisms.Worm
         {
             _tail = tail;
             _cem = CellGroups.OrEmpty(network.Connectome, "mate.scent");
+            _cemAnswer = new float[_cem.Length];
+            var draw = new System.Random(seed + 101);
+            for (var i = 0; i < _cem.Length; i++)
+            {
+                var kind = draw.NextDouble();
+                _cemAnswer[i] = kind < CemExcited ? 1f : kind < CemExcited + CemInhibited ? -1f : 0f;
+            }
+
             AddChannel(new NeuralChannel("CEM", "ascarosides, male only", NeuralChannelKind.Sensory, _cem));
             AddChannel(new NeuralChannel("Rays", "touch of a body at the fan", NeuralChannelKind.Sensory, Cells(_tail.Rays)));
             AddChannel(new NeuralChannel("Hook and postcloacal", "HOA, HOB, PCA to PCC, the vulva", NeuralChannelKind.Sensory, Cells(_tail.Hook, _tail.Postcloacal)));
@@ -58,13 +75,13 @@ namespace SynapseWorld.Organisms.Worm
         public override bool Clings(int node) => node >= Last - 3 && _tail.Holds;
 
         // She is put alongside, with her neck at his tail.
-        public (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate)
+        public (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate, bool otherFlank)
         {
             const float neck = 0.2f;
             const float aside = 0.06f;
             var axis = Posture.AxisAt(Last);
             var nodes = Frame.Nodes;
-            return (nodes[Last] + Vector3.Cross(Vector3.up, axis) * aside + axis * (neck * mate.BodyLength), axis);
+            return (nodes[Last] + Vector3.Cross(Vector3.up, axis) * (otherFlank ? -aside : aside) + axis * (neck * mate.BodyLength), axis);
         }
 
         protected override float ExtraReversal => _tail.Backing;
@@ -80,20 +97,20 @@ namespace SynapseWorld.Organisms.Worm
         protected override void SenseMore(float dt)
         {
             // The CEMs of the head answer ascarosides: a held answer while they are there, more while they rise and less
-            // while they fall. In an intact male some CEMs answer by a fall instead, which cell is not fixed, and the
-            // answers grow when synapses are silenced, while a male left with one CEM is drawn at every concentration
-            // (Narayan et al. 2016): the receptor excites, and the network between the cells shapes the rest. After a
-            // mating his interest comes back as his answer to touch does.
+            // while they fall, each cell in its own direction. After a mating his interest comes back as his answer to
+            // touch does.
             var held = Mathf.Log(1f + Ascaroside / CemFloor);
             var change = _cemFilter.LogContrast(Ascaroside, CemFloor, CemAdaptSeconds, dt);
             var answer = Mathf.Clamp(SensoryGain * _tail.Readiness * (CemHeld * held + CemChange * change), -CemMostCurrent, CemMostCurrent);
-            for (var i = 0; i < _cem.Length; i++) Network.SetDrive(_cem[i], answer);
+            for (var i = 0; i < _cem.Length; i++) Network.SetDrive(_cem[i], answer * _cemAnswer[i]);
 
             _tail.Sense(Frame, dt);
             AddReading(new SensorReading("Touch at the tail", _tail.Contact * 100f, "%", _tail.Contact));
             AddReading(new SensorReading("Hermaphrodite cuticle", _tail.Cue * 100f, "%", _tail.Cue));
             AddReading(new SensorReading("Answer to a mate", _tail.Readiness * 100f, "%", _tail.Readiness));
         }
+
+        protected override float AwaMore(Vector3 head) => PheromoneAsDiacetyl * Probe.Odor(Odorant.SexPheromone, head);
 
         protected override void ActMore(float dt) => _tail.Act(dt);
 

@@ -81,16 +81,23 @@ Shader "SynapseWorld/Glass"
             float edge = (1.0 - smoothstep(0.0, 2.2, min(inPlane.x, min(inPlane.y, inPlane.z)))) * onFace;
             float cut = 1.0 - onFace;
 
-            float drops = 1.0 - smoothstep(0.18, 0.32, SWCells(i.positionWS * 0.9));
-            float fine = 1.0 - smoothstep(0.1, 0.3, SWCells(i.positionWS * 3.1 + 5.0));
-            float wet = _Condensation * saturate(drops + fine * 0.5) * smoothstep(0.0, 40.0, i.positionWS.y) * onFace;
-            float3 dropNormal = normalize(n + (float3(SWValueNoise(i.positionWS * 1.7), 0, SWValueNoise(i.positionWS * 1.7 + 3.0)) - 0.5) * 2.0 * wet);
+            // Drops are worked out only on a pane that has any: a dry one is the same without them.
+            float wet = 0.0;
+            float3 dropNormal = normalize(n);
+            [branch] if (_Condensation > 0.0)
+            {
+                float drops = 1.0 - smoothstep(0.18, 0.32, SWCells(i.positionWS * 0.9));
+                float fine = 1.0 - smoothstep(0.1, 0.3, SWCells(i.positionWS * 3.1 + 5.0));
+                wet = _Condensation * saturate(drops + fine * 0.5) * smoothstep(0.0, 40.0, i.positionWS.y) * onFace;
+                dropNormal = normalize(n + (float3(SWValueNoise(i.positionWS * 1.7), 0, SWValueNoise(i.positionWS * 1.7 + 3.0)) - 0.5) * 2.0 * wet);
+            }
 
             // Dust motes and the faint film every handled pane carries.
             float smear = SWFbm(i.positionWS * 0.035 + 7.0, 3);
             // Dust is smaller than a pixel from across the room; it only shows close up.
             float close = saturate(1.4 - length(fwidth(i.positionWS)) * 2.5);
-            float dust = smoothstep(0.93, 1.0, SWValueNoise(i.positionWS * 2.7)) * onFace * close;
+            float dust = 0.0;
+            [branch] if (close > 0.0) dust = smoothstep(0.93, 1.0, SWValueNoise(i.positionWS * 2.7)) * onFace * close;
             float film = smoothstep(0.45, 0.9, smear) * onFace;
 
             float3 r = reflect(-v, dropNormal);

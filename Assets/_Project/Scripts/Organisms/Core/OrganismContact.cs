@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SynapseWorld.Habitat;
+using SynapseWorld.Organisms.Worm;
 using SynapseWorld.Simulation;
 using UnityEngine;
 
@@ -54,6 +55,8 @@ namespace SynapseWorld.Organisms.Core
                 for (var j = i + 1; j < members.Count; j++)
                 {
                     var b = members[j].Model;
+                    // Worms settle what they touch of each other in their own mechanics, and feel it there.
+                    if (a is IWormBody && b is IWormBody) continue;
                     var reach = a.Girth + b.Girth;
                     if (!Near(a.Bounds, b.Bounds, reach)) continue;
                     if (!Closest(_outlines[i], _counts[i], _outlines[j], _counts[j], out var onA, out var onB, out var distance)) continue;

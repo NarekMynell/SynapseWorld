@@ -28,6 +28,7 @@ namespace SynapseWorld.UI
 
         private static string Receptors(Odorant odorant) => odorant switch
         {
+            Odorant.SexPheromone => "male worm AWA (SRD-1)",
             Odorant.Ethanol => "fly Or42b, weakly",
             Odorant.AceticAcid => "fly Ir75a, Ir64a",
             Odorant.EthylAcetate => "fly Or42b, Or59b",

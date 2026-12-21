@@ -56,6 +56,7 @@ namespace SynapseWorld.Organisms.Core
             Notochord = Creature(config, "Notochord and muscle", 2, new Color(0.74f, 0.70f, 0.58f), Color.black, 0f, 0.5f);
             Eyecup = Creature(config, "Eye cup", 2, new Color(0.20f, 0.035f, 0.02f), Color.black, 0f, 0.5f);
             Chaeta = Creature(config, "Chaeta", 2, new Color(0.62f, 0.50f, 0.26f), Color.black, 0f, 0.75f);
+            Egg = Creature(config, "Worm egg", 2, new Color(0.80f, 0.76f, 0.62f), Color.black, 0f, 0.8f);
         }
 
         public Material Worm { get; }
@@ -89,6 +90,8 @@ namespace SynapseWorld.Organisms.Core
         public Material Pigment { get; }
 
         public Material Lipid { get; }
+
+        public Material Egg { get; }
 
         public void Dispose()
         {

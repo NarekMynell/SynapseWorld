@@ -103,7 +103,7 @@ namespace SynapseWorld.Organisms.Worm
 
             // Metabolic rate, and with it the tempo of muscle, roughly doubles for every 10 C (Q10 about 2).
             _tempo = Mathf.Pow(2f, (Mathf.Clamp(env.Temperature, 8f, 32f) - 20f) / 10f);
-            Stretch(dt);
+            _motor.Stretch(dt, Order);
 
             _readings[0] = new SensorReading("Temperature", env.Temperature, "°C", Mathf.InverseLerp(10f, 35f, env.Temperature));
             _readings[1] = new SensorReading("NaCl", taste.Salt, "mM", Mathf.Clamp01(taste.Salt / 200f));

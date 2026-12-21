@@ -121,6 +121,11 @@ namespace SynapseWorld.UI.Elements
                     Circle(P(9f, 12f), 5f);
                     Circle(P(15f, 12f), 5f);
                     break;
+                case Glyph.Day:
+                    Circle(P(12f, 12f), 7f);
+                    Line(P(12f, 12f), P(12f, 7.5f));
+                    Line(P(12f, 12f), P(15.5f, 13.5f));
+                    break;
                 case Glyph.Play:
                     p.BeginPath();
                     p.MoveTo(P(8f, 5f));

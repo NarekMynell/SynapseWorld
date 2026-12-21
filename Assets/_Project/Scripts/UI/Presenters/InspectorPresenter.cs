@@ -18,6 +18,7 @@ namespace SynapseWorld.UI.Presenters
         private readonly ISelection _selection;
         private readonly IRemoval _removal;
         private readonly IPairing _pairing;
+        private readonly IAgeing _ageing;
         private readonly ICameraRig _rig;
         private readonly INeuralView _neural;
         private readonly List<(Label Value, VisualElement Fill)> _readings = new List<(Label, VisualElement)>();
@@ -32,13 +33,14 @@ namespace SynapseWorld.UI.Presenters
         private bool _named;
 
         public InspectorPresenter(IUiLayout layout, UiConfig config, ISelection selection, IRemoval removal, IPairing pairing, ICameraRig rig,
-            INeuralView neural)
+            INeuralView neural, IAgeing ageing)
         {
             _layout = layout;
             _config = config;
             _selection = selection;
             _removal = removal;
             _pairing = pairing;
+            _ageing = ageing;
             _rig = rig;
             _neural = neural;
         }
@@ -171,10 +173,12 @@ namespace SynapseWorld.UI.Presenters
             actions.Add(Widgets.Button(Glyph.Remove, "Remove", "Take this animal out of the tank (Delete)", () => _removal.Remove(animal)));
             head.Add(actions);
             var mate = _pairing.MateFor(animal);
-            if (mate != null)
+            var ages = _ageing.Ages(animal);
+            if (mate != null || ages)
             {
                 var company = Widgets.Box("sw-actions");
-                company.Add(Widgets.Button(Glyph.Mate, "Add a mate", $"Put an {mate.Stage} beside this one and watch them", () => _pairing.BringMate(animal)));
+                if (mate != null) company.Add(Widgets.Button(Glyph.Mate, "Add a mate", $"Put an {mate.Stage} beside this one and watch them", () => _pairing.BringMate(animal)));
+                if (ages) company.Add(Widgets.Button(Glyph.Day, "A day later", "Take her life a day on: she uses up her sperm as she would have, without the eggs of that day", () => _ageing.LetDayPass(animal)));
                 head.Add(company);
             }
 

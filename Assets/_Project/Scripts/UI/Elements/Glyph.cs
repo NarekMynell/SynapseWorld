@@ -26,5 +26,6 @@ namespace SynapseWorld.UI.Elements
         Climate,
         Tank,
         Mate,
+        Day,
     }
 }

@@ -15,10 +15,8 @@ namespace SynapseWorld.Organisms.Worm
     // tips over now and then as in the animal (Roberts et al. 2016), and the command that leads lets its own motor
     // neurons answer the stretch of the body (AVB the B type, Xu et al. 2018; AVA the A type, Gao et al. 2018).
     // Body: joints bent by the 95 body-wall muscle cells of the connectome, row by row, in a medium that resists
-    // sideways motion (WormBody). The undulation is not prescribed: the head swings as the relaxation oscillator of Ji
-    // et al. (2021), each bend running until the stretch it causes switches the drive of the head motor neurons to the
-    // other side, and every stretch of body behind bends after the one ahead of it, to the same side (Wen et al.
-    // 2012). How fast and how long the wave is follows from the load, as in the animal (Fang-Yen et al. 2010).
+    // sideways motion (WormBody). The undulation is not prescribed: it comes of the stretch receptors of the motor
+    // neurons, the muscles and the load on the body together (WormMotor).
     // What the two sexes do not share is in HermaphroditeModel and MaleModel.
     internal abstract partial class WormModel : IOrganismModel, IWormPose, IWormMechanic
     {
@@ -35,18 +33,25 @@ namespace SynapseWorld.Organisms.Worm
         // A gentle touch already saturates the touch receptors; half of the full answer at this share of the tool's force.
         private const float GentleHalfForce = 0.1f;
         private const int SharedReadings = 9;
+        // Drag across a millimetre of body on wet ground is the unit of force here (WormContact); in water it is a
+        // hundredth of that, and nearly as much along the body as across.
+        private const float GroundDrag = 1f;
+        private const float GroundRatio = 40f;
+        private const float WaterDrag = 0.01f;
+        private const float WaterRatio = 1.5f;
+        private const float SpeedSeconds = 0.3f;
 
         private readonly INeuralNetwork _network;
         private readonly IEnvironmentProbe _probe;
         private readonly IPheromoneRelease _pheromones;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
-        private readonly ISurface _surface;
-        private readonly IMovingThings _things;
         private readonly SpeciesDefinition _species;
         private readonly IWormFrame _frame;
         private readonly IWormPosture _posture;
         private readonly IWormMotion _motion;
+        private readonly IWormMotor _motor;
+        private readonly IWormGround _ground;
         private readonly Vector3[] _nodes;
         private readonly float[] _radii;
         private readonly float _length;
@@ -61,7 +66,7 @@ namespace SynapseWorld.Organisms.Worm
         private float _drive;
         private float _bacteria;
         private float _wetness;
-        private Vector3 _headBefore;
+        private Vector3 _middle;
 
         protected WormModel(WormFlesh flesh, INeuralNetwork network, WormHabitat habitat, SpeciesDefinition species, int seed)
         {
@@ -70,12 +75,13 @@ namespace SynapseWorld.Organisms.Worm
             _pheromones = habitat.Pheromones;
             _layout = habitat.Layout;
             _items = habitat.Items;
-            _surface = habitat.Surface;
-            _things = habitat.Things;
             _species = species;
             _frame = flesh.Frame;
             _posture = flesh.Posture;
             _motion = flesh.Motion;
+            _motor = flesh.Motor;
+            _ground = flesh.Ground;
+            Belly = flesh.Belly;
             _nodes = _frame.Nodes;
             _radii = _frame.Radii;
             _length = _frame.Length;
@@ -94,10 +100,7 @@ namespace SynapseWorld.Organisms.Worm
             _channels.Add(new NeuralChannel("Body-wall muscles", "95 cells in four quadrants", NeuralChannelKind.Motor, Concat(_cells.MuscleDorsal, _cells.MuscleVentral)));
             _channels.Add(new NeuralChannel("Dopamine neurons", "CEP, ADE, PDE", NeuralChannelKind.Central, _cells.FoodMechano));
 
-            // Which side it happens to lie on when it is set down.
-            Belly = new System.Random(seed).Next(2) == 0 ? 1f : -1f;
-            WireMuscles();
-            LayDown();
+            Settle(0f);
         }
 
         public abstract float CuticleCue { get; }
@@ -167,6 +170,11 @@ namespace SynapseWorld.Organisms.Worm
 
         protected virtual string Describe(string behaviour) => behaviour;
 
+        // What the motor circuit is asked for now: the direction of the leading command, how strongly it lets its motor
+        // neurons answer (less on food, where dopamine slows the worm, and where his tail holds a male still), the tempo
+        // of muscle at this temperature, and the current that holds the forward command up.
+        private MotorOrder Order => new MotorOrder(_direction > 0f, Mathf.Lerp(0.5f, 1.2f, _drive) * (1f - 0.65f * _dopamine) * (1f - Stillness), _tempo, ForwardHoldCurrent);
+
         protected void AddChannel(NeuralChannel channel) => _channels.Add(channel);
 
         protected void AddReading(SensorReading reading) => _readings.Add(reading);
@@ -206,14 +214,41 @@ namespace SynapseWorld.Organisms.Worm
 
         public float PharynxActivity { get; private set; }
 
+        public virtual int Eggs => 0;
+
         public void Act(float dt)
         {
             if (dt <= 0f) return;
             ActMore(dt);
             Decide(dt);
-            Contract(dt);
+            _motor.Contract(dt, Order);
+            BendMore(_posture.Rest);
             Feed(dt);
             Excrete(dt);
+        }
+
+        public void Brace(float dt)
+        {
+            _motion.ClearLoads();
+            var swim = _layout.IsSubmerged(_nodes[0]) ? 1f : Mathf.Clamp01((_wetness - 0.9f) * 10f);
+            _posture.SetMedium(Mathf.Lerp(GroundDrag, WaterDrag, swim), Mathf.Lerp(GroundRatio, WaterRatio, swim));
+            _ground.Brace(this);
+        }
+
+        public void Couple(float dt) => CoupleMore(dt);
+
+        public void Move(float dt) => _motion.Step(dt);
+
+        public void Ground(float seconds) => _ground.Survey(seconds, _direction > 0f);
+
+        public void Settle(float seconds)
+        {
+            _motion.Settle(seconds);
+            var middle = Vector3.zero;
+            for (var i = 0; i < NodeCount; i++) middle += _nodes[i];
+            middle /= NodeCount;
+            if (seconds > 0f) _speed = Mathf.Lerp(_speed, Vector3.Distance(_middle, middle) / seconds, 1f - Mathf.Exp(-seconds / SpeedSeconds));
+            _middle = middle;
         }
 
         public float Girth => WormAnatomy.BodyRadius;
@@ -274,7 +309,7 @@ namespace SynapseWorld.Organisms.Worm
             _dopamine = Mathf.Lerp(_dopamine, Mathf.Clamp01(CellGroups.MeanActivity(_network, _cells.FoodMechano) * 3f), 1f - Mathf.Exp(-dt / 1.5f));
             PharynxActivity = Mathf.Clamp01(CellGroups.MeanActivity(_network, _cells.Pharynx) * 10f + _bacteria);
 
-            Behaviour = _direction < 0f ? "Reversing" : IsTurning ? "Turning sharply" : _dopamine > 0.35f ? "Slow, on food" : _drive > 0.6f ? "Crawling fast" : "Crawling forward";
+            Behaviour = _direction < 0f ? "Reversing" : _motor.IsTurning ? "Turning sharply" : _dopamine > 0.35f ? "Slow, on food" : _drive > 0.6f ? "Crawling fast" : "Crawling forward";
             if (_wetness > 0.95f && _layout.IsSubmerged(_nodes[0])) Behaviour = _direction < 0f ? "Swimming backward" : "Swimming";
             Behaviour = Describe(Behaviour);
         }

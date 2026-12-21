@@ -17,14 +17,13 @@ namespace SynapseWorld.Organisms.Fly
     // the optic lobe: looming into LPLC2 and LC4 (Klapoetke et al. 2017; von Reyn et al. 2017).
     internal sealed partial class FlyModel
     {
-        private readonly List<(string Glomerulus, int[] Left, int[] Right)> _glomeruli = new List<(string, int[], int[])>();
         // The few taste hairs of two feet count for this much of the many on the labellum.
         private const float TarsalShare = 0.6f;
 
         private readonly FlyEye _eye = new FlyEye();
         private int[] _loomLeft, _loomRight;
         private int[] _sugar, _bitter, _water, _salt, _lowSalt, _auditory, _windLeft, _windRight, _bristles, _tastePegs, _hot, _cold, _dry, _moist;
-        private float[] _ornAdaptation;
+        private FlySmell _smell;
         private float _bristleTouch;
         private float _mouthSugar;
         private SurfaceMedium _underfoot;
@@ -34,16 +33,17 @@ namespace SynapseWorld.Organisms.Fly
             _loomLeft = Concat(CellGroups.OrEmpty(c, "vpn.LPLC2.L"), CellGroups.OrEmpty(c, "vpn.LC4.L"));
             _loomRight = Concat(CellGroups.OrEmpty(c, "vpn.LPLC2.R"), CellGroups.OrEmpty(c, "vpn.LC4.R"));
 
+            var glomeruli = new List<(string Glomerulus, int[] Left, int[] Right)>();
             foreach (var group in c.Groups)
             {
                 if (!group.Key.StartsWith("orn.", StringComparison.Ordinal)) continue;
                 var left = new List<int>();
                 var right = new List<int>();
                 foreach (var cell in group.Value) (c.Cells.Sides[cell] == CellSide.Right ? right : left).Add(cell);
-                _glomeruli.Add((group.Key.Substring(4), left.ToArray(), right.ToArray()));
+                glomeruli.Add((group.Key.Substring(4), left.ToArray(), right.ToArray()));
             }
 
-            _ornAdaptation = new float[_glomeruli.Count];
+            _smell = new FlySmell(glomeruli);
             _sugar = CellGroups.OrEmpty(c, "grn.sugar");
             _bitter = CellGroups.OrEmpty(c, "grn.bitter");
             _water = CellGroups.OrEmpty(c, "grn.water");
@@ -85,38 +85,7 @@ namespace SynapseWorld.Organisms.Fly
         {
             var leftAntenna = _position + _rotation * FlyAnatomy.Antenna(-1f);
             var rightAntenna = _position + _rotation * FlyAnatomy.Antenna(1f);
-            var strongest = 0f;
-            var strongestName = "none";
-            for (var g = 0; g < _glomeruli.Count; g++)
-            {
-                var (name, leftCells, rightCells) = _glomeruli[g];
-                var responseLeft = 0f;
-                var responseRight = 0f;
-                for (var o = 0; o < OdorantInfo.Count; o++)
-                {
-                    var odorant = (Odorant)o;
-                    var w = FlyOlfaction.Tuning(name, odorant);
-                    if (w <= 0f) continue;
-                    var ambient = odorant == Odorant.CarbonDioxide ? 420f : 0f;
-                    var k = FlyOlfaction.HalfResponse(odorant);
-                    var cl = Mathf.Max(0f, _probe.Odor(odorant, leftAntenna) - ambient);
-                    var cr = Mathf.Max(0f, _probe.Odor(odorant, rightAntenna) - ambient);
-                    responseLeft += w * cl / (cl + k);
-                    responseRight += w * cr / (cr + k);
-                }
-
-                // Receptor adaptation over a few seconds halves the response to a steady smell (Nagel & Wilson 2011).
-                var mean = (responseLeft + responseRight) * 0.5f;
-                _ornAdaptation[g] += (mean - _ornAdaptation[g]) * (1f - Mathf.Exp(-dt / 6f));
-                var adapt = 1f - 0.55f * Mathf.Clamp01(_ornAdaptation[g]);
-                CellGroups.Drive(_network, leftCells, 150f * Mathf.Clamp01(responseLeft) * adapt * _species.SensoryGain);
-                CellGroups.Drive(_network, rightCells, 150f * Mathf.Clamp01(responseRight) * adapt * _species.SensoryGain);
-                if (mean > strongest)
-                {
-                    strongest = mean;
-                    strongestName = name;
-                }
-            }
+            _smell.Sense(_probe, _network, leftAntenna, rightAntenna, dt, _species.SensoryGain, out var strongest, out var strongestName);
 
             // Taste on contact: the tarsi of the front legs as long as they stand, and the labellum once it is down too.
             var grounded = _state != FlyState.Flying;

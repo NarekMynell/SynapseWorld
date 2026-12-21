@@ -15,7 +15,9 @@ namespace SynapseWorld.Organisms.Core
     internal sealed class OrganismSpawner : IOrganismSpawner, IOrganismRegistry, IOrganismPopulation, IDisposable
     {
         // Exact or exponential integration keeps these steps accurate for time constants of 5 ms (synapses) and above.
-        private const float GradedStep = 0.0025f;
+        // The graded network is stepped exactly for inputs that hold over a step; its slow parts, synaptic release and
+        // channel noise, change over tenths of a second.
+        private const float GradedStep = 0.005f;
         private const float SpikingStep = 0.001f;
         // Rate of background synaptic events of either sign in the whole-brain model; their size is the species' noise.
         private const float FlyNoiseHertz = 250f;
@@ -87,6 +89,20 @@ namespace SynapseWorld.Organisms.Core
             if (Physics.Raycast(point + Vector3.up * 30f, Vector3.down, out var hit, 80f, _groundMask, QueryTriggerInteraction.Ignore)) placed = hit.point;
             else placed = new Vector3(point.x, _layout.GroundHeight(point.x, point.z), point.z);
             return true;
+        }
+
+        public bool TryPlaceBeside(SpeciesDefinition species, Vector3 point, out Vector3 placed)
+        {
+            const float above = 1.2f;
+            const float level = 0.5f;
+            placed = point;
+            if (species.Habitat == HabitatNeed.Seawater) return TryPlace(species, point, out placed);
+            var bounds = _layout.Interior;
+            if (point.x < bounds.min.x + 1f || point.x > bounds.max.x - 1f || point.z < bounds.min.z + 1f || point.z > bounds.max.z - 1f) return false;
+            if (_layout.IsInPool(point.x, point.z)) return false;
+            if (!Physics.Raycast(point + Vector3.up * above, Vector3.down, out var hit, above + level, _groundMask, QueryTriggerInteraction.Ignore)) return false;
+            placed = hit.point;
+            return Mathf.Abs(hit.point.y - point.y) <= level;
         }
 
         public async UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken)

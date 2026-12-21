@@ -70,7 +70,7 @@ namespace SynapseWorld.Organisms.Worm
         private const float RefractorySeconds = 720f;
         // How firmly a pressed fan holds to a cuticle and inserted spicules hold in the vulva, in the units of
         // WormContact: the fan lets go under a pull that tows him sideways, the spicules do not.
-        private const float FanHold = 5f;
+        private const float FanHold = 0.5f;
         private const float SpiculeHold = 30f;
 
         private readonly INeuralNetwork _network;
@@ -248,9 +248,11 @@ namespace SynapseWorld.Organisms.Worm
                     if (gap <= 0f || gap > FanReach || distance < 1e-6f) continue;
                     var nx = (own.Nodes[i].x - on.x) / distance;
                     var nz = (own.Nodes[i].z - on.z) / distance;
-                    own.Draw(i, -nx * gap, -nz * gap, FanHold);
-                    other.Press(segment, nx, nz, gap, FanHold * (1f - along));
-                    other.Press(segment + 1, nx, nz, gap, FanHold * along);
+                    // Each of the two comes half of the way.
+                    var half = gap * 0.5f;
+                    own.Draw(i, -nx * half, -nz * half, FanHold);
+                    other.Press(segment, nx, nz, half, FanHold * (1f - along));
+                    other.Press(segment + 1, nx, nz, half, FanHold * along);
                 }
             }
 
@@ -259,8 +261,8 @@ namespace SynapseWorld.Organisms.Worm
             if (hold <= 0f) return;
             _mate.VulvaAt(out var opening, out var outward, out var middle);
             var seat = opening + outward * own.Radii[Cloaca];
-            var x = seat.x - own.Nodes[Cloaca].x;
-            var z = seat.z - own.Nodes[Cloaca].z;
+            var x = 0.5f * (seat.x - own.Nodes[Cloaca].x);
+            var z = 0.5f * (seat.z - own.Nodes[Cloaca].z);
             own.Draw(Cloaca, x, z, hold);
             other.Draw(middle, -x, -z, hold * 0.5f);
             other.Draw(middle + 1, -x, -z, hold * 0.5f);

@@ -13,10 +13,15 @@ namespace SynapseWorld.Neuro.Logic
         private readonly int[] _inStart;
         private readonly int[] _inSource;
         private readonly float[] _inConductance;
-        private readonly float[] _inReversal;
+        // Conductance times reversal potential of each incoming synapse, so the step multiplies once.
+        private readonly float[] _inPull;
         private readonly int[] _gapStart;
         private readonly int[] _gapOther;
         private readonly float[] _gapConductance;
+        // All the gap-junction conductance of a cell, which never changes.
+        private readonly float[] _gapTotal;
+        // Release level of each cell (the sigmoid of its potential), kept from the last step.
+        private readonly float[] _release;
         private readonly float[] _voltage;
         private readonly float[] _activation;
         private readonly float[] _threshold;
@@ -40,12 +45,12 @@ namespace SynapseWorld.Neuro.Logic
             _inStart = incoming.RowStart;
             _inSource = incoming.Targets;
             _inConductance = new float[incoming.EntryCount];
-            _inReversal = new float[incoming.EntryCount];
+            _inPull = new float[incoming.EntryCount];
             for (var k = 0; k < incoming.EntryCount; k++)
             {
                 var weight = incoming.Weights[k];
                 _inConductance[k] = Math.Abs(weight) * settings.SynapticConductancePerSynapse;
-                _inReversal[k] = weight >= 0 ? settings.ExcitatoryReversal : settings.InhibitoryReversal;
+                _inPull[k] = _inConductance[k] * (weight >= 0 ? settings.ExcitatoryReversal : settings.InhibitoryReversal);
             }
 
             var gaps = connectome.GapJunctions;
@@ -53,6 +58,10 @@ namespace SynapseWorld.Neuro.Logic
             _gapOther = gaps.Targets;
             _gapConductance = new float[gaps.EntryCount];
             for (var k = 0; k < gaps.EntryCount; k++) _gapConductance[k] = gaps.Weights[k] * settings.GapConductancePerJunction;
+            _gapTotal = new float[_count];
+            for (var i = 0; i < _count; i++)
+                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++) _gapTotal[i] += _gapConductance[k];
+            _release = new float[_count];
 
             _voltage = new float[_count];
             _activation = new float[_count];
@@ -85,13 +94,9 @@ namespace SynapseWorld.Neuro.Logic
 
         public void SetBackgroundLevel(float level) => _noiseLevel = Math.Max(0f, level);
 
-        public float Activity(int cell)
-        {
-            var phi = Sigmoid(cell);
-            return 2f * phi - 1f;
-        }
+        public float Activity(int cell) => 2f * _release[cell] - 1f;
 
-        public float Output(int cell) => Sigmoid(cell);
+        public float Output(int cell) => _release[cell];
 
         public void Advance(double seconds)
         {
@@ -106,45 +111,49 @@ namespace SynapseWorld.Neuro.Logic
             }
         }
 
-        private float Sigmoid(int cell) => 1f / (1f + (float)Math.Exp(-_settings.SigmoidSlope * (_voltage[cell] - _threshold[cell])));
-
         private void Step(float dt)
         {
             UpdateNoise(dt);
             var leak = _settings.LeakConductance;
-            var capacitance = _settings.Capacitance;
+            var rest = leak * _settings.LeakReversal;
+            var light = _settings.StimulusCurrent;
+            var pace = -dt / _settings.Capacitance;
+            var voltage = _voltage;
+            var activation = _activation;
+            var conductance = _inConductance;
+            var pull = _inPull;
+            var source = _inSource;
             for (var i = 0; i < _count; i++)
             {
                 // pA x 1000 = pS x mV, the unit of every other term here.
-                var current = (_drive[i] + _stimulus[i] * _settings.StimulusCurrent + _noise[i]) * 1000f;
-                var total = leak;
-                var numerator = leak * _settings.LeakReversal + current;
-                for (var k = _inStart[i]; k < _inStart[i + 1]; k++)
+                var total = leak + _gapTotal[i];
+                var numerator = rest + (_drive[i] + _stimulus[i] * light + _noise[i]) * 1000f;
+                var end = _inStart[i + 1];
+                for (var k = _inStart[i]; k < end; k++)
                 {
-                    var g = _inConductance[k] * _activation[_inSource[k]];
-                    total += g;
-                    numerator += g * _inReversal[k];
+                    var a = activation[source[k]];
+                    total += conductance[k] * a;
+                    numerator += pull[k] * a;
                 }
 
-                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++)
-                {
-                    var g = _gapConductance[k];
-                    total += g;
-                    numerator += g * _voltage[_gapOther[k]];
-                }
+                end = _gapStart[i + 1];
+                for (var k = _gapStart[i]; k < end; k++) numerator += _gapConductance[k] * voltage[_gapOther[k]];
 
                 var target = numerator / total;
-                _voltage[i] = target + (_voltage[i] - target) * (float)Math.Exp(-dt * total / capacitance);
+                voltage[i] = target + (voltage[i] - target) * MathF.Exp(pace * total);
             }
 
             var rise = _settings.ActivationRate;
             var decay = _settings.DeactivationRate;
+            var slope = -_settings.SigmoidSlope;
             for (var i = 0; i < _count; i++)
             {
-                var a = rise * Sigmoid(i);
+                var release = 1f / (1f + MathF.Exp(slope * (voltage[i] - _threshold[i])));
+                _release[i] = release;
+                var a = rise * release;
                 var b = a + decay;
                 var steady = a / b;
-                _activation[i] = steady + (_activation[i] - steady) * (float)Math.Exp(-b * dt);
+                activation[i] = steady + (activation[i] - steady) * MathF.Exp(-b * dt);
             }
         }
 
@@ -177,7 +186,7 @@ namespace SynapseWorld.Neuro.Logic
                 {
                     var g = _inConductance[k] * s;
                     diagonal += g;
-                    rhs[i] += g * _inReversal[k];
+                    rhs[i] += _inPull[k] * s;
                 }
 
                 for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++)
@@ -195,6 +204,7 @@ namespace SynapseWorld.Neuro.Logic
                 _voltage[i] = (float)rest[i];
                 _threshold[i] = (float)rest[i];
                 _activation[i] = s;
+                _release[i] = 0.5f;
             }
         }
     }

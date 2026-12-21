@@ -1,4 +1,5 @@
 using SynapseWorld.Core.DI;
+using SynapseWorld.Habitat;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
 using SynapseWorld.Organisms.Worm;
@@ -23,7 +24,10 @@ namespace SynapseWorld.Organisms
             builder.Register<OrganismFactory>(Lifetime.Singleton).As<IOrganismFactory>();
             builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismContact>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register<WormFactory>(Lifetime.Singleton).As<IWormFactory>();
+            builder.Register<WormEggs>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<IWormFactory>(r => new WormFactory(new WormHabitat(r.Resolve<IEnvironmentProbe>(), r.Resolve<IPheromoneRelease>(), r.Resolve<IOdorRelease>(),
+                r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatItems>(), r.Resolve<ISurface>(), r.Resolve<IMovingThings>(), r.Resolve<IEggGround>())), Lifetime.Singleton);
+            builder.Register<Ageing>(Lifetime.Singleton).As<IAgeing>();
             builder.Register<WormMechanics>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<Matchmaker>(Lifetime.Singleton).As<IMatchmaker>();
             builder.Register<OrganismSensing>(Lifetime.Singleton).AsImplementedInterfaces();

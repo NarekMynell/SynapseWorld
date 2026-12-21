@@ -2,7 +2,7 @@ namespace SynapseWorld.Habitat
 {
     public static class OdorantInfo
     {
-        public const int Count = 14;
+        public const int Count = 15;
 
         // Diffusion coefficients in air, mm^2/s (Fuller method estimates; CO2 measured).
         public static float Diffusivity(Odorant odorant) => odorant switch
@@ -13,6 +13,7 @@ namespace SynapseWorld.Habitat
             Odorant.AceticAcid => 12f,
             Odorant.Diacetyl => 9f,
             Odorant.Geosmin => 5f,
+            Odorant.SexPheromone => 6f,
             _ => 7f,
         };
 
@@ -31,6 +32,7 @@ namespace SynapseWorld.Habitat
             Odorant.Phenylacetaldehyde => "Phenylacetaldehyde",
             Odorant.IsoamylAlcohol => "Isoamyl alcohol",
             Odorant.Nonanone => "2-Nonanone",
+            Odorant.SexPheromone => "Worm sex pheromone",
             _ => "CO2",
         };
     }

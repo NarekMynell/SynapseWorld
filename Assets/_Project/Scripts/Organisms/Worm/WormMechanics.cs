@@ -85,7 +85,8 @@ namespace SynapseWorld.Organisms.Worm
         }
 
         // The nodes of one body against the stretches of another. Each of the two passes of a pair carries half of the
-        // stiffness, since most contacts are found by both.
+        // stiffness, since most contacts are found by both, and each body gives way by half of the overlap, so that
+        // together they part by all of it and no more.
         private void Touch(IWormMechanic a, IWormMechanic b, bool rides, bool crossed)
         {
             var mine = a.Frame;
@@ -101,9 +102,9 @@ namespace SynapseWorld.Organisms.Worm
                 if (!Closest(other.Nodes, other.Radii, 0, Last, nodes[i], out var segment, out var along, out var nx, out var nz, out var distance, out var radius)) continue;
                 var depth = radii[i] + radius - distance;
                 if (depth <= 0f) continue;
-                mine.Press(i, nx, nz, depth, stiffness);
-                other.Press(segment, -nx, -nz, depth, stiffness * (1f - along));
-                other.Press(segment + 1, -nx, -nz, depth, stiffness * along);
+                mine.Press(i, nx, nz, depth * 0.5f, stiffness);
+                other.Press(segment, -nx, -nz, depth * 0.5f, stiffness * (1f - along));
+                other.Press(segment + 1, -nx, -nz, depth * 0.5f, stiffness * along);
                 var push = depth * WormContact.Stiffness / WormContact.GiveWay;
                 a.Feel(i, nx, nz, push);
                 b.Feel(along < 0.5f ? segment : segment + 1, -nx, -nz, push);
@@ -128,9 +129,9 @@ namespace SynapseWorld.Organisms.Worm
                 if (!Closest(nodes, radii, i + OwnGap, Last, nodes[i], out var segment, out var along, out var nx, out var nz, out var distance, out var radius)) continue;
                 var depth = radii[i] + radius - distance;
                 if (depth <= 0f) continue;
-                frame.Press(i, nx, nz, depth, WormContact.Stiffness);
-                frame.Press(segment, -nx, -nz, depth, WormContact.Stiffness * (1f - along));
-                frame.Press(segment + 1, -nx, -nz, depth, WormContact.Stiffness * along);
+                frame.Press(i, nx, nz, depth * 0.5f, WormContact.Stiffness);
+                frame.Press(segment, -nx, -nz, depth * 0.5f, WormContact.Stiffness * (1f - along));
+                frame.Press(segment + 1, -nx, -nz, depth * 0.5f, WormContact.Stiffness * along);
             }
         }
 

@@ -88,8 +88,12 @@ namespace SynapseWorld.Neuro.Gpu
         private bool _ratesDirty;
         private bool _slotsDirty;
 
+        // Kept, so that asking for the counts every frame makes no new delegate.
+        private readonly Action<AsyncGPUReadbackRequest> _onMonitorsRead;
+
         public GpuBrainCluster(NeuroConfig config, IGpuBrainInstanceFactory instanceFactory)
         {
+            _onMonitorsRead = OnMonitorsRead;
             _config = config;
             _instanceFactory = instanceFactory;
         }
@@ -350,7 +354,7 @@ namespace SynapseWorld.Neuro.Gpu
 
             _frameDuration = steps * dt;
             _readbackDurations.Enqueue(_frameDuration);
-            cmd.RequestAsyncReadback(_monitorCounts, OnMonitorsRead);
+            cmd.RequestAsyncReadback(_monitorCounts, _onMonitorsRead);
             cmd.DispatchCompute(shader, _clear, Mathf.CeilToInt(animals * _monitors / (float)GroupSize), 1, 1);
         }
 

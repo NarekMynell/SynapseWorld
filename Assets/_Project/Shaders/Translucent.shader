@@ -15,6 +15,8 @@ Shader "SynapseWorld/Translucent"
         _CiliaSpeed ("Cilia beat (Hz)", Float) = 12
         _CiliaActivity ("Cilia activity", Range(0, 1)) = 1
         _Male ("Nematode: male", Range(0, 1)) = 0
+        _Mirror ("Nematode: which flank the belly is on", Float) = 1
+        _Eggs ("Nematode: eggs in the uterus", Float) = 8
         _DetailMap ("Wing: veins in red, membrane thickness in green", 2D) = "black" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
@@ -38,6 +40,8 @@ Shader "SynapseWorld/Translucent"
             float _CiliaSpeed;
             float _CiliaActivity;
             float _Male;
+            float _Mirror;
+            float _Eggs;
             float _Cull;
         CBUFFER_END
 
@@ -138,61 +142,93 @@ Shader "SynapseWorld/Translucent"
             return exp(-d * d);
         }
 
+        // What the line of sight meets inside the worm, front to back: colour scattered toward the eye and how much of the
+        // view it covers. Seen by reflected light the animal is glass-clear muscle and skin round a gut packed with
+        // granules, which scatter light and look pale and grainy; the pharynx is clear muscle with a dark lining, eggs
+        // are clear shells round grainy cells.
         float4 Nematode(Passage p, float thickness)
         {
             float3 seen = 0.0;
             float clear = 1.0;
             float middle = p.along + p.drift * thickness * 0.5;
             float s = saturate(middle);
+            float male = step(0.5, _Male);
+            float round = atan2(p.from.y, p.from.x);
 
-            // The gut lies a little to one side of the gonad and changes side at mid-body.
+            // The gut runs from the pharynx to the rectum, pushed to the back by the gonad and uterus at mid-body.
             float side = lerp(0.2, -0.2, smoothstep(0.42, 0.58, s));
-            float2 gutAt = float2(0.16, side) * smoothstep(0.17, 0.24, s) * (1.0 - smoothstep(0.8, 0.92, s));
-            float gutSize = 0.5 * smoothstep(0.165, 0.19, s) * (1.0 - smoothstep(0.88, 0.945, s));
-            // The pharynx: two bulbs on a slender tube, and the grinder in the second.
-            float pharynxSize = (0.3 + 0.28 * Bump(s, 0.088, 0.016) - 0.1 * Bump(s, 0.122, 0.018) + 0.4 * Bump(s, 0.152, 0.0145)) * smoothstep(0.008, 0.03, s) * (1.0 - smoothstep(0.164, 0.172, s));
+            float gutSpan = smoothstep(0.138, 0.158, s) * (1.0 - smoothstep(0.86, 0.9, s));
+            float2 gutAt = float2(0.2 * smoothstep(0.2, 0.3, s) * (1.0 - smoothstep(0.72, 0.84, s)), side * 0.6);
+            float gutSize = lerp(0.62, 0.46, smoothstep(0.2, 0.34, s) * (1.0 - smoothstep(0.7, 0.84, s))) * gutSpan * (1.0 - 0.25 * smoothstep(0.78, 0.9, s));
+            // The pharynx: a slender tube with two bulbs, the grinder in the second.
+            float pharynxSize = (0.26 + 0.26 * Bump(s, 0.076, 0.014) - 0.08 * Bump(s, 0.103, 0.016) + 0.38 * Bump(s, 0.128, 0.013)) * smoothstep(0.004, 0.02, s) * (1.0 - smoothstep(0.14, 0.148, s));
 
             float gutChord, gutMeets, pharynxChord, pharynxMeets;
-            bool gut = ThroughTube(p, gutAt, gutSize, gutChord, gutMeets) && gutSize > 0.02;
-            bool pharynx = ThroughTube(p, 0.0, pharynxSize, pharynxChord, pharynxMeets) && pharynxSize > 0.02;
+            bool gut = gutSize > 0.02 && ThroughTube(p, gutAt, gutSize, gutChord, gutMeets);
+            bool pharynx = pharynxSize > 0.02 && ThroughTube(p, 0.0, pharynxSize, pharynxChord, pharynxMeets);
 
-            // The gonad folds back on itself, one arm before and one behind the middle: clear, with rows of oocytes.
-            float2 gonadAt = float2(-0.3, -side * 1.3);
-            float gonadSize = 0.36 * smoothstep(0.27, 0.33, s) * (1.0 - smoothstep(lerp(0.7, 0.88, _Male), lerp(0.76, 0.93, _Male), s));
+            // The gonad: in her two arms folded back on themselves, before and behind the vulva; in him one arm that ends
+            // in the seminal vesicle, dense with sperm.
+            float2 gonadAt = float2(-0.34, -side * 0.9);
+            float gonadSpan = lerp(smoothstep(0.26, 0.32, s) * (1.0 - smoothstep(0.7, 0.76, s)), smoothstep(0.3, 0.38, s) * (1.0 - smoothstep(0.86, 0.92, s)), male);
+            float gonadSize = 0.4 * gonadSpan;
             float gonadChord, gonadMeets;
-            bool gonad = ThroughTube(p, gonadAt, gonadSize, gonadChord, gonadMeets) && gonadSize > 0.02;
+            bool gonad = gonadSize > 0.02 && ThroughTube(p, gonadAt, gonadSize, gonadChord, gonadMeets);
 
-            // Eggs wait in the uterus, either side of the vulva, in a loose double file.
+            // Eggs wait in the uterus on either side of the vulva, in a loose double file.
             float eggMeets = 1e5;
             float eggRim = 0.0;
-            [unroll] for (int row = 0; row < 2; row++)
+            float eggGrain = 0.0;
+            if (male < 0.5 && s > 0.3 && s < 0.7)
             {
-                float spacing = 0.056;
-                float start = 0.40 + row * 0.028;
-                float k = clamp(round((s - start) / spacing), 0.0, 3.0);
-                float at = start + k * spacing + 0.006 * sin(k * 5.1 + row * 2.0);
-                float meets, rim;
-                if (_Male < 0.5 && ThroughEgg(p, float2(-0.28 + 0.1 * sin(k * 3.7 + row), row == 0 ? -0.34 : 0.3), at, 0.39, 0.0265, meets, rim) && meets < eggMeets)
+                int eggs = (int)clamp(_Eggs, 0.0, 14.0);
+                [loop] for (int e = 0; e < eggs; e++)
                 {
-                    eggMeets = meets;
-                    eggRim = rim;
+                    float rank = floor(e * 0.5);
+                    float fore = (e & 1) == 0 ? -1.0 : 1.0;
+                    float at = 0.5 + fore * (0.026 + rank * 0.047) + 0.004 * sin(e * 5.1);
+                    float2 centre = float2(-0.3 + 0.08 * sin(e * 3.7), (fmod(rank, 2.0) < 0.5 ? -0.3 : 0.3) * fore);
+                    float meets, rim;
+                    if (ThroughEgg(p, centre, at, 0.38, 0.0255, meets, rim) && meets < eggMeets)
+                    {
+                        eggMeets = meets;
+                        eggRim = rim;
+                        eggGrain = e;
+                    }
                 }
             }
 
-            float grains = SWFbm(float3(s * 150.0, atan2(p.from.y, p.from.x) * 2.0, 1.0), 3);
-            float lumps = SWFbm(float3(s * 46.0, atan2(p.from.y, p.from.x) * 1.2, 4.0), 2);
-            float3 gutColour = lerp(_SecondColor.rgb, _SecondColor.rgb * 2.1, lumps) * (0.55 + grains * 0.9);
-            float gutDensity = gut ? saturate(1.0 - exp(-gutChord * (1.1 + grains * 1.2))) : 0.0;
-            // Muscle of the pharynx is clear; the cuticle that lines it, and the grinder's teeth, are dark.
-            float lining = Bump(length(p.from + p.way * max(0.0, dot(-p.from, p.way))), 0.0, 0.07) * 0.5 + Bump(s, 0.153, 0.004) * Bump(length(p.from + p.way * max(0.0, dot(-p.from, p.way))), 0.0, 0.2);
-            float3 pharynxColour = lerp(float3(0.80, 0.78, 0.68), float3(0.20, 0.15, 0.10), saturate(lining));
-            float pharynxDensity = pharynx ? saturate(1.0 - exp(-pharynxChord * 0.75)) : 0.0;
-            float cellLines = 0.5 + 0.5 * cos(s * 6.2831853 * 46.0);
-            float proximal = smoothstep(0.31, 0.36, s) * (1.0 - smoothstep(0.64, 0.69, s));
-            float3 gonadColour = float3(0.86, 0.85, 0.76) * (1.0 - 0.22 * proximal * smoothstep(0.75, 1.0, cellLines));
-            float gonadDensity = gonad ? saturate(1.0 - exp(-gonadChord * 0.55)) : 0.0;
-            float3 eggColour = lerp(float3(0.90, 0.87, 0.74), float3(0.42, 0.36, 0.25), smoothstep(0.62, 0.98, eggRim)) * (0.9 + 0.2 * grains);
-            float eggDensity = eggMeets < 1e4 ? lerp(0.62, 0.9, smoothstep(0.5, 0.95, eggRim)) : 0.0;
+            // Gut granules: fine grains, some bright where they catch the light, in cells with clearer borders, round a
+            // lumen that shows as a paler thread.
+            float grains = SWFbm(float3(s * 170.0, round * 6.8, 1.0), 2);
+            float clumps = SWFbm(float3(s * 44.0, round * 1.8, 4.0), 2);
+            float glint = smoothstep(0.66, 0.78, SWValueNoise(float3(s * 420.0, round * 16.8, 7.0)));
+            float cells = 0.5 + 0.5 * cos(s * 6.2831853 * 21.0 + round);
+            float core = gut ? saturate(1.0 - gutChord / max(2.0 * gutSize, 1e-3)) : 0.0;
+            float lumen = gut ? Bump(core, 0.0, 0.16) * 0.35 : 0.0;
+            float3 gutColour = _SecondColor.rgb * lerp(0.75, 1.5, clumps) * (0.7 + 0.6 * grains);
+            gutColour = lerp(gutColour, float3(0.95, 0.9, 0.74), glint * 0.3 + lumen);
+            gutColour *= 1.0 - 0.18 * smoothstep(0.8, 1.0, cells);
+            float gutDensity = gut ? saturate(1.0 - exp(-gutChord * (0.9 + grains * 1.0))) * (1.0 - 0.25 * lumen) : 0.0;
+
+            // The muscle of the pharynx is clear: it shows by its outline and by the dark cuticle that lines its channel
+            // and makes the teeth of the grinder.
+            float pharynxEdge = pharynx ? pow(saturate(1.0 - pharynxChord / max(2.0 * pharynxSize, 1e-3)), 2.0) : 0.0;
+            float axis = length(p.from + p.way * max(0.0, dot(-p.from, p.way)));
+            float lining = saturate(Bump(axis, 0.0, 0.05) * 0.7 + Bump(s, 0.129, 0.0035) * Bump(axis, 0.0, 0.16) * 1.4);
+            float3 pharynxColour = lerp(lerp(float3(0.74, 0.74, 0.66), float3(1.0, 0.98, 0.9), pharynxEdge), float3(0.16, 0.12, 0.08), lining * (pharynx ? 1.0 : 0.0));
+            float pharynxDensity = pharynx ? saturate(0.1 + 0.45 * pharynxEdge + lining * 0.75) : 0.0;
+
+            float divisions = 0.5 + 0.5 * cos(s * 6.2831853 * lerp(46.0, 120.0, male));
+            float proximal = lerp(smoothstep(0.31, 0.36, s) * (1.0 - smoothstep(0.64, 0.69, s)), smoothstep(0.62, 0.7, s), male);
+            float3 gonadColour = lerp(float3(0.84, 0.84, 0.76), float3(0.97, 0.95, 0.86), male * proximal) * (1.0 - 0.2 * proximal * smoothstep(0.75, 1.0, divisions) * (1.0 - male));
+            gonadColour *= 0.9 + 0.2 * SWValueNoise(float3(s * 300.0, round * 6.0, 2.0)) * male;
+            float gonadDensity = gonad ? saturate(1.0 - exp(-gonadChord * lerp(0.3, lerp(0.35, 1.1, proximal), male))) : 0.0;
+
+            // An egg: a clear shell that shines at its outline, grainy cells inside.
+            float eggCells = SWCells(float3(s * 110.0, round * 4.4, eggGrain * 3.1));
+            float3 eggColour = lerp(float3(0.66, 0.62, 0.48) * (0.75 + 0.45 * eggCells), float3(1.0, 0.98, 0.9), smoothstep(0.55, 0.95, eggRim));
+            float eggDensity = eggMeets < 1e4 ? lerp(0.42, 0.85, smoothstep(0.55, 0.95, eggRim)) : 0.0;
 
             // Front to back. Gut and gonad lie side by side, so whichever the line meets first covers the other.
             if (pharynxDensity > 0.0) Cover(seen, clear, pharynxColour, pharynxDensity);
@@ -201,8 +237,8 @@ Shader "SynapseWorld/Translucent"
             if (eggDensity > 0.0) Cover(seen, clear, eggColour, eggDensity);
             if (gonadDensity > 0.0) Cover(seen, clear, gonadColour, gonadDensity);
             if (gutDensity > 0.0 && gutMeets > nearest) Cover(seen, clear, gutColour, gutDensity);
-            // Muscle and skin round them: a faint milky haze, thicker where the line runs along the wall.
-            Cover(seen, clear, _BaseColor.rgb, saturate(1.0 - exp(-thickness * 0.22 * _Opacity * 2.0)));
+            // Muscle and skin round them: clear, a faint haze where the line runs a long way through the wall.
+            Cover(seen, clear, _BaseColor.rgb, saturate(1.0 - exp(-thickness * 0.2 * _Opacity)));
             return float4(seen, 1.0 - clear);
         }
 
@@ -268,18 +304,35 @@ Shader "SynapseWorld/Translucent"
                     float angle = i.uv.x * 6.2831853;
                     float ca = cos(angle);
                     float sa = sin(angle);
+                    // The belly lies to one flank or the other, as the animal happens to have come to lie.
                     Passage p;
-                    p.from = float2(ca, sa);
-                    p.way = float2(across.x * ca - across.y * sa, across.x * sa + across.y * ca);
+                    p.from = float2(ca * _Mirror, sa);
+                    p.way = float2((across.x * ca - across.y * sa) * _Mirror, across.x * sa + across.y * ca);
                     p.along = i.uv.y;
                     // The radius is in millimetres and the animal about one long; toward the head the count goes down.
                     p.drift = -dot(into, t) / span * i.tangentWS.w;
                     float thickness = min(-2.0 * across.x, 2.0);
                     float4 inside = Nematode(p, thickness);
-                    float gloss = pow(saturate(dot(reflect(-light.direction, n), v)), 90.0) * light.shadowAttenuation;
-                    float wall = fresnel * 0.42;
-                    col = inside.rgb * lit * 1.5 * (1.0 - wall) + _RimColor.rgb * (wall * (0.35 + 0.5 * lit) + gloss * 0.7);
-                    alpha = saturate(inside.a * (1.0 - wall) + wall + gloss * 0.7);
+
+                    // The cuticle is wet and ringed: the rings and the ridge along each flank break up the mirror image
+                    // of the lamp where the lens is close enough to tell them apart.
+                    float rings = i.uv.y * 560.0;
+                    float fine = saturate(1.0 - fwidth(rings) * 0.9);
+                    float ridge = Bump(abs(sa), 1.0, 0.05) * sign(ca);
+                    float3 wet = SWNormalizeOr(n + t * (sin(rings * 6.2831853) * 0.1 * fine) + round * (ridge * 0.25 * fine), n);
+                    float mirror = 0.03 + 0.97 * pow(1.0 - ndv, 5.0);
+                    float3 halfway = SWNormalizeOr(light.direction + v, n);
+                    float highlight = saturate(dot(wet, halfway));
+                    float facing = saturate(dot(n, light.direction) * 3.0 + 0.3) * light.shadowAttenuation;
+                    float3 gloss = light.color * facing * (pow(highlight, 700.0) * 5.0 + pow(highlight, 50.0) * 0.22);
+                    float3 sky = max(SampleSH(reflect(-v, wet)), 0.0) * mirror;
+                    // Light that has gone through the animal comes out again on the far side of the lamp.
+                    float through = pow(saturate(dot(-v, light.direction) * 0.5 + 0.5), 3.0) * light.shadowAttenuation;
+                    float3 tissue = lit * 1.45 + light.color * through * 0.25;
+                    float wall = fresnel * 0.3;
+                    float3 shine = gloss + sky + _RimColor.rgb * wall * (0.3 + 0.5 * lit);
+                    col = inside.rgb * tissue * (1.0 - mirror) + shine;
+                    alpha = saturate(inside.a * (1.0 - mirror) + mirror * 0.85 + wall + dot(gloss, float3(0.3, 0.45, 0.25)));
                     // The colour above is already weighted by how much of it there is.
                     col /= max(alpha, 1e-3);
                 }

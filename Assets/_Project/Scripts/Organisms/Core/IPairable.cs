@@ -6,6 +6,7 @@ namespace SynapseWorld.Organisms.Core
     // An animal that another of the other sex can be set down beside.
     internal interface IPairable
     {
-        (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate);
+        // Where the mate would be set down and which way it would face: on one flank of this animal, or on the other.
+        (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate, bool otherFlank);
     }
 }
