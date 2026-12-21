@@ -162,8 +162,8 @@ B-type neurons holds the forward command up through their gap junctions. Nothing
 ten times a second), a rise of 0.3 mm within a body width stops the leading end, and the ground under a node is looked
 for no more than 0.4 mm above it, so a worm stays under a leaf that hangs over it. Worms are moved together in one
 step: bodies that touch push on each other with 30 units of force per millimetre of overlap, each giving way by half,
-and do not pass through each other. An end of a body that pushes on another with more than 0.04, about half of what a
-crawling worm held still pushes with, slips over it and lies across it from then on. The end that runs into something,
+and do not pass through each other. An end of a body that pushes on another with more than 0.04 slips over it and
+lies across it from then on. The end that runs into something,
 the nose crawling forward and the tail backing, feels it in proportion to the push.
 
 **Male worm and mating.** The male is 0.85 mm long and slimmer, with a fan and rays at the tail, and runs on his own
@@ -292,17 +292,16 @@ it without footing. Moving things do not carry animals along: an animal stays wh
 
 **Worm.** Shift of the command balance by a saturated receptor class, without noise (measured before the body was
 rebuilt): anterior touch −0.035, nose touch −0.034, harsh touch −0.029, ASH and ADL −0.024, posterior touch +0.031; O₂
-sensors at 21 % +0.008, lawn texture +0.006, CO₂ −0.007. Crawling forward off food the balance now stands at 0.022 –
-0.026 and wavers by 0.011 – 0.013 (standard deviation after the 0.3 s of smoothing); the stretch currents of the motor
-circuit account for a third of that wavering. The steady current in the B-type neurons was set again, to 0.45 pA, so
+sensors at 21 % +0.008, lawn texture +0.006, CO₂ −0.007. Crawling forward off food the balance now stands at 0.023 –
+0.026 and wavers by 0.011 – 0.013 (standard deviation after the 0.3 s of smoothing, six worms). The steady current in the B-type neurons was set again, to 0.45 pA, so
 that a touch on the front half still reverses the worm while noise alone does so now and then.
 
 | | Simulator | Animal |
 |---|---|---|
-| Undulation off food | head swings at 0.30 – 0.38 Hz, wave 0.84 – 1.09 body lengths long, forward at 0.13 – 0.16 mm/s (six worms, 150 s) | 0.30 Hz and 0.65 body lengths on agar (Fang-Yen et al. 2010); about 0.15 – 0.25 mm/s |
+| Undulation off food | head swings at 0.30 – 0.45 Hz, wave 0.72 – 1.09 body lengths long with a bend of 3.0 – 3.6 per body length at mid-body, forward at 0.13 – 0.19 mm/s (twelve worms, two runs of 150 s) | 0.30 Hz and 0.65 body lengths on agar (Fang-Yen et al. 2010); about 0.15 – 0.25 mm/s |
 | Undulation on the lawn | 0.16 – 0.35 Hz, 0.56 – 1.38 body lengths, forward at 0.07 – 0.16 mm/s (six worms, 150 s) | slower on food (Sawin et al. 2000); about 0.15 mm/s |
 | Reversals on the lawn | 1.6 – 5.6 per minute, backward 6 – 25 % of the time (six worms, 150 s) | of the order of 1 – 3 per minute |
-| Reversals off food | 5.6 – 7.6 per minute, backward 20 – 35 % (six worms, 150 s) | more than on food (local search, Gray et al. 2005) |
+| Reversals off food | 5.6 – 8.4 per minute, backward 20 – 40 % (twelve worms, two runs of 150 s) | more than on food (local search, Gray et al. 2005) |
 | Male, off food | 1.2 – 3.6 reversals per minute, backward 2 – 8 %, 0.38 – 0.42 Hz, 0.53 – 0.82 body lengths, forward at 0.12 – 0.13 mm/s (five of six males, 150 s; the sixth reversed 14 times a minute) | not compared |
 | Gentle touch, front half | backs within 2.5 s in 13 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
 | Gentle touch, nose | 8 of 16 on the lawn, 12 of 16 off food | most trials (Kaplan & Horvitz 1993) |
