@@ -350,10 +350,11 @@ and the pair parts 73 s after that, as set; none joined again. A male set down t
 pairs, 80 s) had his tail on him for 3 – 7 s, did not back along him, and his spicules never came out; in the same run,
 beside hermaphrodites, the tail lay on her and he backed along her for all of the 80 s, and one of the three had mated.
 
-**Eggs.** A hermaphrodite on the lawn given 13 eggs to hold laid one every 5 – 6 s until 9 were left, with the drive
-of her vulval muscles peaking at 0.55; before the drive of the stretch was moved from the HSNs to the muscles and the
-threshold raised from 0.2 to 0.32, the neurons alone had gone on laying, another six eggs in a minute. Laying at the
-rate at which eggs are made, one in ten minutes, was not watched over hours.
+**Eggs.** A hermaphrodite on the lawn given a full uterus of 15 eggs laid three in the first 30 s and a fourth within
+a minute, and then held 11 for two minutes more, the drive of her vulval muscles peaking at 0.20 – 0.31 against the
+0.32 at which the vulva opens; given 13 she laid one in two minutes. While the stretch still acted on the HSNs and the
+vulva opened at 0.2, she had laid an egg every 5 s down to six held and then gone on laying by the neurons' noise
+alone. Laying at the rate at which eggs are made, one in ten minutes, was not watched over hours.
 
 **Volatile pheromone.** Light-gated current into AWA of eight males (15 pA, 20 s on and 20 s off, 160 s): 7.7
 reversals a minute while on against 3.7 while off, the command balance at 0.0135 against 0.0171. With AWA's chemical
