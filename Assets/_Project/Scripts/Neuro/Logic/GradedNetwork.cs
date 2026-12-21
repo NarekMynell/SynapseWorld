@@ -23,6 +23,8 @@ namespace SynapseWorld.Neuro.Logic
         private readonly float[] _drive;
         private readonly float[] _stimulus;
         private readonly float[] _noise;
+        // The cells that channel noise moves: neurons. A muscle cell is a thousand times larger, and its channels average out.
+        private readonly int[] _noisy;
         private readonly RandomStream _random;
         private double _time;
         private double _pending;
@@ -58,6 +60,11 @@ namespace SynapseWorld.Neuro.Logic
             _drive = new float[_count];
             _stimulus = new float[_count];
             _noise = new float[_count];
+            var classes = connectome.Cells.Classes;
+            var noisy = new System.Collections.Generic.List<int>(_count);
+            for (var i = 0; i < _count; i++)
+                if (classes[i] != CellClass.Muscle) noisy.Add(i);
+            _noisy = noisy.ToArray();
             _random = new RandomStream(settings.Seed);
             SettleAtRest();
         }
@@ -147,9 +154,10 @@ namespace SynapseWorld.Neuro.Logic
             if (sigma <= 0f) return;
             var decay = (float)Math.Exp(-dt / _settings.NoiseTimeConstant);
             var spread = sigma * (float)Math.Sqrt(1f - decay * decay);
-            for (var i = 0; i < _count; i++)
+            for (var k = 0; k < _noisy.Length; k++)
             {
                 // Sum of uniforms approximates a Gaussian increment cheaply.
+                var i = _noisy[k];
                 var g = (_random.NextFloat() + _random.NextFloat() + _random.NextFloat() - 1.5f) * 2f;
                 _noise[i] = _noise[i] * decay + spread * g;
             }

@@ -13,20 +13,20 @@ namespace SynapseWorld.Organisms.Core
     internal sealed class OrganismFactory : IOrganismFactory
     {
         private readonly IEnvironmentProbe _probe;
-        private readonly IPheromoneRelease _pheromones;
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly IOrganismViewFactory _views;
         private readonly ISurface _surface;
+        private readonly IWormFactory _worms;
 
-        public OrganismFactory(IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface)
+        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface, IWormFactory worms)
         {
             _probe = probe;
-            _pheromones = pheromones;
             _layout = layout;
             _items = items;
             _views = views;
             _surface = surface;
+            _worms = worms;
         }
 
         public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Vector3? heading, Action<INeuralNetwork> release)
@@ -37,13 +37,11 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
-                    var worm = new HermaphroditeModel(network, _probe, _pheromones, _layout, _items, _surface, species, position, heading, seed);
-                    model = worm;
+                    model = _worms.Hermaphrodite(network, species, position, heading, seed, out var worm);
                     view = _views.CreateWorm(worm);
                     break;
                 case SpeciesKind.NematodeMale:
-                    var male = new MaleModel(new MaleTail(network, species.SensoryGain), network, _probe, _pheromones, _layout, _items, _surface, species, position, heading, seed);
-                    model = male;
+                    model = _worms.Male(network, species, position, heading, seed, out var male);
                     view = _views.CreateMaleWorm(male);
                     break;
                 case SpeciesKind.Fly:

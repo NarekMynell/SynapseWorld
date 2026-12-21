@@ -1,7 +1,7 @@
 namespace SynapseWorld.Simulation
 {
     // Systems advance in this order every frame: the world changes, organisms sense it, brains integrate,
-    // motor programs read the brains, bodies move, and views catch up.
+    // motor programs read the brains, bodies move, bodies that touch settle against each other, and views catch up.
     public enum SimulationPhase
     {
         Environment = 0,
@@ -9,6 +9,7 @@ namespace SynapseWorld.Simulation
         Neural = 2,
         Motor = 3,
         Body = 4,
-        Presentation = 5,
+        Mechanics = 5,
+        Presentation = 6,
     }
 }

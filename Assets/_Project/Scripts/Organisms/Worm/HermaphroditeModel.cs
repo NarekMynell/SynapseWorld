@@ -1,4 +1,3 @@
-using SynapseWorld.Habitat;
 using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
@@ -13,15 +12,12 @@ namespace SynapseWorld.Organisms.Worm
     {
         private const float Clearance = 0.02f;
 
-        public HermaphroditeModel(INeuralNetwork network, IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items,
-            ISurface surface, SpeciesDefinition species, Vector3 position, Vector3? heading, int seed)
-            : base(network, probe, pheromones, layout, items, surface, species, position, heading, seed)
+        public HermaphroditeModel(WormFlesh flesh, INeuralNetwork network, WormHabitat habitat, SpeciesDefinition species, int seed)
+            : base(flesh, network, habitat, species, seed)
         {
         }
 
         public bool IsMated { get; private set; }
-
-        public override float Girdle => 1f;
 
         public override float CuticleCue => 1f;
 
@@ -38,12 +34,26 @@ namespace SynapseWorld.Organisms.Worm
 
         public void Inseminate() => IsMated = true;
 
+        public void VulvaAt(out Vector3 opening, out Vector3 outward, out int node)
+        {
+            var frame = Frame;
+            var at = WormAnatomy.Vulva * WormAnatomy.Segments;
+            node = Mathf.Min((int)at, WormAnatomy.Segments - 1);
+            var along = at - node;
+            var centre = Vector3.Lerp(frame.Nodes[node], frame.Nodes[node + 1], along);
+            var way = frame.Nodes[node + 1] - frame.Nodes[node];
+            // The belly is to the left of the way to the tail when Belly is positive.
+            outward = new Vector3(-way.z, 0f, way.x).normalized * Belly;
+            opening = centre + outward * Mathf.Lerp(frame.Radii[node], frame.Radii[node + 1], along);
+        }
+
         // He is put alongside, as in a mating assay, with his tail on her neck.
         public (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate)
         {
-            const int neck = 5;
-            var axis = AxisAt(neck);
-            var tail = Nodes[neck] + Vector3.Cross(Vector3.up, axis) * (Radii[neck] + Clearance);
+            const int neck = WormAnatomy.Segments / 5;
+            var axis = Posture.AxisAt(neck);
+            var frame = Frame;
+            var tail = frame.Nodes[neck] + Vector3.Cross(Vector3.up, axis) * (frame.Radii[neck] + Clearance);
             return (tail + axis * mate.BodyLength, axis);
         }
     }

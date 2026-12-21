@@ -12,8 +12,10 @@ namespace SynapseWorld.Organisms.Worm
         {
             Forward = CellGroups.OrEmpty(c, "command.forward");
             Reverse = CellGroups.OrEmpty(c, "command.reverse");
-            SteerDorsal = CellGroups.Named(c, "SMDDL", "SMDDR", "RMDDL", "RMDDR", "RMDL");
-            SteerVentral = CellGroups.Named(c, "SMDVL", "SMDVR", "RMDVL", "RMDVR", "RMDR");
+            HeadDorsal = CellGroups.Named(c, "RMDDL", "RMDDR", "RMDL");
+            HeadVentral = CellGroups.Named(c, "RMDVL", "RMDVR", "RMDR");
+            NeckDorsal = CellGroups.Named(c, "SMDDL", "SMDDR");
+            NeckVentral = CellGroups.Named(c, "SMDVL", "SMDVR");
             TouchAnterior = CellGroups.OrEmpty(c, "touch.anterior");
             TouchPosterior = CellGroups.OrEmpty(c, "touch.posterior");
             var harshCells = CellGroups.OrEmpty(c, "touch.harsh");
@@ -41,9 +43,8 @@ namespace SynapseWorld.Organisms.Worm
             VentralB = CellGroups.OrEmpty(c, "proprio.ventral");
             DorsalA = CellGroups.Named(c, "DA1", "DA2", "DA3", "DA4", "DA5", "DA6", "DA7", "DA8", "DA9");
             VentralA = CellGroups.Named(c, "VA1", "VA2", "VA3", "VA4", "VA5", "VA6", "VA7", "VA8", "VA9", "VA10", "VA11", "VA12");
-            // The eight anterior muscles of each quadrant bend the head and neck.
-            HeadDorsal = HeadMuscles(c, "MDL", "MDR");
-            HeadVentral = HeadMuscles(c, "MVL", "MVR");
+            MuscleDorsal = CellGroups.OrEmpty(c, "muscle.dorsal");
+            MuscleVentral = CellGroups.OrEmpty(c, "muscle.ventral");
         }
 
         // Command neurons of forward and backward crawling.
@@ -51,10 +52,14 @@ namespace SynapseWorld.Organisms.Worm
 
         public int[] Reverse { get; }
 
-        // Motor neurons of the head, by the side they bend it to.
-        public int[] SteerDorsal { get; }
+        // Motor neurons of the head (RMD) and of the neck (SMD), by the side they bend it to.
+        public int[] HeadDorsal { get; }
 
-        public int[] SteerVentral { get; }
+        public int[] HeadVentral { get; }
+
+        public int[] NeckDorsal { get; }
+
+        public int[] NeckVentral { get; }
 
         // Receptors. ASH and FLP answer more than one kind of stimulus, so each class is driven once, by its strongest.
         public int[] TouchAnterior { get; }
@@ -107,22 +112,10 @@ namespace SynapseWorld.Organisms.Worm
 
         public int[] VentralA { get; }
 
-        // Muscles of the head and neck.
-        public int[] HeadDorsal { get; }
+        // The body-wall muscles of the two sides.
+        public int[] MuscleDorsal { get; }
 
-        public int[] HeadVentral { get; }
-
-        private static int[] HeadMuscles(IConnectome c, string left, string right)
-        {
-            var names = new List<string>();
-            for (var m = 1; m <= 8; m++)
-            {
-                names.Add(left + m.ToString("00"));
-                names.Add(right + m.ToString("00"));
-            }
-
-            return CellGroups.Named(c, names.ToArray());
-        }
+        public int[] MuscleVentral { get; }
 
         private static int[] Shared(int[] a, int[] b)
         {

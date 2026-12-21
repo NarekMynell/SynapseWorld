@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using SynapseWorld.Habitat;
 using SynapseWorld.Neuro.Logic;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
@@ -11,6 +10,7 @@ namespace SynapseWorld.Organisms.Worm
     // by what they leave on the ground and knows one by the touch of her cuticle; nothing tells him which worm she is.
     internal sealed class MaleModel : WormModel, ISuitor, IMaleWormPose, IPairable
     {
+        private const int Last = WormAnatomy.Segments;
         // Males reverse more often on ground that holds ascr#3 evenly, from 1 pM (Srinivasan et al. 2008): the CEM answer
         // does not adapt away. Level felt, nM; current held per e-fold of concentration above it, and the answer to a
         // change, pA; receptor adaptation, s; the most a receptor current reaches, pA.
@@ -21,18 +21,13 @@ namespace SynapseWorld.Organisms.Worm
         private const float CemMostCurrent = 40f;
 
         private readonly IMaleTail _tail;
-        private readonly INeuralNetwork _network;
-        private readonly float _gain;
         private readonly int[] _cem;
         private SensoryFilter _cemFilter;
 
-        public MaleModel(IMaleTail tail, INeuralNetwork network, IEnvironmentProbe probe, IPheromoneRelease pheromones, IHabitatLayout layout, IHabitatItems items,
-            ISurface surface, SpeciesDefinition species, Vector3 position, Vector3? heading, int seed)
-            : base(network, probe, pheromones, layout, items, surface, species, position, heading, seed)
+        public MaleModel(IMaleTail tail, WormFlesh flesh, INeuralNetwork network, WormHabitat habitat, SpeciesDefinition species, int seed)
+            : base(flesh, network, habitat, species, seed)
         {
             _tail = tail;
-            _network = network;
-            _gain = species.SensoryGain;
             _cem = CellGroups.OrEmpty(network.Connectome, "mate.scent");
             AddChannel(new NeuralChannel("CEM", "ascarosides, male only", NeuralChannelKind.Sensory, _cem));
             AddChannel(new NeuralChannel("Rays", "touch of a body at the fan", NeuralChannelKind.Sensory, Cells(_tail.Rays)));
@@ -45,8 +40,6 @@ namespace SynapseWorld.Organisms.Worm
         public IMate Partner => _tail.Partner;
 
         public override string Condition => _tail.Condition;
-
-        public override float Girdle => 0.82f;
 
         // Males hold other males only a little (Weng et al. 2023).
         public override float CuticleCue => 0.1f;
@@ -61,14 +54,17 @@ namespace SynapseWorld.Organisms.Worm
 
         public void Meet(IReadOnlyList<IWormBody> worms) => _tail.Meet(worms, this);
 
+        // The fan grips the body it is pressed to; it does not slip over it.
+        public override bool Clings(int node) => node >= Last - 3 && _tail.Holds;
+
         // She is put alongside, with her neck at his tail.
         public (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate)
         {
             const float neck = 0.2f;
             const float aside = 0.06f;
-            var last = Nodes.Count - 1;
-            var axis = AxisAt(last);
-            return (Nodes[last] + Vector3.Cross(Vector3.up, axis) * aside + axis * (neck * mate.BodyLength), axis);
+            var axis = Posture.AxisAt(Last);
+            var nodes = Frame.Nodes;
+            return (nodes[Last] + Vector3.Cross(Vector3.up, axis) * aside + axis * (neck * mate.BodyLength), axis);
         }
 
         protected override float ExtraReversal => _tail.Backing;
@@ -90,10 +86,10 @@ namespace SynapseWorld.Organisms.Worm
             // mating his interest comes back as his answer to touch does.
             var held = Mathf.Log(1f + Ascaroside / CemFloor);
             var change = _cemFilter.LogContrast(Ascaroside, CemFloor, CemAdaptSeconds, dt);
-            var answer = Mathf.Clamp(_gain * _tail.Readiness * (CemHeld * held + CemChange * change), -CemMostCurrent, CemMostCurrent);
-            for (var i = 0; i < _cem.Length; i++) _network.SetDrive(_cem[i], answer);
+            var answer = Mathf.Clamp(SensoryGain * _tail.Readiness * (CemHeld * held + CemChange * change), -CemMostCurrent, CemMostCurrent);
+            for (var i = 0; i < _cem.Length; i++) Network.SetDrive(_cem[i], answer);
 
-            _tail.Sense(Nodes[Nodes.Count - 1], Radii[Nodes.Count - 2], dt);
+            _tail.Sense(Frame, dt);
             AddReading(new SensorReading("Touch at the tail", _tail.Contact * 100f, "%", _tail.Contact));
             AddReading(new SensorReading("Hermaphrodite cuticle", _tail.Cue * 100f, "%", _tail.Cue));
             AddReading(new SensorReading("Answer to a mate", _tail.Readiness * 100f, "%", _tail.Readiness));
@@ -101,7 +97,9 @@ namespace SynapseWorld.Organisms.Worm
 
         protected override void ActMore(float dt) => _tail.Act(dt);
 
-        protected override void HoldBody(Vector3[] nodes, float dt) => _tail.Hold(nodes, Radii[nodes.Length - 2], dt);
+        protected override void BendMore(float[] rest) => _tail.Bend(rest, Posture.Spacing);
+
+        protected override void CoupleMore(float dt) => _tail.Couple(Frame);
 
         protected override string Describe(string behaviour) => _tail.Describe(behaviour);
 

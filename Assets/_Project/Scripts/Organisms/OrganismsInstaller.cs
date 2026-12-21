@@ -23,7 +23,8 @@ namespace SynapseWorld.Organisms
             builder.Register<OrganismFactory>(Lifetime.Singleton).As<IOrganismFactory>();
             builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismContact>(Lifetime.Singleton).AsImplementedInterfaces();
-            builder.Register<WormMeeting>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<WormFactory>(Lifetime.Singleton).As<IWormFactory>();
+            builder.Register<WormMechanics>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<Matchmaker>(Lifetime.Singleton).As<IMatchmaker>();
             builder.Register<OrganismSensing>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismNeural>(Lifetime.Singleton).AsImplementedInterfaces();

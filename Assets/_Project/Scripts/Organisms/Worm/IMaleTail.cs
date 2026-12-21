@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace SynapseWorld.Organisms.Worm
 {
@@ -11,6 +10,9 @@ namespace SynapseWorld.Organisms.Worm
 
         // The mate he is joined to, or null.
         IMate Partner { get; }
+
+        // Whether the fan is pressed to a body or the spicules are in one.
+        bool Holds { get; }
 
         // How readily he answers a mate, 0..1.
         float Readiness { get; }
@@ -39,12 +41,15 @@ namespace SynapseWorld.Organisms.Worm
         // The worms in the tank, his own body among them.
         void Meet(IReadOnlyList<IWormBody> worms, IWormBody self);
 
-        void Sense(Vector3 tail, float radius, float dt);
+        void Sense(IWormFrame own, float dt);
 
         void Act(float dt);
 
-        // Keeps the tail on the body it is pressed to.
-        void Hold(Vector3[] nodes, float radius, float dt);
+        // Adds the curl of the tail to the bends asked of his joints.
+        void Bend(float[] rest, float spacing);
+
+        // Puts on his body and on the one he holds what keeps them together.
+        void Couple(IWormFrame own);
 
         // What he is doing with another worm, or the given words when he is not.
         string Describe(string otherwise);
