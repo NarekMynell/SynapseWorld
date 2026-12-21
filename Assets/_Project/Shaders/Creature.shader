@@ -42,6 +42,7 @@ Shader "SynapseWorld/Creature"
         UNITY_INSTANCING_BUFFER_END(SWInstance)
 
         #include "Include/SWCommon.hlsl"
+        #include "Include/SWInstances.hlsl"
 
         void SWDeform(inout float3 positionOS, float3 normalOS, float4 color, float4 instanceParams) {}
         ENDHLSL

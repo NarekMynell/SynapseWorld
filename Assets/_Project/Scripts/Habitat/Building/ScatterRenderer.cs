@@ -7,7 +7,7 @@ using VContainer.Unity;
 namespace SynapseWorld.Habitat.Building
 {
     // Draws every scattered instance set with GPU instancing, skipping batches outside the camera frustum.
-    internal sealed class ScatterRenderer : IInstancedScatter, ILateTickable
+    internal sealed class ScatterRenderer : IInstancedScatter, ILateTickable, IDisposable
     {
         private const float CellSize = 30f;
         private const float NearDistance = 22f;
@@ -58,8 +58,14 @@ namespace SynapseWorld.Habitat.Building
                 var batch = _batches[i];
                 if (!GeometryUtility.TestPlanesAABB(_planes, batch.Bounds)) continue;
                 var close = batch.Near != null && batch.Place.SqrDistance(_camera.transform.position) < NearDistance * NearDistance;
-                Graphics.RenderMeshInstanced(batch.Parameters, close ? batch.Near : batch.Mesh, 0, batch.Matrices);
+                Graphics.RenderMeshPrimitives(batch.Parameters, close ? batch.Near : batch.Mesh, 0, batch.Count);
             }
+        }
+
+        public void Dispose()
+        {
+            foreach (var batch in _batches) batch.Dispose();
+            _batches.Clear();
         }
 
         private static int CellKey(Matrix4x4 m)

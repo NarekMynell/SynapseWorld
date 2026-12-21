@@ -1,5 +1,5 @@
 // Procedural natural surfaces (soil, sand, rock, leaves, bark, fruit, biofilm). Detail is computed per pixel in world
-// millimetres, so it stays sharp at macro magnification. Instanced draws pass a tint and a seed per instance.
+// millimetres, so it stays sharp at macro magnification. Instanced draws carry a tint and a seed per instance.
 Shader "SynapseWorld/Nature"
 {
     Properties
@@ -60,17 +60,18 @@ Shader "SynapseWorld/Nature"
         UNITY_INSTANCING_BUFFER_END(SWInstance)
 
         #include "Include/SWCommon.hlsl"
+        #include "Include/SWInstances.hlsl"
 
         // Vertex colour red is the bending weight: 0 at the anchored base, 1 at the free tip.
         void SWDeform(inout float3 positionOS, float3 normalOS, float4 color, float4 instanceParams)
         {
             if (_WindAmplitude <= 0.0) return;
-            float3 anchorWS = TransformObjectToWorld(float3(0, 0, 0));
+            float3 anchorWS = SWObjectToWorld(float3(0, 0, 0));
             float phase = dot(anchorWS.xz, float2(0.071, 0.053)) + instanceParams.x * 6.2831;
             float t = _Time.y * _WindFrequency * 6.2831;
             float gust = 0.55 + 0.45 * sin(t * 0.23 + anchorWS.x * 0.01);
             float sway = (sin(t + phase) * 0.65 + sin(t * 2.31 + phase * 1.7) * 0.35) * (0.25 + _SW_Wind.w * gust);
-            float3 windOS = mul((float3x3)GetWorldToObjectMatrix(), normalize(_SW_Wind.xyz + float3(0.0001, 0, 0)));
+            float3 windOS = SWWorldToObjectDirection(normalize(_SW_Wind.xyz + float3(0.0001, 0, 0)));
             float weight = color.r * color.r;
             positionOS += windOS * sway * _WindAmplitude * weight;
             positionOS.y -= abs(sway) * _WindAmplitude * weight * 0.25;
@@ -93,6 +94,7 @@ Shader "SynapseWorld/Nature"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:SWSetupScatter
 
             #include "Include/SWLitPasses.hlsl"
 
@@ -265,6 +267,7 @@ Shader "SynapseWorld/Nature"
             #pragma fragment SWShadowFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:SWSetupScatter
             #include "Include/SWLitPasses.hlsl"
             void SWSurface(Varyings input, inout SWSurfaceOutput o) {}
             ENDHLSL
@@ -283,6 +286,7 @@ Shader "SynapseWorld/Nature"
             #pragma vertex SWForwardVertex
             #pragma fragment SWDepthFragment
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:SWSetupScatter
             #include "Include/SWLitPasses.hlsl"
             void SWSurface(Varyings input, inout SWSurfaceOutput o) {}
             ENDHLSL
@@ -300,6 +304,7 @@ Shader "SynapseWorld/Nature"
             #pragma vertex SWForwardVertex
             #pragma fragment SWDepthNormalsFragment
             #pragma multi_compile_instancing
+            #pragma instancing_options procedural:SWSetupScatter
             #include "Include/SWLitPasses.hlsl"
             void SWSurface(Varyings input, inout SWSurfaceOutput o) {}
             ENDHLSL

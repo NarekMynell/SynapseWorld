@@ -2,7 +2,8 @@
 #define SW_LIT_PASSES_INCLUDED
 
 // Shared vertex and fragment programs for the project's lit shaders. A shader defines, before including this file:
-//   the UnityPerMaterial CBUFFER, an instancing buffer SWInstance with _InstanceColor and _InstanceParams,
+//   the UnityPerMaterial CBUFFER, an instancing buffer SWInstance with _InstanceColor and _InstanceParams (and includes
+//   SWInstances.hlsl after it),
 //   void SWDeform(inout float3 positionOS, float3 normalOS, float4 color, float4 instanceParams) and
 //   void SWSurface(Varyings input, inout SWSurfaceOutput o).
 
@@ -63,8 +64,8 @@ Varyings SWBuildVaryings(Attributes input)
     float3 positionOS = input.positionOS.xyz;
     SWDeform(positionOS, input.normalOS, input.color, instanceParams);
 
-    output.positionWS = TransformObjectToWorld(positionOS);
-    output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    output.positionWS = SWObjectToWorld(positionOS);
+    output.normalWS = SWObjectToWorldNormal(input.normalOS);
     output.positionCS = TransformWorldToHClip(output.positionWS);
     output.uv = input.uv;
     output.color = input.color;
