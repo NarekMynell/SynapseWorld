@@ -111,22 +111,15 @@ namespace SynapseWorld.Neuro.Display
                         }
                     }
                 }
-                else if (_connectome.Chemical.EntryCount > MaxWiringSegments)
+                else if (_connectome is ISynapseHandover wiring && (_connectome.Chemical.EntryCount > MaxWiringSegments || _connectome.Chemical.EntryCount == 0))
                 {
-                    // Too many connections to draw one by one, and no fibre shapes published: each cell gets one line
-                    // to the partner it is most strongly wired to. That is a reading of the wiring, not a neurite.
-                    var chemical = _connectome.Chemical;
+                    // Too many connections to draw one by one, or none left in main memory, and no fibre shapes
+                    // published: each cell gets one line to the partner it is most strongly wired to. That is a reading
+                    // of the wiring, not a neurite.
+                    var strongest = wiring.StrongestPartner;
                     for (var pre = 0; pre < n; pre++)
                     {
-                        var best = -1;
-                        var weight = 0;
-                        for (var k = chemical.RowStart[pre]; k < chemical.RowStart[pre + 1]; k++)
-                        {
-                            if (Mathf.Abs(chemical.Weights[k]) <= weight) continue;
-                            weight = Mathf.Abs(chemical.Weights[k]);
-                            best = chemical.Targets[k];
-                        }
-
+                        var best = strongest[pre];
                         if (best < 0) continue;
                         points.Add(new Vector4(cells.X[pre], cells.Y[pre], cells.Z[pre], pre));
                         points.Add(new Vector4(cells.X[best], cells.Y[best], cells.Z[best], pre));

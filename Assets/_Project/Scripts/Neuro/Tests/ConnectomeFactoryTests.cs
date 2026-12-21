@@ -33,6 +33,32 @@ namespace SynapseWorld.Neuro.Tests
         }
 
         [Test]
+        public void HandedOverConnections_LeaveTheStrongestPartnerOfEachCell()
+        {
+            var worm = ConnectomeFiles.Load("celegans");
+            var handover = (ISynapseHandover)worm;
+            var entries = worm.Chemical.EntryCount;
+            var avbl = System.Array.IndexOf(worm.Cells.Names, "AVBL");
+            var best = -1;
+            var most = 0;
+            for (var k = worm.Chemical.RowStart[avbl]; k < worm.Chemical.RowStart[avbl + 1]; k++)
+            {
+                if (System.Math.Abs(worm.Chemical.Weights[k]) <= most) continue;
+                most = System.Math.Abs(worm.Chemical.Weights[k]);
+                best = worm.Chemical.Targets[k];
+            }
+
+            handover.TakeChemical(out var rowStart, out var targets, out var weights);
+
+            Assert.That(targets.Length, Is.EqualTo(entries));
+            Assert.That(weights.Length, Is.EqualTo(entries));
+            Assert.That(rowStart[worm.CellCount], Is.EqualTo(entries));
+            Assert.That(worm.Chemical.EntryCount, Is.Zero);
+            Assert.That(worm.Chemical.RowCount, Is.EqualTo(worm.CellCount));
+            Assert.That(handover.StrongestPartner[avbl], Is.EqualTo(best));
+        }
+
+        [Test]
         public void GapJunctions_AreSymmetric()
         {
             var worm = ConnectomeFiles.Load("celegans");

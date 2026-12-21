@@ -254,21 +254,28 @@ namespace SynapseWorld.Neuro.Gpu
             for (var i = 0; i < monitored.Count; i++) _monitorCells[i] = monitored[i];
             _rateStaging = new float[animals * _drives];
 
-            var chemical = connectome.Chemical;
-            var rowStart = new uint[_cells + 1];
-            for (var i = 0; i <= _cells; i++) rowStart[i] = (uint)chemical.RowStart[i];
-            var edges = new NativeArray<uint>(chemical.EntryCount, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
-            for (var k = 0; k < chemical.EntryCount; k++)
+            // The connections go to the graphics card and stay only there: a connectome that can hand them over does,
+            // and they are packed where they lie instead of in a second copy.
+            int[] rowStart, edges, weights;
+            if (connectome is ISynapseHandover wiring)
             {
-                var weight = Mathf.Clamp(chemical.Weights[k], -MaxSynapseCount, MaxSynapseCount);
-                edges[k] = ((uint)weight << 18) | (uint)chemical.Targets[k];
+                wiring.TakeChemical(out rowStart, out edges, out weights);
             }
+            else
+            {
+                rowStart = connectome.Chemical.RowStart;
+                edges = (int[])connectome.Chemical.Targets.Clone();
+                weights = connectome.Chemical.Weights;
+            }
+
+            // Each connection as the shader reads it: its signed count of synapses above the cell it ends on.
+            for (var k = 0; k < edges.Length; k++)
+                edges[k] = (int)(((uint)Mathf.Clamp(weights[k], -MaxSynapseCount, MaxSynapseCount) << 18) | (uint)edges[k]);
 
             _rowStart = Buffer(rowStart.Length, sizeof(uint));
             _rowStart.SetData(rowStart);
             _edges = Buffer(edges.Length, sizeof(uint));
             _edges.SetData(edges);
-            edges.Dispose();
             _cellSlots = Buffer(_cells, sizeof(int) * 2);
             _cellSlots.SetData(_slots);
             _rates = Buffer(_rateStaging.Length, sizeof(float));
