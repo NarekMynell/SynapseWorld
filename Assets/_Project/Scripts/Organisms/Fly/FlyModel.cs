@@ -152,6 +152,8 @@ namespace SynapseWorld.Organisms.Fly
 
         public float Girth => FlyAnatomy.BodyGirth;
 
+        public float Breadth => 1.2f;
+
         // Head and thorax, and the abdomen behind them.
         public int Outline(Vector3[] points)
         {

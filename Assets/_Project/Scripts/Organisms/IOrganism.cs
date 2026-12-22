@@ -31,6 +31,15 @@ namespace SynapseWorld.Organisms
 
         Bounds Bounds { get; }
 
+        // The body as a chain of points from one end to the other. Fills the buffer and returns how many it wrote.
+        int Outline(Vector3[] points);
+
+        // Radius of the body itself round that chain, mm.
+        float Girth { get; }
+
+        // How far the animal reaches from the chain with all that is drawn of it, mm: legs, a beating tail, cilia.
+        float Breadth { get; }
+
         // Adds the meshes the animal is drawn with, as they are posed now.
         void AppendShapes(List<DrawnShape> shapes);
     }

@@ -46,6 +46,9 @@ namespace SynapseWorld.Organisms.Core
         // Radius of those spheres, mm.
         float Girth { get; }
 
+        // See IOrganism.
+        float Breadth { get; }
+
         // Another body is in the way by this much. Animals that crawl over each other ignore it.
         void GiveWay(Vector3 offset);
 

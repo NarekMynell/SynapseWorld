@@ -326,6 +326,8 @@ namespace SynapseWorld.Organisms.Worm
 
         public float Girth => WormAnatomy.BodyRadius;
 
+        public float Breadth => _radii[Last / 2];
+
         public int Outline(Vector3[] points)
         {
             var count = Mathf.Min(points.Length, 13);

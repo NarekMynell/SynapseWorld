@@ -168,6 +168,8 @@ namespace SynapseWorld.Organisms.Ciona
 
         public float Girth => BodyRadius;
 
+        public float Breadth => 0.22f;
+
         // Trunk, and the tail behind it.
         public int Outline(Vector3[] points)
         {

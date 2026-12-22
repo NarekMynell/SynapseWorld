@@ -8,7 +8,10 @@ float _SW_WaterLevel;     // world Y of the pool surface
 float4 _SW_PoolBounds;    // xMin, zMin, xMax, zMax of the pool
 float _SW_Caustics;       // caustic intensity under water
 float _SW_XRay;           // 0..1: world fades while the nervous-system view is on
-float4 _SW_Subject;       // xyz the pinned animal, w the radius kept clear of foliage in front of it (0: off)
+#define SW_BODY_POINTS 13
+float4 _SW_Subject;       // xyz the pinned animal, w the radius round it within which all of it lies (0: off)
+float4 _SW_Body[SW_BODY_POINTS]; // xyz its body from one end to the other
+float4 _SW_BodySize;      // x radius of the body itself, y how far the animal reaches from there with its legs or tail
 float4 _SW_NearFade;      // x, y: distances from the lens between which a surface dissolves as it comes closer
 float4 _SW_Beam;          // xyz a point the experimenter's light beam goes through, w one over its radius squared
 float4 _SW_BeamColour;    // in the units of the lamp's colour; black while there is no beam
@@ -37,30 +40,44 @@ void SWNearFade(float3 positionWS, float4 positionCS, bool animal)
 }
 
 // Whatever stands between the camera and the pinned animal dissolves where it hides the animal, so a leaf, a frond
-// or a bank never covers the animal being watched. The hole follows the cone the animal fills as seen from the lens:
-// it is never wider on screen than the animal itself, and only a thin rim of it is dithered, since a wide band of
-// partial dither reads as a screen-door pattern. A dither rather than a fade, so it costs no blending.
+// or a bank never covers the animal being watched. The hole follows the body as it lies: it opens only where the line
+// of sight goes on into the animal, and only a thin rim of it is dithered, since a wide band of partial dither reads as
+// a screen-door pattern. A dither rather than a fade, so it costs no blending.
 void SWCutaway(float3 positionWS, float3 normalWS, float4 positionCS, bool ground)
 {
     SWNearFade(positionWS, positionCS, false);
-    float noise = SWDither(positionCS);
-    float3 toFragment = positionWS - _WorldSpaceCameraPos;
     if (_SW_Subject.w <= 0.0) return;
-    // What an animal stands on is never cut, or the hole would open onto the void beneath it: the soil only where it
-    // rises well above the animal, as a bank does, and anything else, such as a stone in front of it, only above the
-    // animal's middle or to its side.
-    if ((ground || normalWS.y > 0.5) && positionWS.y < _SW_Subject.y + (ground ? _SW_Subject.w * 0.5 : 0.0)) return;
+    // The soil an animal stands on is never cut, or the hole would open onto the void beneath it: only where it rises
+    // well above the animal, as a bank does. Anything else that could bear it opens no wider than the body itself.
+    bool bears = normalWS.y > 0.5 && positionWS.y < _SW_Subject.y;
+    if (ground && positionWS.y < _SW_Subject.y + _SW_Subject.w * 0.5) return;
+    float3 toFragment = positionWS - _WorldSpaceCameraPos;
+    float reach = max(length(toFragment), 1e-5);
+    float3 look = toFragment / reach;
+    // Most of the picture is nowhere near the animal, or lies behind it.
     float3 toSubject = _SW_Subject.xyz - _WorldSpaceCameraPos;
-    float range = max(length(toSubject), 1e-4);
-    float3 dir = toSubject / range;
-    float along = dot(toFragment, dir);
-    float r = _SW_Subject.w;
-    // In front of the animal and up to its own body: a blade it stands among is looked through as well.
-    float inFront = saturate((range - r * 0.1 - along) / (r * 0.1)) * step(0.0, along);
-    float cone = r * along / range;
-    float across = length(toFragment - dir * along);
-    float inside = 1.0 - smoothstep(cone * 0.82, cone, across);
-    clip(noise - inFront * inside * 0.999);
+    float abreast = dot(toSubject, look);
+    float3 past = toSubject - look * abreast;
+    if (reach > abreast + _SW_Subject.w || dot(past, past) > _SW_Subject.w * _SW_Subject.w) return;
+
+    float hides = 0.0;
+    [loop] for (int i = 1; i < SW_BODY_POINTS; i++)
+    {
+        // The point of this stretch of the body that the line of sight passes closest to.
+        float3 from = _SW_Body[i - 1].xyz - _WorldSpaceCameraPos;
+        float3 stretch = _SW_Body[i].xyz - _SW_Body[i - 1].xyz;
+        float turn = dot(look, stretch);
+        float t = saturate((turn * dot(look, from) - dot(stretch, from)) / max(dot(stretch, stretch) - turn * turn, 1e-8));
+        float3 nearest = from + stretch * t;
+        float depth = dot(nearest, look);
+        // A little wider than the animal, by some pixels at any distance, so that its edge is seen.
+        float edge = bears ? _SW_BodySize.x * 0.9 : _SW_BodySize.y * 1.15 + depth * 0.004;
+        float inside = 1.0 - smoothstep(edge * 0.8, edge, length(nearest - look * depth));
+        // Up to its own body: a blade it stands among is looked through as well.
+        hides = max(hides, inside * saturate((depth - reach) / (_SW_BodySize.x * 0.5) - 1.0));
+    }
+
+    clip(SWDither(positionCS) - hides * 0.999);
 }
 
 // A pixel that is not a number is one pixel until bloom and the lens blur spread it over the whole picture. The test

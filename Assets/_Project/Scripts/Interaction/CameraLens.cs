@@ -1,3 +1,4 @@
+using SynapseWorld.Organisms;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -19,12 +20,18 @@ namespace SynapseWorld.Interaction
         // Pixels the reach of the occlusion covers at which it is asked for, and under which it no longer is.
         private const float OcclusionFrom = 2f;
         private const float OcclusionUntil = 1.7f;
+        // As many as the shader takes (SWCommon.hlsl).
+        private const int BodyPoints = 13;
         private static readonly int SubjectId = Shader.PropertyToID("_SW_Subject");
+        private static readonly int BodyId = Shader.PropertyToID("_SW_Body");
+        private static readonly int BodySizeId = Shader.PropertyToID("_SW_BodySize");
         private static readonly int NearFadeId = Shader.PropertyToID("_SW_NearFade");
 
         private readonly Camera _camera;
         private readonly DepthOfField _depthOfField;
         private readonly ScreenSpaceAmbientOcclusionVolumeOverride _noOcclusion;
+        private readonly Vector3[] _outline = new Vector3[BodyPoints];
+        private readonly Vector4[] _body = new Vector4[BodyPoints];
         private float _occlusionReach;
         private float _focus;
         private float _strength;
@@ -44,16 +51,17 @@ namespace SynapseWorld.Interaction
             _noOcclusion.active = false;
         }
 
-        public void Look(Vector3 subject, float subjectRadius, float distance, float seconds)
+        public void Look(IOrganism watched, float distance, float seconds)
         {
             _camera.nearClipPlane = Mathf.Clamp(distance * 0.02f, 0.003f, 2f);
             _camera.farClipPlane = Mathf.Max(900f, distance * 30f);
 
             // Whatever would brush the lens dissolves before it fills the picture, so the camera never looks at the
             // inside of a stone or a leaf. In front of an animal the cleared space reaches further.
-            var animal = subjectRadius > 0f;
-            Shader.SetGlobalVector(NearFadeId, animal ? new Vector4(distance * 0.1f, distance * 0.3f, 0f, 0f) : new Vector4(distance * 0.03f, distance * 0.09f, 0f, 0f));
-            Shader.SetGlobalVector(SubjectId, animal ? new Vector4(subject.x, subject.y, subject.z, subjectRadius) : Vector4.zero);
+            var animal = watched != null;
+            Shader.SetGlobalVector(NearFadeId, animal ? new Vector4(distance * 0.2f, distance * 0.26f, 0f, 0f) : new Vector4(distance * 0.06f, distance * 0.08f, 0f, 0f));
+            if (animal) KeepInSight(watched);
+            else Shader.SetGlobalVector(SubjectId, Vector4.zero);
 
             ReachOcclusion(distance);
             if (_depthOfField == null) return;
@@ -73,6 +81,20 @@ namespace SynapseWorld.Interaction
             _depthOfField.focusDistance.Override(_focus);
             _depthOfField.focalLength.Override(focal);
             _depthOfField.aperture.Override(fNumber);
+        }
+
+        private void KeepInSight(IOrganism watched)
+        {
+            var middle = watched.Position;
+            Shader.SetGlobalVector(SubjectId, new Vector4(middle.x, middle.y, middle.z, Mathf.Max(0.25f, watched.Species.BodyLength * 0.75f)));
+            var count = watched.Outline(_outline);
+            for (var i = 0; i < BodyPoints; i++)
+            {
+                _body[i] = _outline[Mathf.Min(i, count - 1)];
+            }
+
+            Shader.SetGlobalVectorArray(BodyId, _body);
+            Shader.SetGlobalVector(BodySizeId, new Vector4(Mathf.Min(watched.Girth, watched.Breadth), watched.Breadth, 0f, 0f));
         }
 
         private void ReachOcclusion(float distance)

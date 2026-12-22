@@ -134,6 +134,8 @@ namespace SynapseWorld.Organisms.Platynereis
 
         public float Girth => BodyRadius;
 
+        public float Breadth => 0.13f;
+
         public int Outline(Vector3[] points)
         {
             points[0] = _body.Position;

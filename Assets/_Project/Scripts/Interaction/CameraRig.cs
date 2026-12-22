@@ -340,15 +340,13 @@ namespace SynapseWorld.Interaction
 
             var subject = _followed ?? _attended;
             var depth = _distance;
-            var radius = 0f;
-            if (_followed != null) radius = Mathf.Max(0.25f, _followed.Species.BodyLength * 0.75f);
             if (subject != null)
             {
                 var ahead = Vector3.Dot(subject.Position - eye, forward);
                 if (ahead > 0f) depth = ahead;
             }
 
-            _lens.Look(subject != null ? subject.Position : _centre, radius, depth, dt);
+            _lens.Look(_followed, depth, dt);
         }
 
         // A free view stays above the soil: turned down to it, it slides along the ground instead of going under.

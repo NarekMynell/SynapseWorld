@@ -50,6 +50,10 @@ namespace SynapseWorld.Organisms.Core
 
         public Bounds Bounds => Model.Bounds;
 
+        public float Girth => Model.Girth;
+
+        public float Breadth => Model.Breadth;
+
         public IReadOnlyList<NeuralChannel> Channels => Model.Channels;
 
         public INeuralDisplaySubject Display => this;
@@ -67,6 +71,8 @@ namespace SynapseWorld.Organisms.Core
         public Bounds WorldBounds => Model.Bounds;
 
         public void AppendShapes(List<DrawnShape> shapes) => View.AppendShapes(shapes);
+
+        public int Outline(Vector3[] points) => Model.Outline(points);
 
         public void Touch(Vector3 point, float force) => Model.Touch(point, force);
 
