@@ -11,8 +11,12 @@ namespace SynapseWorld.Habitat.Fields
         private readonly List<Vector3> _centres = new List<Vector3>();
         private readonly List<Vector2> _sizes = new List<Vector2>();
 
+        public float Tallest { get; private set; }
+
         public void Add(Vector3 centre, float radius, float halfHeight)
         {
+            // A bump touches the ground, so all of it can stand above it and no more than that.
+            Tallest = Mathf.Max(Tallest, 2f * halfHeight);
             var index = _centres.Count;
             _centres.Add(centre);
             _sizes.Add(new Vector2(radius, halfHeight));
@@ -55,6 +59,7 @@ namespace SynapseWorld.Habitat.Fields
             _cells.Clear();
             _centres.Clear();
             _sizes.Clear();
+            Tallest = 0f;
         }
 
         private static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;

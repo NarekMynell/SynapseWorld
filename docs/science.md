@@ -330,6 +330,7 @@ glass included; a footing that turns more than 100° within 2 mm of walking is t
 fly walks along it (upward if it was heading across). The water film carries a fly at 0.3 of its traction. A flight is
 a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no flight steering.
 
+The edge of a blade or the rim of a leaf that passes up to 0.6 mm beside the middle of the body is still held by the feet.
 A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the
 velocity it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells
 it to take off; what it feels does. The antennae report the air relative to the fly, so its own fall (up to about 1 m/s

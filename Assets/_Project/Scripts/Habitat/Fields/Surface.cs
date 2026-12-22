@@ -24,17 +24,27 @@ namespace SynapseWorld.Habitat.Fields
         public bool Cast(Vector3 origin, Vector3 direction, float distance, bool waterCarries, out SurfaceContact contact)
         {
             contact = default;
-            var found = Physics.Raycast(origin, direction, out var hit, distance, _solid, QueryTriggerInteraction.Ignore);
+            // Relief has no collider: a ray that ends inside a cushion of moss finds it by the ground the moss lies on.
+            var down = direction.y < -FlatNormal;
+            var found = Physics.Raycast(origin, direction, out var hit, down ? distance - _relief.Tallest / direction.y : distance, _solid,
+                QueryTriggerInteraction.Ignore);
+            var reach = hit.distance;
             if (found)
             {
                 var point = hit.point;
-                if (direction.y < -FlatNormal && hit.normal.y > FlatNormal) point.y = _relief.Top(point.x, point.z, point.y);
-                contact = new SurfaceContact(point, hit.normal, SurfaceMedium.Solid, hit.collider);
+                if (down && hit.normal.y > FlatNormal)
+                {
+                    point.y = _relief.Top(point.x, point.z, point.y);
+                    reach = (point.y - origin.y) / direction.y;
+                }
+
+                found = reach <= distance;
+                if (found) contact = new SurfaceContact(point, hit.normal, SurfaceMedium.Solid, hit.collider);
             }
 
             if (!waterCarries || direction.y >= 0f || origin.y < _layout.WaterLevel) return found;
             var along = (origin.y - _layout.WaterLevel) / -direction.y;
-            if (along > distance || found && along >= hit.distance) return found;
+            if (along > distance || found && along >= reach) return found;
             var wet = origin + direction * along;
             if (!_layout.IsInPool(wet.x, wet.z)) return found;
             contact = new SurfaceContact(wet, Vector3.up, SurfaceMedium.Water, null);

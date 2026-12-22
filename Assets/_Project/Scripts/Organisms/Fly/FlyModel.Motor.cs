@@ -33,6 +33,8 @@ namespace SynapseWorld.Organisms.Fly
         private const float StrideLength = 1.9f;
         private const float SwingFraction = 0.42f;
         private const float BodyRadius = 0.9f;
+        // How far to the side of its middle a fly finds a hold for its feet, mm.
+        private const float StanceRadius = 0.6f;
         // How far below the reach of its proboscis a fly can bring its mouth by bowing, mm, and how fast it bows.
         private const float DeepestReach = 0.3f;
         private const float BowSpeed = 60f;
@@ -278,18 +280,15 @@ namespace SynapseWorld.Organisms.Fly
                 return true;
             }
 
-            if (_surface.Cast(_position + step + up * 0.5f, -up, reach + 1.6f, true, out var ground))
+            var over = _position + step;
+            if (_surface.Cast(over + up * 0.5f, -up, reach + 1.6f, true, out var ground))
             {
-                if (AlongThinFooting(ground, forward, step.magnitude, reach)) return true;
-                var targetUp = Vector3.Slerp(up, ground.Normal, 1f - Mathf.Exp(-dt / 0.06f)).normalized;
-                _rotation = Quaternion.FromToRotation(up, targetUp) * _rotation;
-                _position = ground.Point + targetUp * reach;
-                _underfoot = ground.Medium;
+                if (!AlongThinFooting(ground, forward, step.magnitude, reach)) StandOn(ground, up, reach, dt);
                 return true;
             }
 
             // Past an edge: the surface continues round the corner, under where the fly was heading.
-            var under = _position + step + forward * 0.4f - up * (reach + 0.6f);
+            var under = over + forward * 0.4f - up * (reach + 0.6f);
             if (_surface.Cast(under, -forward, 1.8f, false, out var side))
             {
                 _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(-up, side.Normal).normalized, side.Normal);
@@ -299,8 +298,23 @@ namespace SynapseWorld.Organisms.Fly
                 return true;
             }
 
+            // The edge of a blade or the rim of a leaf passes beside the middle of the body: the feet have hold of it.
+            if (_surface.Sweep(over + up * 0.3f, over - up * reach, StanceRadius, out _, out var hold))
+            {
+                if (!AlongThinFooting(hold, forward, step.magnitude, reach)) StandOn(hold, up, reach, dt);
+                return true;
+            }
+
             Fall();
             return false;
+        }
+
+        private void StandOn(SurfaceContact footing, Vector3 up, float reach, float dt)
+        {
+            var targetUp = Vector3.Slerp(up, footing.Normal, 1f - Mathf.Exp(-dt / 0.06f)).normalized;
+            _rotation = Quaternion.FromToRotation(up, targetUp) * _rotation;
+            _position = footing.Point + targetUp * reach;
+            _underfoot = footing.Medium;
         }
 
         private void NewFooting(Vector3 normal)
@@ -483,7 +497,10 @@ namespace SynapseWorld.Organisms.Fly
 
             if (_surface.Sweep(_position, next, BodyRadius, out _, out var contact))
             {
-                Land(contact.Point, contact.Normal, forward, contact.Medium);
+                // The sweep meets what has a collider; moss on the ground has none and carries the fly all the same.
+                var lands = contact.Point;
+                if (contact.Normal.y > 0.5f && _surface.Cast(lands + Vector3.up * BodyRadius, Vector3.down, 2f * BodyRadius, false, out var lying)) lands = lying.Point;
+                Land(lands, contact.Normal, forward, contact.Medium);
                 return;
             }
 
@@ -493,7 +510,7 @@ namespace SynapseWorld.Organisms.Fly
                 return;
             }
 
-            var soil = _layout.GroundHeight(next.x, next.z);
+            var soil = _surface.Ground(next, 0f);
             if (next.y - BodyRadius < soil)
             {
                 Land(new Vector3(next.x, soil, next.z), Vector3.up, forward, SurfaceMedium.Solid);
