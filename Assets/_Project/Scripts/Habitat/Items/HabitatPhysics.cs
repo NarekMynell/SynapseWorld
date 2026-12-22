@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -21,7 +22,8 @@ namespace SynapseWorld.Habitat.Items
         private const float Step = 1f / 240f;
         private const int MaxStepsPerFrame = 10;
         private const float SettleSeconds = 2.5f;
-        private const float SettleFrameMilliseconds = 12f;
+        // Of each frame while the tank is being built; only the panel that covers it is drawn beside.
+        private const float SettleFrameMilliseconds = 28f;
         private const float WaterDrag = 14f;
 
         private readonly IHabitatLayout _layout;
@@ -128,7 +130,7 @@ namespace SynapseWorld.Habitat.Items
             Follow();
         }
 
-        public async UniTask SettleAsync(CancellationToken cancellationToken)
+        public async UniTask SettleAsync(IProgress<float> progress, CancellationToken cancellationToken)
         {
             foreach (var body in _bodies) Wake(body);
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -138,6 +140,7 @@ namespace SynapseWorld.Habitat.Items
                 Quieten(t / SettleSeconds);
                 Follow(false);
                 if (watch.Elapsed.TotalMilliseconds < SettleFrameMilliseconds) continue;
+                progress?.Report(t / SettleSeconds);
                 await UniTask.Yield(cancellationToken);
                 watch.Restart();
             }

@@ -51,7 +51,7 @@ namespace SynapseWorld.Habitat.Building
 
         public void LateTick()
         {
-            if (_camera == null) return;
+            if (_camera == null || !_camera.isActiveAndEnabled) return;
             GeometryUtility.CalculateFrustumPlanes(_camera, _planes);
             for (var i = 0; i < _batches.Count; i++)
             {

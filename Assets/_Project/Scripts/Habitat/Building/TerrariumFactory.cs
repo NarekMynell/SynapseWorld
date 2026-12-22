@@ -61,7 +61,7 @@ namespace SynapseWorld.Habitat.Building
             _foliageLayer = LayerMask.NameToLayer(HabitatLayers.Foliage);
         }
 
-        public async UniTask BuildAsync(CancellationToken cancellationToken)
+        public async UniTask BuildAsync(IProgress<float> progress, CancellationToken cancellationToken)
         {
             _random = new Random(_config.Seed);
             BuildTank();
@@ -83,7 +83,7 @@ namespace SynapseWorld.Habitat.Building
             ScatterLitter();
             ScatterTwigs();
             Physics.SyncTransforms();
-            await _settling.SettleAsync(cancellationToken);
+            await _settling.SettleAsync(progress, cancellationToken);
             PlaceYeast();
             BakeReflections();
         }
@@ -189,7 +189,10 @@ namespace SynapseWorld.Habitat.Building
             mesh.RecalculateBounds();
             var go = Owned(new GameObject("Terrain") { layer = _layer });
             go.AddComponent<MeshFilter>().sharedMesh = Own(mesh);
-            go.AddComponent<MeshRenderer>().sharedMaterial = _materials.Surface(SurfaceKind.Soil);
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _materials.Surface(SurfaceKind.Soil);
+            // Nowhere is it steep enough to shade itself, and the cut faces around it shade the bench.
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
 
             BuildSoilProfile(nx, nz, vertices);
@@ -591,6 +594,7 @@ namespace SynapseWorld.Habitat.Building
             var nearGrain = Own(NatureShapes.Grain(3, 2));
             var grains = NewSet();
             var sand = NewSet();
+            var turns = new Random(_config.Seed + 1);
             var bounds = _layout.Interior;
             for (var i = 0; i < 16000; i++)
             {
@@ -600,7 +604,7 @@ namespace SynapseWorld.Habitat.Building
                 var size = submerged ? 0.15f + (float)_random.NextDouble() * 0.3f : 0.15f + (float)Math.Pow(_random.NextDouble(), 2.5) * 0.9f;
                 var p = new Vector3(x, _layout.GroundHeight(x, z) - size * 0.35f, z);
                 var set = submerged ? sand : grains;
-                set.Matrices.Add(Matrix4x4.TRS(p, UnityEngine.Random.rotationUniform, new Vector3(size, size * 0.8f, size)));
+                set.Matrices.Add(Matrix4x4.TRS(p, AnyWayUp(turns), new Vector3(size, size * 0.8f, size)));
                 var shade = 0.75f + (float)_random.NextDouble() * 0.5f;
                 set.Colours.Add(new Vector4(shade, shade * (0.95f + (float)_random.NextDouble() * 0.1f), shade * 0.95f, 1f));
                 set.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
@@ -645,6 +649,16 @@ namespace SynapseWorld.Habitat.Building
                     Strew("Pebble", parent, pebble, solid, set.Matrices[i], size, 2.6f, 2.1f * size * size * size, slots[i]);
                 }
             }
+        }
+
+        // Every orientation is as likely as every other (Shoemake 1992).
+        private static Quaternion AnyWayUp(Random random)
+        {
+            var share = (float)random.NextDouble();
+            var first = 2f * Mathf.PI * (float)random.NextDouble();
+            var second = 2f * Mathf.PI * (float)random.NextDouble();
+            var (a, b) = (Mathf.Sqrt(1f - share), Mathf.Sqrt(share));
+            return new Quaternion(a * Mathf.Sin(first), a * Mathf.Cos(first), b * Mathf.Sin(second), b * Mathf.Cos(second));
         }
 
         private void ScatterLitter()

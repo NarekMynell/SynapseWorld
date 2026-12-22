@@ -7,5 +7,8 @@ namespace SynapseWorld.Interaction
     public interface IViewport
     {
         void SetArea(Rect pixels);
+
+        // While it is not shown the tank is not drawn at all.
+        bool Shown { get; set; }
     }
 }

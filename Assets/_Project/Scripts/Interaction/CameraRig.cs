@@ -76,6 +76,12 @@ namespace SynapseWorld.Interaction
 
         public bool IsFollowing => _followed != null;
 
+        public bool Shown
+        {
+            get => Camera.enabled;
+            set => Camera.enabled = value;
+        }
+
         public IOrganism Followed => _followed;
 
         private Vector3 Forward => Quaternion.Euler(_pitch, _yaw, 0f) * Vector3.forward;

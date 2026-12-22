@@ -17,6 +17,8 @@ namespace SynapseWorld.App
             builder.RegisterMessagePipe();
             builder.RegisterInstance(_config);
             builder.RegisterEntryPoint<DeviceProfile>();
+            builder.Register<PipelineWarmup>(Lifetime.Singleton).As<IPipelineWarmup>();
+            if (Debug.isDebugBuild && !Application.isEditor) builder.RegisterEntryPoint<PipelineTrace>();
             builder.RegisterEntryPoint<AppEntryPoint>();
         }
     }

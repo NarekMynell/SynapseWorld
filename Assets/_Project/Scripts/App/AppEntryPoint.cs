@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using MessagePipe;
 using SynapseWorld.Habitat;
+using SynapseWorld.Interaction;
 using SynapseWorld.Interaction.Messages;
 using SynapseWorld.Organisms;
 using SynapseWorld.UI.Messages;
@@ -18,26 +19,31 @@ namespace SynapseWorld.App
         private readonly AppConfig _config;
         private readonly IHabitatBuilder _habitat;
         private readonly IOrganismSpawner _spawner;
+        private readonly IViewport _viewport;
+        private readonly IPipelineWarmup _pipelines;
         private readonly IPublisher<StartupProgressed> _progress;
         private readonly IPublisher<NoticeRaised> _notices;
 
-        public AppEntryPoint(AppConfig config, IHabitatBuilder habitat, IOrganismSpawner spawner, IPublisher<StartupProgressed> progress,
-            IPublisher<NoticeRaised> notices)
+        public AppEntryPoint(AppConfig config, IHabitatBuilder habitat, IOrganismSpawner spawner, IViewport viewport, IPipelineWarmup pipelines,
+            IPublisher<StartupProgressed> progress, IPublisher<NoticeRaised> notices)
         {
             _config = config;
             _habitat = habitat;
             _spawner = spawner;
+            _viewport = viewport;
+            _pipelines = pipelines;
             _progress = progress;
             _notices = notices;
         }
 
         public async UniTask StartAsync(CancellationToken cancellation)
         {
-            // A browser paces frames by its own display; a frame rate asked for here would move the player loop to a
-            // timer that drifts against the display and drops frames.
-            Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : _config.TargetFrameRate;
-            _progress.Publish(new StartupProgressed(0.1f, "Building the habitat"));
-            await _habitat.BuildAsync(cancellation);
+            // Asked for a frame rate, a player in a browser runs by a timer. That suits the building of the tank: while the
+            // browser makes pipelines it shows no frame, and a player that waited for one would stand still. From then
+            // on the display paces it, against which a timer drifts and drops frames.
+            Application.targetFrameRate = _config.TargetFrameRate;
+            await OpenAsync(cancellation);
+            if (Application.platform == RuntimePlatform.WebGLPlayer) Application.targetFrameRate = -1;
             _progress.Publish(new StartupProgressed(0.6f, "Loading connectomes"));
 
             var random = new System.Random(7);
@@ -81,6 +87,22 @@ namespace SynapseWorld.App
             }
 
             _progress.Publish(new StartupProgressed(1f, "Ready"));
+        }
+
+        // Nobody sees the tank before it stands: until then it is not drawn, which would take longer than building it.
+        private async UniTask OpenAsync(CancellationToken cancellation)
+        {
+            _viewport.Shown = false;
+            try
+            {
+                var pipelines = _pipelines.MakeAsync(cancellation);
+                await _habitat.BuildAsync(Progress.Create<float>(share => _progress.Publish(new StartupProgressed(Mathf.Lerp(0.1f, 0.6f, share), "Building the habitat"))), cancellation);
+                await pipelines;
+            }
+            finally
+            {
+                _viewport.Shown = true;
+            }
         }
     }
 }

@@ -86,6 +86,16 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: (message, type) => { if (type === "error") fail(message); },
+        // Nothing is kept between visits, and the browser's own cache holds the files. The player would otherwise open
+        // its storage first and wait for it without end when the browser does not answer, as with another tab in the way.
+        cacheControl: () => "no-store",
+        preRun: [(player) => {
+          player.unityFileSystemInit = () => {
+            player.FS_createPath("/", "idbfs", true, true);
+            // As if a save were always under way: the player's request for another is noted and nothing is written.
+            player.__unityIdbfsMount = { mount: { idbPersistState: "idb" } };
+          };
+        }],
       };
       const script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
