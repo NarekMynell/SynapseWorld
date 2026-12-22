@@ -11,16 +11,14 @@ namespace SynapseWorld.Habitat.Fields
     // is followed on its own and its concentration at the surface is exact for an instantaneous source on the boundary of
     // wet ground below (a half-space; Crank 1975); deposits of like place and age are pooled as they spread. Once one has
     // spread through the wet layer, and so far sideways that a cell of the grid is fine enough for it, the grid over the
-    // floor takes it over, with zero-flux walls; the seawater of the pool dilutes what reaches it to nothing.
+    // floor takes it over, with zero-flux walls; the seawater of the pool dilutes what reaches it to nothing. Nothing
+    // breaks them down here: they are stable molecules, and how fast living soil removes them has not been measured.
     internal sealed class PheromoneField : IPheromoneRelease, IPheromoneField, ISimulationStep
     {
         // A small molecule in water (ascr#3 is 0.3 kDa), mm²/s.
         private const float Diffusivity = 5e-4f;
         // Depth of wet ground the molecules spread into, mm.
         private const float Depth = 1f;
-        // Ascarosides are stable molecules, kept for weeks in worm-conditioned water; the time over which living soil
-        // removes them is not known and is taken as a day.
-        private const float LossSeconds = 86400f;
         // Half the width of the groove a worm lies in, and the film of water over the ground, mm.
         private const float Footprint = 0.03f;
         private const float Film = 0.01f;
@@ -200,7 +198,7 @@ namespace SynapseWorld.Habitat.Fields
                 var age = now - d.Born;
                 if (age >= _handOverAge)
                 {
-                    ToGrid(d.X, d.Z, d.Amount * Mathf.Exp(-age / LossSeconds), Spread(d));
+                    ToGrid(d.X, d.Z, d.Amount, Spread(d));
                     d.Amount = 0f;
                     continue;
                 }
@@ -366,7 +364,6 @@ namespace SynapseWorld.Habitat.Fields
             _minZ = Mathf.Max(0, _minZ - 1);
             _maxZ = Mathf.Min(_nz - 1, _maxZ + 1);
             var rate = Diffusivity * dt / (Cell * Cell);
-            var keep = Mathf.Exp(-dt / LossSeconds);
             for (var z = _minZ; z <= _maxZ; z++)
             {
                 var row = z * _nx;
@@ -385,7 +382,7 @@ namespace SynapseWorld.Habitat.Fields
                     var east = x < _nx - 1 ? Neighbour(i + 1) : here;
                     var south = z > 0 ? Neighbour(i - _nx) : here;
                     var north = z < _nz - 1 ? Neighbour(i + _nx) : here;
-                    _next[i] = (here + rate * (west + east + south + north - 4f * here)) * keep;
+                    _next[i] = here + rate * (west + east + south + north - 4f * here);
                 }
             }
 

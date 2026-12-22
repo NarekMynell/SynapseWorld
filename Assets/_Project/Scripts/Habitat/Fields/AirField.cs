@@ -22,6 +22,8 @@ namespace SynapseWorld.Habitat.Fields
         // The odorants, then temperature and humidity.
         private const int Fields = OdorantInfo.Count + 2;
         private const int MostStepsAFrame = 4;
+        private const int MostPlaces = 32;
+        private const float GoldenAngle = 2.39996f;
 
         private readonly HabitatConfig _config;
         private readonly IHabitatLayout _layout;
@@ -108,11 +110,31 @@ namespace SynapseWorld.Habitat.Fields
 
         public void Release(Odorant odorant, Vector3 position, float amount) => Inject(odorant, position, amount);
 
+        // What is let off goes to the eight cells around the place, each by its share, so that a source that moves does
+        // not jump from cell to cell.
         public void Inject(Odorant odorant, Vector3 position, float amount)
         {
-            var index = IndexOf(position);
-            if (index < 0) return;
-            _odor[(int)odorant][index] += amount / (_cell * _cell * _cell);
+            if (IndexOf(position) < 0) return;
+            var local = (position - _origin) / _cell - new Vector3(0.5f, 0.5f, 0.5f);
+            var x = Mathf.Clamp(local.x, 0f, _nx - 1.001f);
+            var y = Mathf.Clamp(local.y, 0f, _ny - 1.001f);
+            var z = Mathf.Clamp(local.z, 0f, _nz - 1.001f);
+            var ix = (int)x;
+            var iy = (int)y;
+            var iz = (int)z;
+            var fx = x - ix;
+            var fy = y - iy;
+            var fz = z - iz;
+            var field = _odor[(int)odorant];
+            var density = amount / (_cell * _cell * _cell);
+            var first = (iy * _nz + iz) * _nx + ix;
+            var up = _nx * _nz;
+            for (var corner = 0; corner < 8; corner++)
+            {
+                var share = ((corner & 1) != 0 ? fx : 1f - fx) * ((corner & 2) != 0 ? fz : 1f - fz) * ((corner & 4) != 0 ? fy : 1f - fy);
+                field[first + (corner & 1) + ((corner & 2) != 0 ? _nx : 0) + ((corner & 4) != 0 ? up : 0)] += density * share;
+            }
+
             _stirred[(int)odorant] = true;
         }
 
@@ -151,7 +173,6 @@ namespace SynapseWorld.Habitat.Fields
 
         private void InjectSources(float dt, ClimateState climate)
         {
-            var volume = _cell * _cell * _cell;
             while (_releases.TryTake(out var released, out var at, out var amount)) Inject(released, at, amount);
             if (_surfaceCell == null) FindSurface();
 
@@ -159,15 +180,14 @@ namespace SynapseWorld.Habitat.Fields
             for (var k = 0; k < items.Count; k++)
             {
                 var item = items[k];
-                var index = IndexOf(item.Position + item.Normal * (_cell * 0.5f));
+                var above = item.Position + item.Normal * (_cell * 0.5f);
+                var index = IndexOf(above);
                 if (index < 0) continue;
                 var odors = item.Substance.Odors;
                 for (var e = 0; e < odors.Length; e++)
                 {
-                    var given = odors[e].Rate * item.Amount * dt / volume;
-                    if (given == 0f) continue;
-                    _odor[(int)odors[e].Odorant][index] += given;
-                    _stirred[(int)odors[e].Odorant] = true;
+                    var given = odors[e].Rate * item.Amount * dt;
+                    if (given != 0f) GiveOff(odors[e].Odorant, above, item.Substance.Radius, given);
                 }
 
                 if (item.Substance.TemperatureOffset != 0f) _temperature[index] += item.Substance.TemperatureOffset * dt * 0.05f;
@@ -189,6 +209,25 @@ namespace SynapseWorld.Habitat.Fields
             {
                 var index = IndexOf(_stimuli.HeatProbePosition);
                 if (index >= 0) _temperature[index] += (_stimuli.HeatProbeTemperature - _temperature[index]) * (1f - Mathf.Exp(-dt / 0.5f));
+            }
+        }
+
+        // What a thing gives off leaves it over the whole of its surface: a lawn 28 mm across is not a point, and the
+        // air over it smells the same from edge to edge. Places spread evenly over its disc share the amount.
+        private void GiveOff(Odorant odorant, Vector3 centre, float radius, float amount)
+        {
+            var places = Mathf.Clamp(Mathf.CeilToInt(Mathf.PI * radius * radius / (0.25f * _cell * _cell)), 1, MostPlaces);
+            if (places == 1)
+            {
+                Inject(odorant, centre, amount);
+                return;
+            }
+
+            for (var place = 0; place < places; place++)
+            {
+                var reach = radius * Mathf.Sqrt((place + 0.5f) / places);
+                var turn = place * GoldenAngle;
+                Inject(odorant, centre + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * reach, amount / places);
             }
         }
 
