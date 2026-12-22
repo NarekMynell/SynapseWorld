@@ -14,6 +14,7 @@ namespace SynapseWorld.Simulation
         {
             if (_config == null) throw new MissingReferenceException($"{name}: simulation config is not assigned.");
             builder.RegisterInstance(_config);
+            builder.Register<ISimulationPace, SimulationPace>(Lifetime.Singleton);
             builder.RegisterEntryPoint<SimulationClock>().As<ISimulationClock, ISimulationControl>();
         }
     }

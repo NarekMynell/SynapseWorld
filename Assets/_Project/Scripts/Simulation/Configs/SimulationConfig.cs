@@ -8,7 +8,7 @@ namespace SynapseWorld.Simulation.Configs
         [Tooltip("Longest real frame the clock follows; longer hitches are not caught up.")]
         [SerializeField, Min(0.005f)] private float _maxFrameSeconds = 0.05f;
 
-        [Tooltip("Simulation work per frame above which the clock slows simulated time.")]
+        [Tooltip("Work that simulated time may cost a frame; when it costs more, the clock slows the world down.")]
         [SerializeField, Min(1f)] private float _frameBudgetMilliseconds = 12f;
 
         [SerializeField, Range(0.02f, 1f)] private float _minimumThrottle = 0.05f;
