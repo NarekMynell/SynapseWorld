@@ -96,6 +96,10 @@ namespace SynapseWorld.Interaction
             catch (OperationCanceledException)
             {
             }
+            catch (SpeciesFullException full)
+            {
+                _notices.Publish(new NoticeRaised(full.Message, true));
+            }
             catch (Exception exception)
             {
                 _notices.Publish(new NoticeRaised(exception.Message, true));

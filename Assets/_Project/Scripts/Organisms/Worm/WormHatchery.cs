@@ -82,7 +82,7 @@ namespace SynapseWorld.Organisms.Worm
             catch (OperationCanceledException)
             {
             }
-            catch (InvalidOperationException) when (!_nursery.HasRoom(species))
+            catch (SpeciesFullException)
             {
                 // The last place went to another animal while the connectome was read: the egg waits.
             }

@@ -70,7 +70,7 @@ namespace SynapseWorld.Organisms.Fly
         private void SenseVision(float dt)
         {
             var eyePosition = _position + _rotation * FlyAnatomy.BrainOffset;
-            _eye.Look(eyePosition, _rotation, Time, out var left, out var right);
+            _eye.Look(eyePosition, _rotation, Time, dt, out var left, out var right);
             CellGroups.Drive(_network, _loomLeft, 180f * left * _species.SensoryGain);
             CellGroups.Drive(_network, _loomRight, 180f * right * _species.SensoryGain);
 

@@ -122,7 +122,7 @@ namespace SynapseWorld.Organisms.Core
 
         private void Admit(SpeciesDefinition species)
         {
-            if (Count(species) >= species.MaxCount) throw new InvalidOperationException($"At most {species.MaxCount} {species.CommonName} at once.");
+            if (!HasRoom(species)) throw new SpeciesFullException(species);
         }
 
         public void Despawn(IOrganism organism)

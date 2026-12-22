@@ -28,6 +28,7 @@ namespace SynapseWorld.UI.Pages
         private readonly List<(SpeciesDefinition Species, Button Card)> _cards = new List<(SpeciesDefinition, Button)>();
         private IDisposable _subscriptions;
         private VisualElement _list;
+        private ScrollView _scroll;
         private SpeciesDefinition _pressed;
         private Vector2 _pressedAt;
         private bool _stale = true;
@@ -73,8 +74,10 @@ namespace SynapseWorld.UI.Pages
         public void Refresh()
         {
             if (_stale) Relist();
+            ShowRows();
             foreach (var (animal, row, state) in _rows)
             {
+                if (!row.visible) continue;
                 state.text = animal.Behaviour;
                 Widgets.SetOn(row, _rig.Followed == animal || _selection.Selected == animal);
             }
@@ -83,6 +86,25 @@ namespace SynapseWorld.UI.Pages
         }
 
         public void Dispose() => _subscriptions?.Dispose();
+
+        // The rows scrolled out of sight keep their place and are not drawn: a hundred of them cost more than the tank's floor.
+        private void ShowRows()
+        {
+            if (_scroll == null)
+            {
+                _scroll = _list.GetFirstAncestorOfType<ScrollView>();
+                if (_scroll == null) return;
+                _scroll.verticalScroller.valueChanged += _ => ShowRows();
+            }
+
+            var window = _scroll.contentViewport.worldBound;
+            foreach (var (_, row, _) in _rows)
+            {
+                var place = row.worldBound;
+                var laidOut = place.height > 0f && window.height > 0f;
+                row.visible = !laidOut || place.yMax > window.yMin && place.yMin < window.yMax;
+            }
+        }
 
         private void Relist()
         {

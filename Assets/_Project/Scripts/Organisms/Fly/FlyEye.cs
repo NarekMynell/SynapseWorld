@@ -15,6 +15,8 @@ namespace SynapseWorld.Organisms.Fly
         private const float LoomOnset = 12f;
         private const float LoomFull = 60f;
         private const float NeverSampled = -1f;
+        // How often each facet is looked through, 1/s.
+        private const float LookRate = 30f;
 
         private readonly Vector3[] _directions = new Vector3[2 * Columns * Rows];
         private readonly float[] _distance = new float[2 * Columns * Rows];
@@ -23,6 +25,7 @@ namespace SynapseWorld.Organisms.Fly
         private readonly float[] _sampled = new float[2 * Columns * Rows];
         private readonly int _mask;
         private int _cursor;
+        private float _due;
 
         public FlyEye()
         {
@@ -45,11 +48,15 @@ namespace SynapseWorld.Organisms.Fly
             }
         }
 
-        // Looks through half of the facets, in turn, and gives the share of each eye that sees fast expansion, 0..1.
-        public void Look(Vector3 position, Quaternion rotation, float time, out float left, out float right)
+        // Looks through the facets in turn, as many as the time that has passed asks for but no more than half of them, and
+        // gives the share of each eye that sees fast expansion, 0..1.
+        public void Look(Vector3 position, Quaternion rotation, float time, float seconds, out float left, out float right)
         {
             var half = _directions.Length / 2;
-            for (var k = 0; k < half; k++)
+            _due = Mathf.Min(_due + seconds * LookRate * _directions.Length, half);
+            var looks = (int)_due;
+            _due -= looks;
+            for (var k = 0; k < looks; k++)
             {
                 var i = _cursor;
                 _cursor = (_cursor + 1) % _directions.Length;

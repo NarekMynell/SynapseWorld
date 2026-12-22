@@ -23,6 +23,7 @@ namespace SynapseWorld.Organisms.Core
         private readonly IMovingThings _things;
         private readonly List<Vector3[]> _outlines = new List<Vector3[]>();
         private readonly List<int> _counts = new List<int>();
+        private readonly List<Bounds> _bounds = new List<Bounds>();
         // Pairs of animals that were touching at the last step and at this one.
         private HashSet<long> _touching = new HashSet<long>();
         private HashSet<long> _before = new HashSet<long>();
@@ -42,23 +43,30 @@ namespace SynapseWorld.Organisms.Core
             {
                 _outlines.Add(new Vector3[MaxPoints]);
                 _counts.Add(0);
+                _bounds.Add(default);
             }
 
-            for (var i = 0; i < members.Count; i++) _counts[i] = Mathf.Min(MaxPoints, members[i].Model.Outline(_outlines[i]));
-            if (_things.Colliders.Count > 0) for (var i = 0; i < members.Count; i++) MeetThings(members[i].Model, _outlines[i], _counts[i]);
+            for (var i = 0; i < members.Count; i++)
+            {
+                _counts[i] = Mathf.Min(MaxPoints, members[i].Model.Outline(_outlines[i]));
+                _bounds[i] = members[i].Model.Bounds;
+            }
+
+            if (_things.Colliders.Count > 0) for (var i = 0; i < members.Count; i++) MeetThings(members[i].Model, _bounds[i], _outlines[i], _counts[i]);
 
             (_before, _touching) = (_touching, _before);
             _touching.Clear();
             for (var i = 0; i < members.Count; i++)
             {
                 var a = members[i].Model;
+                var girth = a.Girth;
                 for (var j = i + 1; j < members.Count; j++)
                 {
                     var b = members[j].Model;
+                    var reach = girth + b.Girth;
+                    if (!Near(_bounds[i], _bounds[j], reach)) continue;
                     // Worms settle what they touch of each other in their own mechanics, and feel it there.
                     if (a is IWormBody && b is IWormBody) continue;
-                    var reach = a.Girth + b.Girth;
-                    if (!Near(a.Bounds, b.Bounds, reach)) continue;
                     if (!Closest(_outlines[i], _counts[i], _outlines[j], _counts[j], out var onA, out var onB, out var distance)) continue;
                     if (distance > reach) continue;
                     // Touch receptors answer a contact when it begins and fall silent under steady pressure (O'Hagan et al.
@@ -83,10 +91,9 @@ namespace SynapseWorld.Organisms.Core
         }
 
         // A stone that falls on an animal or rolls into it is felt where it hits, and pushes the animal aside.
-        private void MeetThings(IOrganismModel model, Vector3[] outline, int count)
+        private void MeetThings(IOrganismModel model, Bounds bounds, Vector3[] outline, int count)
         {
             var things = _things.Colliders;
-            var bounds = model.Bounds;
             for (var t = 0; t < things.Count; t++)
             {
                 var thing = things[t];
