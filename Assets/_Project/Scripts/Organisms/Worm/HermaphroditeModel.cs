@@ -134,10 +134,6 @@ namespace SynapseWorld.Organisms.Worm
         // The B-type neurons move her command balance by 0.028 per pA.
         protected override float ForwardHoldCurrent => 0.45f;
 
-        protected override float SearchRest => -0.016f;
-
-        protected override float SearchWeight => 0.25f;
-
         protected override float Pace => 1f;
 
         protected override float AdlShare => 1f;

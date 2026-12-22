@@ -20,6 +20,12 @@ namespace SynapseWorld.Organisms.Worm
         // looked for, mm, in rings this far apart.
         private const float LieReach = 4f;
         private const float LieRing = 0.5f;
+        // What AIA and AIY have over AIB in a worm that crawls off food with nothing to smell, and the weight with which
+        // the three lean on its command balance: in his reconstruction they waver twice as far as in hers.
+        private const float HerSearchRest = -0.016f;
+        private const float HerSearchWeight = 0.25f;
+        private const float HisSearchRest = 0f;
+        private const float HisSearchWeight = 0.12f;
 
         private readonly WormHabitat _habitat;
 
@@ -27,22 +33,27 @@ namespace SynapseWorld.Organisms.Worm
 
         public IOrganismModel Hermaphrodite(INeuralNetwork network, SpeciesDefinition species, Vector3 position, Vector3? heading, int seed, bool newborn, out IWormPose pose)
         {
-            var worm = new HermaphroditeModel(Flesh(network, species, 1f, position, heading, seed, newborn), network, _habitat, species, seed);
+            var cells = new WormNeurons(network.Connectome);
+            var command = new WormCommand(network, cells, HerSearchRest, HerSearchWeight);
+            var worm = new HermaphroditeModel(Flesh(network, cells, command, species, 1f, position, heading, seed, newborn), network, _habitat, species, seed);
             pose = worm;
             return worm;
         }
 
         public IOrganismModel Male(INeuralNetwork network, SpeciesDefinition species, Vector3 position, Vector3? heading, int seed, bool newborn, out IMaleWormPose pose)
         {
-            var male = new MaleModel(new MaleTail(network, species.SensoryGain), Flesh(network, species, WormAnatomy.MaleGirdle, position, heading, seed, newborn), network, _habitat,
-                species, seed);
+            var cells = new WormNeurons(network.Connectome);
+            var command = new WormCommand(network, cells, HisSearchRest, HisSearchWeight);
+            var flesh = Flesh(network, cells, command, species, WormAnatomy.MaleGirdle, position, heading, seed, newborn);
+            var male = new MaleModel(new MaleTail(network, species.SensoryGain), flesh, network, _habitat, species, seed);
             pose = male;
             return male;
         }
 
         // The head is set down at the place given or, where the body would not lie free there, as near to it as it does;
         // which way the animal happens to point, and which flank it comes to lie on, is placement only.
-        private WormFlesh Flesh(INeuralNetwork network, SpeciesDefinition species, float girdle, Vector3 position, Vector3? heading, int seed, bool newborn)
+        private WormFlesh Flesh(INeuralNetwork network, WormNeurons cells, IWormCommand command, SpeciesDefinition species, float girdle, Vector3 position, Vector3? heading,
+            int seed, bool newborn)
         {
             var placement = new System.Random(seed);
             var angle = (float)(placement.NextDouble() * Math.PI * 2.0);
@@ -53,8 +64,8 @@ namespace SynapseWorld.Organisms.Worm
             var forward = heading ?? FreeLie(ref position, angle, length);
             var body = new WormBody(length, WormAnatomy.Radii(girdle * WormLife.Girth(share)), position, forward);
             var ground = new WormGround(_habitat.Surface, _habitat.Layout, _habitat.Things, body, body);
-            var motor = new WormMotor(network, new WormNeurons(network.Connectome), body, belly);
-            return new WormFlesh(body, body, body, motor, ground, body, belly, girdle, hours);
+            var motor = new WormMotor(network, cells, body, belly);
+            return new WormFlesh(body, body, body, command, motor, ground, new LarvalLife(body, species.BodyLength, girdle, hours), belly);
         }
 
         // A worm is not set down across a stem or a stone, where the half of it that lies beyond could never follow:

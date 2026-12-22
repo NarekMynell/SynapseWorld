@@ -7,6 +7,13 @@ namespace SynapseWorld.Organisms.Tests
     // A worm's growth from the egg to its full length, and the body that is made the size it has reached.
     public sealed class WormLifeTests
     {
+        private sealed class Body : IWormGrowth
+        {
+            public float Length { get; private set; }
+
+            public void Resize(float length, float girdle) => Length = length;
+        }
+
         [Test]
         public void Larva_GrowsFromAQuarterOfItsLengthToAllOfIt_AndNeverShrinks()
         {
@@ -28,6 +35,36 @@ namespace SynapseWorld.Organisms.Tests
             Assert.That(WormLife.Stage(0f), Is.EqualTo(1));
             Assert.That(WormLife.Stage(WormLife.AdultHours - 0.01f), Is.EqualTo(4));
             Assert.That(WormLife.Stage(WormLife.AdultHours), Is.EqualTo(5));
+        }
+
+        // A frame is a millionth of the hours a larva has already lived, too short a step to be added to them.
+        [TestCase(30)]
+        [TestCase(165)]
+        public void Larva_GrowsAsFastAtAnyFrameRate(int framesASecond)
+        {
+            var body = new Body();
+            var larva = new LarvalLife(body, 1f, 1f, 40f);
+            var frames = 2 * 3600 * framesASecond;
+            for (var frame = 0; frame < frames; frame++) larva.Grow(2f / frames);
+
+            Assert.That(body.Length, Is.EqualTo(WormLife.Length(42f)).Within(1e-3f));
+        }
+
+        [Test]
+        public void DayThatPassesTheLastMoult_LeavesTheRestOfItToTheAdult()
+        {
+            var body = new Body();
+            var larva = new LarvalLife(body, 1f, 1f, 40f);
+            Assert.That(larva.IsAdult, Is.False);
+            Assert.That(larva.Stage, Is.EqualTo("larva, stage L4"));
+
+            var left = larva.Pass(24f);
+
+            Assert.That(left, Is.EqualTo(64f - WormLife.AdultHours).Within(1e-3f));
+            Assert.That(larva.IsAdult, Is.True);
+            Assert.That(larva.IsGrown, Is.True);
+            Assert.That(larva.Stage, Is.Empty);
+            Assert.That(body.Length, Is.EqualTo(1f).Within(1e-4f));
         }
 
         [Test]

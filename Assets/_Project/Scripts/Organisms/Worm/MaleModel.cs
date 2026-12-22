@@ -97,11 +97,6 @@ namespace SynapseWorld.Organisms.Worm
         // the balance wavers half as far.
         protected override float ForwardHoldCurrent => 0.75f;
 
-        // In his reconstruction AIA, AIY and AIB waver twice as far as in hers.
-        protected override float SearchRest => 0f;
-
-        protected override float SearchWeight => 0.12f;
-
         // Males crawl faster than hermaphrodites, with bends that follow each other sooner (Mowrey et al. 2014).
         protected override float Pace => 1.5f;
 

@@ -135,12 +135,14 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Organisms | A worm's body as what touches it finds it: where it lies, and that it pushes back | `IWormFrame` | `WormBody` | worm models, `WormMechanics`, `MaleTail`, `WormGround` |
 | Organisms | The body as its muscles bend it and its stretch receptors feel it | `IWormPosture` | `WormBody` | worm models, `WormMotor`, `WormGround` |
 | Organisms | The body as the mechanics step moves it and lays it down | `IWormMotion` | `WormBody` | worm models |
+| Organisms | Which way a worm goes, by its command neurons | `IWormCommand` | `WormCommand` | worm models |
 | Organisms | Stretch receptors and body-wall muscles between a worm's neurons and its joints | `IWormMotor` | `WormMotor` | worm models |
 | Organisms | The ground under a worm and what stands in its way | `IWormGround` | `WormGround` | worm models |
 | Organisms | Building a worm of either sex | `IWormFactory` | `WormFactory` | `OrganismFactory` |
 | Organisms | The ground as a place where eggs lie | `IEggGround` | `WormEggs` | `HermaphroditeModel` |
 | Organisms | The eggs on the ground as what hatches from them | `IEggClutch` | `WormEggs` | `WormHatchery` |
-| Organisms | A worm's body as it grows | `IWormGrowth` | `WormBody` | worm models |
+| Organisms | A worm's way from the egg to its full length | `ILarvalLife` | `LarvalLife` | worm models |
+| Organisms | A worm's body as it grows | `IWormGrowth` | `WormBody` | `LarvalLife` |
 | Organisms | An animal whose life can be taken days on | `IAged` | worm models | `Ageing` |
 | Organisms | Letting a day pass for an animal | `IAgeing` | `Ageing` | UI |
 | Organisms | A hermaphrodite: a body with a vulva | `IMate` | `HermaphroditeModel` | `MaleTail` |
