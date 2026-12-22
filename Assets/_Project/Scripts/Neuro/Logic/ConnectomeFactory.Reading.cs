@@ -23,16 +23,43 @@ namespace SynapseWorld.Neuro.Logic
             private int[] _rowStart, _targets, _weights, _packed, _strongest;
             private int _position, _flags, _row, _total, _entry;
 
-            public IConnectome Advance(ReadOnlySpan<byte> file, int connections)
+            public int Pieces { get; private set; }
+
+            public int Piece { get; private set; }
+
+            public IConnectome Advance(ReadOnlySpan<byte> piece, int connections)
             {
-                var reader = new Reader(file, _position);
-                IConnectome connectome = null;
+                var reader = new Reader(piece, _position);
+                IConnectome connectome;
+                try
+                {
+                    connectome = Read(ref reader, connections);
+                }
+                catch (Exception failure) when (failure is IndexOutOfRangeException || failure is ArgumentOutOfRangeException)
+                {
+                    throw new ConnectomeFormatException($"Piece {Piece + 1} of the connectome ends too early.", failure);
+                }
+
+                _position = reader.Position;
+                // A file is cut where a row of connections ends.
+                if (connectome == null && _position == piece.Length) TurnToNextPiece();
+                return connectome;
+            }
+
+            private IConnectome Read(ref Reader reader, int connections)
+            {
                 if (_metadata == null) ReadHead(ref reader);
                 else if (_cells == null) ReadCells(ref reader);
                 else if (_row < _cells.Count) ReadChemical(ref reader, connections);
-                else connectome = ReadRest(ref reader);
-                _position = reader.Position;
-                return connectome;
+                else return ReadRest(ref reader);
+                return null;
+            }
+
+            private void TurnToNextPiece()
+            {
+                if (Piece + 1 >= Pieces) throw new ConnectomeFormatException($"The connectome breaks off in piece {Piece + 1} of {Pieces}.");
+                Piece++;
+                _position = 0;
             }
 
             private void ReadHead(ref Reader reader)
@@ -43,6 +70,7 @@ namespace SynapseWorld.Neuro.Logic
                 if (version != SupportedVersion) throw new ConnectomeFormatException($"Unsupported container version {version}.");
                 _flags = reader.U16();
                 _metadata = JsonConvert.DeserializeObject<ConnectomeMetadata>(reader.String()) ?? new ConnectomeMetadata();
+                Pieces = _metadata.Pieces;
             }
 
             private void ReadCells(ref Reader reader)
@@ -79,7 +107,7 @@ namespace SynapseWorld.Neuro.Logic
                 }
             }
 
-            // Whole rows, until enough of them are read.
+            // Whole rows, until enough of them are read or the piece ends.
             private void ReadChemical(ref Reader reader, int connections)
             {
                 // In a copy of its own the compiler keeps the place in a register, and this is millions of small steps.
@@ -87,7 +115,7 @@ namespace SynapseWorld.Neuro.Logic
                 var count = _cells.Count;
                 var entry = _entry;
                 var enough = (long)entry + connections;
-                for (; _row < count && entry < enough; _row++)
+                for (; _row < count && entry < enough && from.Position < from.Length; _row++)
                 {
                     var degree = from.VarInt();
                     if (degree > _total - entry) throw new ConnectomeFormatException($"Row {_row} has {degree} connections where {_total - entry} are left.");

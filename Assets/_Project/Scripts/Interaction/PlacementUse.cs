@@ -64,7 +64,7 @@ namespace SynapseWorld.Interaction
             }
 
             if (dragging || Keyboard.current == null || !Keyboard.current.shiftKey.isPressed) _placement.Cancel();
-            AddAsync(armed, () => _spawner.SpawnAsync(armed, placed, null, null, _lifetime.Token)).Forget();
+            AddAsync(armed, () => _spawner.SpawnAsync(armed, placed, null, _lifetime.Token)).Forget();
         }
 
         public SpeciesDefinition MateFor(IOrganism animal) => _matchmaker.MateFor(animal);

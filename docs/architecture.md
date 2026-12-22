@@ -190,4 +190,5 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 
 `tools/connectome` turns the published datasets into `Assets/StreamingAssets/Connectomes/*.cnx`. The container format is
 documented at the top of `tools/connectome/lib/connectome.mjs`; `provenance.json` records each source, its credit and
-the SHA-256 of every generated file.
+the SHA-256 of every generated container. The fly's comes in ten pieces of up to 5 MB, because a browser keeps no larger
+file for the next visit.

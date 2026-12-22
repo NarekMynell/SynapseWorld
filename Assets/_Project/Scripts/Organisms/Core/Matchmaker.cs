@@ -37,7 +37,7 @@ namespace SynapseWorld.Organisms.Core
             var mate = MateFor(animal);
             if (mate == null) throw new InvalidOperationException($"There is no mate to bring to {animal.Label}.");
             // The animal walks on while the nervous system of its mate is being loaded, so the place is chosen afterwards.
-            await _connectomes.LoadAsync(mate.ConnectomeFile, null, cancellationToken);
+            await _connectomes.LoadAsync(mate.ConnectomeFile, cancellationToken);
             if (!IsHere(animal)) throw new InvalidOperationException($"{animal.Label} is gone.");
             // On the flank where the ground is at the animal's own level, under whatever hangs over the two; when it is
             // on neither, on the first flank wherever the ground is.
@@ -49,7 +49,7 @@ namespace SynapseWorld.Organisms.Core
                 else if (!_spawner.TryPlace(mate, position, out position)) throw new InvalidOperationException($"There is no room beside {animal.Label}.");
             }
 
-            return await _spawner.SpawnAsync(mate, position, heading, null, cancellationToken);
+            return await _spawner.SpawnAsync(mate, position, heading, cancellationToken);
         }
 
         // Whether an animal can be set down at a place on ground that is level with the place; puts the place on that ground.

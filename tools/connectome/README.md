@@ -26,3 +26,7 @@ Little-endian container described at the top of `lib/connectome.mjs`: metadata J
 edges and symmetric gap junctions as delta-encoded rows, named cell groups used by sensors and motor readouts,
 optional external IDs (FlyWire root IDs) and optional neurite morphology. All positions use one body frame:
 millimetres, +Z anterior, +Y dorsal, +X right.
+
+A container longer than 5 MB is cut between two rows into `name.cnx`, `name.1.cnx`, `name.2.cnx` and so on, and its
+metadata says into how many. Joined, they are the container. A browser keeps no single file that would fill much of its
+cache, so in one piece the fly's 46 MB were downloaded again with every visit.

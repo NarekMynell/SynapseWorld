@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -16,7 +15,7 @@ namespace SynapseWorld.Organisms
 
         // Fails with a SpeciesFullException when the tank holds as many of the kind as it can.
         // Without a heading an animal faces whichever way it lands; swimmers turn as they please.
-        UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken);
+        UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, CancellationToken cancellationToken);
 
         void Despawn(IOrganism organism);
     }

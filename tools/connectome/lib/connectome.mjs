@@ -8,6 +8,7 @@
 //   groups:   varint groupCount; per group { string name, varint count, count x varint indexDelta }
 //   [ids]     N x u64
 //   [morph]   varint pointCount; per neuron { varint count; count x { f32 x, f32 y, f32 z, varint parent+1 } }
+// A container longer than PIECE is cut between two rows of its chemical connections; metaJson says into how many pieces.
 // Body frame shared by every species: +Z anterior, +Y dorsal, +X right, millimetres.
 
 export const NeuronClass = Object.freeze({
@@ -21,6 +22,9 @@ export const Transmitter = Object.freeze({
 });
 
 const FORMAT_VERSION = 1;
+
+// A browser keeps no file that would fill much of its cache: in one piece the fly's 46 MB came anew with every visit.
+const PIECE = 5_000_000;
 
 class BinaryWriter {
   constructor(initialSize = 1 << 20) {
@@ -166,16 +170,32 @@ export class ConnectomeBuilder {
     const gapRaw = toCsr(n, this.gap.rows, this.gap.cols, this.gap.values);
     const gap = this.maxMergeGap(gapRaw);
 
-    const w = new BinaryWriter(this.chemical.typed ? 64 << 20 : 1 << 20);
-    w.u8(0x53); w.u8(0x57); w.u8(0x43); w.u8(0x58);
-    w.u16(FORMAT_VERSION);
-    w.u16((this.morphology ? 1 : 0) | (this.externalIds ? 2 : 0));
+    const cells = this.serializeCells();
+    const rows = new BinaryWriter(this.chemical.typed ? 64 << 20 : 1 << 20);
+    const ends = writeRows(rows, n, chemical, true);
+    const rest = this.serializeRest(gap);
 
     const meta = { ...this.meta, neuronCount: n, chemicalEdges: chemical.cols.length, gapEntries: gap.cols.length,
       groups: [...this.groups.keys()] };
-    w.string(JSON.stringify(meta));
+    const cuts = cutRows(ends, JSON.stringify(meta).length + 32 + cells.length, rest.length);
+    if (cuts.length) meta.pieces = cuts.length + 1;
 
-    w.varint(n);
+    const head = new BinaryWriter();
+    head.u8(0x53); head.u8(0x57); head.u8(0x43); head.u8(0x58);
+    head.u16(FORMAT_VERSION);
+    head.u16((this.morphology ? 1 : 0) | (this.externalIds ? 2 : 0));
+    head.string(JSON.stringify(meta));
+
+    const all = rows.result();
+    const pieces = [0, ...cuts].map((from, i) => all.subarray(from, cuts[i] ?? all.length));
+    pieces[0] = Buffer.concat([head.result(), cells, pieces[0]]);
+    pieces[pieces.length - 1] = Buffer.concat([pieces[pieces.length - 1], rest]);
+    return { pieces, meta };
+  }
+
+  serializeCells() {
+    const w = new BinaryWriter();
+    w.varint(this.count);
     w.varint(this.typeNames.length);
     for (const t of this.typeNames) w.string(t);
     for (const neuron of this.neurons) {
@@ -184,8 +204,12 @@ export class ConnectomeBuilder {
       w.u8(neuron.cls); w.u8(neuron.side); w.u8(neuron.nt);
       w.f32(neuron.x); w.f32(neuron.y); w.f32(neuron.z);
     }
+    return w.result();
+  }
 
-    writeRows(w, n, chemical, true);
+  serializeRest(gap) {
+    const n = this.count;
+    const w = new BinaryWriter();
     writeRows(w, n, gap, false);
 
     w.varint(this.groups.size);
@@ -206,7 +230,7 @@ export class ConnectomeBuilder {
         for (const p of points) { w.f32(p.x); w.f32(p.y); w.f32(p.z); w.varint(p.parent + 1); }
       }
     }
-    return { bytes: w.result(), meta };
+    return w.result();
   }
 
   maxMergeGap(csr) {
@@ -227,8 +251,10 @@ export class ConnectomeBuilder {
   }
 }
 
+// Returns where the rows begin and where each of them ends.
 function writeRows(w, n, csr, signed) {
   w.varint(csr.cols.length);
+  const ends = [w.position];
   for (let r = 0; r < n; r++) {
     const start = csr.rowStart[r], end = csr.rowStart[r + 1];
     w.varint(end - start);
@@ -238,7 +264,24 @@ function writeRows(w, n, csr, signed) {
       previous = csr.cols[k];
       if (signed) w.zigzag(csr.values[k]); else w.varint(csr.values[k]);
     }
+    ends.push(w.position);
   }
+  return ends;
+}
+
+// The rows after which the container is cut, given how much stands before the first of them and after the last.
+function cutRows(ends, before, after) {
+  const last = ends[ends.length - 1];
+  if (before + last + after <= PIECE) return [];
+  const cuts = [];
+  let from = -before;
+  for (let r = 1; r < ends.length; r++) {
+    if (ends[r] - from <= PIECE || ends[r - 1] <= from) continue;
+    cuts.push(ends[r - 1]);
+    from = ends[r - 1];
+  }
+  if (last - from + after > PIECE) cuts.push(last);
+  return cuts;
 }
 
 // Converts an arbitrary anatomical frame into the shared body frame (mm).

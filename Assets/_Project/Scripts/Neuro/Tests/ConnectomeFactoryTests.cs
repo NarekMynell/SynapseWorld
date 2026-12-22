@@ -60,7 +60,7 @@ namespace SynapseWorld.Neuro.Tests
         [Test]
         public void ReadingInParts_GivesTheSameConnections()
         {
-            var file = ConnectomeFiles.Read("celegans");
+            var file = ConnectomeFiles.Read("celegans")[0];
             var whole = new ConnectomeFactory().Create(file);
             var reading = new ConnectomeFactory().Begin();
             IConnectome parts;
@@ -73,6 +73,31 @@ namespace SynapseWorld.Neuro.Tests
             Assert.That(parts.Chemical.Weights, Is.EqualTo(whole.Chemical.Weights));
             Assert.That(parts.GapJunctions.Targets, Is.EqualTo(whole.GapJunctions.Targets));
             Assert.That(parts.Morphology.PointCount, Is.EqualTo(whole.Morphology.PointCount));
+        }
+
+        [Test]
+        public void AFlysWiring_ComesInPiecesABrowserKeeps()
+        {
+            var pieces = ConnectomeFiles.Read("drosophila");
+
+            var fly = new ConnectomeFactory().Create(pieces);
+
+            Assert.That(pieces.Length, Is.GreaterThan(1));
+            Assert.That(pieces, Has.All.Length.AtMost(5000000));
+            Assert.That(fly.CellCount, Is.EqualTo(138639));
+            Assert.That(fly.Chemical.EntryCount, Is.EqualTo(15091983));
+            Assert.That(fly.Groups, Is.Not.Empty);
+        }
+
+        [Test]
+        public void AWiringWithAPieceMissingOrCutShort_IsRefused()
+        {
+            var pieces = ConnectomeFiles.Read("drosophila");
+            var short1 = (byte[][])pieces.Clone();
+            System.Array.Resize(ref short1[1], short1[1].Length / 2);
+
+            Assert.Throws<ConnectomeFormatException>(() => new ConnectomeFactory().Create(pieces[0]));
+            Assert.Throws<ConnectomeFormatException>(() => new ConnectomeFactory().Create(short1));
         }
 
         [Test]

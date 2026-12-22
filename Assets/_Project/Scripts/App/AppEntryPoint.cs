@@ -85,7 +85,7 @@ namespace SynapseWorld.App
         {
             try
             {
-                await _connectomes.LoadAsync(connectome, null, cancellation);
+                await _connectomes.LoadAsync(connectome, cancellation);
             }
             catch (Exception)
             {
@@ -116,7 +116,7 @@ namespace SynapseWorld.App
                     if (!found) continue;
                     try
                     {
-                        await _spawner.SpawnAsync(group.Species, placed, null, null, cancellation);
+                        await _spawner.SpawnAsync(group.Species, placed, null, cancellation);
                     }
                     catch (OperationCanceledException)
                     {

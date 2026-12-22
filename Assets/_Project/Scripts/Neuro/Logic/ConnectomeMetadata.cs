@@ -22,5 +22,8 @@ namespace SynapseWorld.Neuro.Logic
         [JsonProperty("positionFrame")] public PositionFrame Frame { get; set; }
 
         [JsonProperty("retina")] public RetinaMap Retina { get; set; }
+
+        // How many pieces the file comes in.
+        [JsonProperty("pieces")] public int Pieces { get; set; } = 1;
     }
 }

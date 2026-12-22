@@ -91,19 +91,18 @@ namespace SynapseWorld.Organisms.Core
             return true;
         }
 
-        public UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken) =>
-            BringAsync(species, position, heading, false, progress, cancellationToken);
+        public UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, CancellationToken cancellationToken) =>
+            BringAsync(species, position, heading, false, cancellationToken);
 
         public bool HasRoom(SpeciesDefinition species) => Count(species) < species.MaxCount;
 
         public UniTask<IOrganism> HatchAsync(SpeciesDefinition species, Vector3 position, CancellationToken cancellationToken) =>
-            BringAsync(species, position, null, true, null, cancellationToken);
+            BringAsync(species, position, null, true, cancellationToken);
 
-        private async UniTask<IOrganism> BringAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, bool newborn, IProgress<float> progress,
-            CancellationToken cancellationToken)
+        private async UniTask<IOrganism> BringAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, bool newborn, CancellationToken cancellationToken)
         {
             Admit(species);
-            var connectome = await _connectomes.LoadAsync(species.ConnectomeFile, progress, cancellationToken);
+            var connectome = await _connectomes.LoadAsync(species.ConnectomeFile, cancellationToken);
             // The connectome may have been on its way for another animal, whose wait this one's cancellation does not end.
             cancellationToken.ThrowIfCancellationRequested();
             // Others asked for while the connectome was read may have come in first.

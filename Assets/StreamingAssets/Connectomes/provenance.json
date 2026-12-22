@@ -89,7 +89,9 @@
   ],
   "species": {
     "celegans": {
-      "file": "celegans.cnx",
+      "files": [
+        "celegans.cnx"
+      ],
       "bytes": 215108,
       "sha256": "1883abc8bbe911ed45c2d095241a362e0083dea7bc79253fd107e8210a193c46",
       "neurons": 397,
@@ -97,7 +99,9 @@
       "gapEntries": 2358
     },
     "celegans-male": {
-      "file": "celegans-male.cnx",
+      "files": [
+        "celegans-male.cnx"
+      ],
       "bytes": 216332,
       "sha256": "2cfc5da25815be28265f4f2990759fa3eb86ccec161bf7e4b047101fb40c9c76",
       "neurons": 514,
@@ -105,7 +109,9 @@
       "gapEntries": 3062
     },
     "ciona": {
-      "file": "ciona.cnx",
+      "files": [
+        "ciona.cnx"
+      ],
       "bytes": 13958,
       "sha256": "c5f246f5bf49a5041b796f29e7995e6a740463d02f47bc08b568c7d9c9d392a8",
       "neurons": 223,
@@ -113,7 +119,9 @@
       "gapEntries": 0
     },
     "platynereis": {
-      "file": "platynereis.cnx",
+      "files": [
+        "platynereis.cnx"
+      ],
       "bytes": 3243512,
       "sha256": "e7105ce79ee2e5edcb7d2d669950adb8d210c2323cc1822775f8fc3496042ce9",
       "neurons": 1626,
@@ -121,9 +129,20 @@
       "gapEntries": 0
     },
     "drosophila": {
-      "file": "drosophila.cnx",
-      "bytes": 46405219,
-      "sha256": "e09f52c00c5b8bdd2a604de8ef1162b6b85f6ee2b1bc8351c899d7ba541701c0",
+      "files": [
+        "drosophila.cnx",
+        "drosophila.1.cnx",
+        "drosophila.2.cnx",
+        "drosophila.3.cnx",
+        "drosophila.4.cnx",
+        "drosophila.5.cnx",
+        "drosophila.6.cnx",
+        "drosophila.7.cnx",
+        "drosophila.8.cnx",
+        "drosophila.9.cnx"
+      ],
+      "bytes": 46405231,
+      "sha256": "b5f61260d17cb127454fa5342064aa95f004400e94732c8cd2e67c3d3cf1a362",
       "neurons": 138639,
       "chemicalEdges": 15091983,
       "gapEntries": 0
