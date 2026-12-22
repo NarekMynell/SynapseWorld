@@ -7,5 +7,8 @@ namespace SynapseWorld.Neuro.Logic
         DriveUnit DriveUnit { get; }
 
         void SetDrive(int cell, float value);
+
+        // The same for every cell of a group.
+        void SetDrive(int[] cells, float value);
     }
 }

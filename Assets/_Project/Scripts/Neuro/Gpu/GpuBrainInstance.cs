@@ -46,9 +46,21 @@ namespace SynapseWorld.Neuro.Gpu
         public void SetDrive(int cell, float value)
         {
             value = Mathf.Max(0f, value);
-            if (Mathf.Approximately(_sensory[cell], value)) return;
+            if (_sensory[cell] == value) return;
             _sensory[cell] = value;
             Push(cell);
+        }
+
+        public void SetDrive(int[] cells, float value)
+        {
+            value = Mathf.Max(0f, value);
+            // Thousands of a fly's sensory cells are asked for every frame, and most of them feel what they felt before.
+            foreach (var cell in cells)
+            {
+                if (_sensory[cell] == value) continue;
+                _sensory[cell] = value;
+                Push(cell);
+            }
         }
 
         public void SetStimulus(int cell, float strength)

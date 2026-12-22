@@ -172,11 +172,11 @@ namespace SynapseWorld.Organisms.Worm
             }
 
             var ready = _gain * Readiness;
-            CellGroups.Drive(_network, _raysB, ready * ReceptorCurrent * _cue);
-            CellGroups.Drive(_network, _raysA, ready * ReceptorCurrent * _contact * (Holds ? 1f : Brushing));
-            CellGroups.Drive(_network, _hook, ready * ReceptorCurrent * _atVulva);
-            CellGroups.Drive(_network, _postcloacal, ready * ReceptorCurrent * _atVulva);
-            CellGroups.Drive(_network, _spiculeSense, ready * ReceptorCurrent * 0.5f * Protraction);
+            _network.SetDrive(_raysB, ready * ReceptorCurrent * _cue);
+            _network.SetDrive(_raysA, ready * ReceptorCurrent * _contact * (Holds ? 1f : Brushing));
+            _network.SetDrive(_hook, ready * ReceptorCurrent * _atVulva);
+            _network.SetDrive(_postcloacal, ready * ReceptorCurrent * _atVulva);
+            _network.SetDrive(_spiculeSense, ready * ReceptorCurrent * 0.5f * Protraction);
         }
 
         public void Act(float dt)

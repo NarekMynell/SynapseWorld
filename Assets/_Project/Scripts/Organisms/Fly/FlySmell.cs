@@ -90,13 +90,13 @@ namespace SynapseWorld.Organisms.Fly
                 if (toLeft != _sentLeft[g])
                 {
                     _sentLeft[g] = toLeft;
-                    CellGroups.Drive(network, _glomeruli[g].Left, toLeft);
+                    network.SetDrive(_glomeruli[g].Left, toLeft);
                 }
 
                 if (toRight != _sentRight[g])
                 {
                     _sentRight[g] = toRight;
-                    CellGroups.Drive(network, _glomeruli[g].Right, toRight);
+                    network.SetDrive(_glomeruli[g].Right, toRight);
                 }
 
                 if (mean <= strongest) continue;

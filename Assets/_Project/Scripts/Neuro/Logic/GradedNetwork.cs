@@ -68,6 +68,11 @@ namespace SynapseWorld.Neuro.Logic
 
         public void SetDrive(int cell, float value) => _drive[cell] = value;
 
+        public void SetDrive(int[] cells, float value)
+        {
+            foreach (var cell in cells) _drive[cell] = value;
+        }
+
         public void SetStimulus(int cell, float strength) => _stimulus[cell] = Math.Max(0f, Math.Min(1f, strength));
 
         public void ClearStimuli() => Array.Clear(_stimulus, 0, _stimulus.Length);

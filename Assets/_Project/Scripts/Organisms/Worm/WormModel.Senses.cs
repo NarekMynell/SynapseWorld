@@ -58,18 +58,18 @@ namespace SynapseWorld.Organisms.Worm
 
             // ASE: ASEL depolarises to rising NaCl, ASER to falling (Suzuki et al. 2008).
             var salt = _saltFilter.LogContrast(taste.Salt, 1f, 4f, dt);
-            CellGroups.Drive(_network, _cells.SaltOn, gain * 30f * Mathf.Max(0f, salt));
-            CellGroups.Drive(_network, _cells.SaltOff, gain * 30f * Mathf.Max(0f, -salt));
+            _network.SetDrive(_cells.SaltOn, gain * 30f * Mathf.Max(0f, salt));
+            _network.SetDrive(_cells.SaltOff, gain * 30f * Mathf.Max(0f, -salt));
 
             // AWA (diacetyl): ON cell. AWC (isoamyl alcohol, benzaldehyde): OFF cell, excited when its odour falls
             // (Chalasani et al. 2007). What a mate gives off into the air reaches both.
             var diacetyl = _probe.Odor(Odorant.Diacetyl, head);
             var mate = MateScent(head);
             var awa = _awaFilter.LogContrast(diacetyl + mate, 0.001f, OdourAdaptSeconds, dt);
-            CellGroups.Drive(_network, _cells.Awa, gain * 25f * OdourAnswer(awa));
+            _network.SetDrive(_cells.Awa, gain * 25f * OdourAnswer(awa));
             var awcOdor = _probe.Odor(Odorant.IsoamylAlcohol, head) + _probe.Odor(Odorant.Benzaldehyde, head) + mate;
             var awc = _awcFilter.LogContrast(awcOdor, 0.001f, OdourAdaptSeconds, dt);
-            CellGroups.Drive(_network, _cells.Awc, gain * 25f * OdourAnswer(-awc));
+            _network.SetDrive(_cells.Awc, gain * 25f * OdourAnswer(-awc));
             var awb = 25f * Mathf.Max(0f, _awbFilter.LogContrast(_probe.Odor(Odorant.Nonanone, head), 0.001f, 4f, dt));
 
             // ASH/ADL nociception: hyperosmotic salt, quinine, acid, heavy nose touch; LITE-1 light avoidance, by ASJ, ASH, AWB
@@ -79,9 +79,9 @@ namespace SynapseWorld.Organisms.Worm
             var noxious = Mathf.Max(0f, repellent - _repellentKnown);
             var lightLevel = env.Light.Weighted(1f, BlueAsUltraviolet, 0f, 0f);
             var light = LightCurrent * lightLevel * lightLevel / (lightLevel * lightLevel + HalfLight * HalfLight);
-            CellGroups.Drive(_network, _cells.Ash, gain * (ReceptorCurrent * Mathf.Max(noxious, _noseLevel) + light));
-            CellGroups.Drive(_network, _cells.Awb, gain * (awb + light));
-            CellGroups.Drive(_network, _cells.Asj, gain * light);
+            _network.SetDrive(_cells.Ash, gain * (ReceptorCurrent * Mathf.Max(noxious, _noseLevel) + light));
+            _network.SetDrive(_cells.Awb, gain * (awb + light));
+            _network.SetDrive(_cells.Asj, gain * light);
 
             // Ascarosides in the water of the ground. ASK is an OFF cell: its calcium falls when they come and rises when
             // they go (Macosko et al. 2009), and with CEM it draws males to hermaphrodites (Srinivasan et al. 2008). ADL
@@ -95,33 +95,33 @@ namespace SynapseWorld.Organisms.Worm
             }
 
             var ask = _askFilter.LogContrast(Ascaroside, AskFloor, PheromoneAdaptSeconds, dt);
-            CellGroups.Drive(_network, _cells.Ask, gain * (light + AskShare * 25f * Mathf.Max(0f, -ask)));
+            _network.SetDrive(_cells.Ask, gain * (light + AskShare * 25f * Mathf.Max(0f, -ask)));
             var adl = _adlFilter.LogContrast(Ascaroside, AdlFloor, PheromoneAdaptSeconds, dt);
-            CellGroups.Drive(_network, _cells.Adl, gain * (ReceptorCurrent * noxious + AdlShare * 25f * Mathf.Max(0f, adl)));
+            _network.SetDrive(_cells.Adl, gain * (ReceptorCurrent * noxious + AdlShare * 25f * Mathf.Max(0f, adl)));
 
             // AFD: responds to warming above T* = cultivation temperature - 2 C (Clark et al. 2006).
             var warming = _thermoFilter.Change(env.Temperature, 10f, dt);
             var above = env.Temperature > _cultivation - 2f ? 1f : 0.2f;
-            CellGroups.Drive(_network, _cells.Afd, gain * 25f * Mathf.Max(0f, warming) * above);
+            _network.SetDrive(_cells.Afd, gain * 25f * Mathf.Max(0f, warming) * above);
 
             // URX, AQR, PQR: tonic above ~15% O2; BAG: CO2 rise.
-            CellGroups.Drive(_network, _cells.Oxygen, gain * 2f * Mathf.Max(0f, env.Oxygen - 15f));
+            _network.SetDrive(_cells.Oxygen, gain * 2f * Mathf.Max(0f, env.Oxygen - 15f));
             var carbonDioxide = _probe.Odor(Odorant.CarbonDioxide, head);
             var co2 = _co2Filter.LogContrast(carbonDioxide, 50f, 5f, dt);
-            CellGroups.Drive(_network, _cells.Co2, gain * 25f * Mathf.Max(0f, co2));
+            _network.SetDrive(_cells.Co2, gain * 25f * Mathf.Max(0f, co2));
 
             // Food: dopaminergic mechanosensory neurons and ASI/ADF/ASG sense bacteria.
-            CellGroups.Drive(_network, _cells.FoodMechano, gain * LawnTextureCurrent * _bacteria);
-            CellGroups.Drive(_network, _cells.FoodChemo, gain * 10f * _bacteria);
+            _network.SetDrive(_cells.FoodMechano, gain * LawnTextureCurrent * _bacteria);
+            _network.SetDrive(_cells.FoodChemo, gain * 10f * _bacteria);
 
             // Mechanoreceptors: a tap on the plate reaches every touch receptor.
             _vibration = env.Vibration;
             var tap = Mathf.Clamp01(_vibration / 5f);
-            CellGroups.Drive(_network, _cells.TouchAnterior, gain * ReceptorCurrent * Mathf.Max(_touchAnteriorLevel, tap));
-            CellGroups.Drive(_network, _cells.TouchPosterior, gain * ReceptorCurrent * Mathf.Max(_touchPosteriorLevel, tap));
-            CellGroups.Drive(_network, _cells.Flp, gain * ReceptorCurrent * Mathf.Max(_noseLevel, _harshLevel));
-            CellGroups.Drive(_network, _cells.Pvd, gain * ReceptorCurrent * _harshLevel);
-            CellGroups.Drive(_network, _cells.NoseTip, gain * ReceptorCurrent * _noseLevel);
+            _network.SetDrive(_cells.TouchAnterior, gain * ReceptorCurrent * Mathf.Max(_touchAnteriorLevel, tap));
+            _network.SetDrive(_cells.TouchPosterior, gain * ReceptorCurrent * Mathf.Max(_touchPosteriorLevel, tap));
+            _network.SetDrive(_cells.Flp, gain * ReceptorCurrent * Mathf.Max(_noseLevel, _harshLevel));
+            _network.SetDrive(_cells.Pvd, gain * ReceptorCurrent * _harshLevel);
+            _network.SetDrive(_cells.NoseTip, gain * ReceptorCurrent * _noseLevel);
             var decay = Mathf.Exp(-dt / TouchSeconds);
             _touchAnteriorLevel *= decay;
             _touchPosteriorLevel *= decay;

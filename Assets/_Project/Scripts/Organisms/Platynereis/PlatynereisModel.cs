@@ -95,8 +95,8 @@ namespace SynapseWorld.Organisms.Platynereis
             foreach (var cell in _adultEye) _network.SetDrive(cell, gain * Rhabdomeric(opsin, toLight, cell));
             foreach (var cell in _eyespot) _network.SetDrive(cell, gain * Rhabdomeric(opsin, toLight, cell));
             var vibration = Mathf.Clamp01(env.Vibration / 2f);
-            CellGroups.Drive(_network, _collar, gain * (2f + 160f * vibration + 80f * _touch));
-            CellGroups.Drive(_network, _chaetalSense, gain * 140f * _touch);
+            _network.SetDrive(_collar, gain * (2f + 160f * vibration + 80f * _touch));
+            _network.SetDrive(_chaetalSense, gain * 140f * _touch);
             _touch *= Mathf.Exp(-dt / 0.3f);
 
             _readings[0] = new SensorReading("Light (eyes)", opsin, "W/m²", Mathf.Clamp01(opsin / 100f));

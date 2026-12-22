@@ -35,10 +35,5 @@ namespace SynapseWorld.Organisms.Core
             for (var i = 0; i < cells.Length; i++) sum += readout.Activity(cells[i]);
             return sum / cells.Length;
         }
-
-        public static void Drive(ISensoryInput input, int[] cells, float value)
-        {
-            for (var i = 0; i < cells.Length; i++) input.SetDrive(cells[i], value);
-        }
     }
 }

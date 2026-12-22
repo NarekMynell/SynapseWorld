@@ -71,8 +71,8 @@ namespace SynapseWorld.Organisms.Fly
         {
             var eyePosition = _position + _rotation * FlyAnatomy.BrainOffset;
             _eye.Look(eyePosition, _rotation, Time, dt, out var left, out var right);
-            CellGroups.Drive(_network, _loomLeft, 180f * left * _species.SensoryGain);
-            CellGroups.Drive(_network, _loomRight, 180f * right * _species.SensoryGain);
+            _network.SetDrive(_loomLeft, 180f * left * _species.SensoryGain);
+            _network.SetDrive(_loomRight, 180f * right * _species.SensoryGain);
 
             var light = _probe.Light(eyePosition);
             _readings[0] = new SensorReading("Light", light.Total, "W/m²", Mathf.Clamp01(light.Total / 200f));
@@ -99,14 +99,14 @@ namespace SynapseWorld.Organisms.Fly
             var appetite = Mathf.Lerp(0.05f, 1f, Mathf.Clamp01(_hunger * 2.5f));
             var feet = grounded ? FlyTaste.Stronger(FlyTaste.Of(left, TarsalShare, appetite), FlyTaste.Of(right, TarsalShare, appetite)) : default;
             var taste = FlyTaste.Stronger(feet, extended ? FlyTaste.Of(mouth, 1f, appetite) : default);
-            CellGroups.Drive(_network, _sugar, taste.Sugar);
-            CellGroups.Drive(_network, _bitter, taste.Bitter);
-            CellGroups.Drive(_network, _water, taste.Water);
-            CellGroups.Drive(_network, _salt, taste.Salt);
+            _network.SetDrive(_sugar, taste.Sugar);
+            _network.SetDrive(_bitter, taste.Bitter);
+            _network.SetDrive(_water, taste.Water);
+            _network.SetDrive(_salt, taste.Salt);
             // Some of the sugar cells answer weak salt as well; they follow whichever is stronger.
-            CellGroups.Drive(_network, _lowSalt, Mathf.Max(taste.Sugar, taste.LowSalt));
+            _network.SetDrive(_lowSalt, Mathf.Max(taste.Sugar, taste.LowSalt));
             // Taste pegs inside the labellum respond to soft, wet food being taken up, not to a bare surface.
-            CellGroups.Drive(_network, _tastePegs, extended && mouth.Hardness < 0.5f ? 60f * Mathf.Clamp01(Mathf.Max(mouth.Water, mouth.Sugar / 100f)) : 0f);
+            _network.SetDrive(_tastePegs, extended && mouth.Hardness < 0.5f ? 60f * Mathf.Clamp01(Mathf.Max(mouth.Water, mouth.Sugar / 100f)) : 0f);
             _mouthSugar = mouth.Sugar;
             var sugar = grounded ? Mathf.Max(mouth.Sugar, Mathf.Max(left.Sugar, right.Sugar)) : 0f;
             var bitter = grounded ? Mathf.Max(mouth.Bitter, Mathf.Max(left.Bitter, right.Bitter)) : 0f;
@@ -125,7 +125,7 @@ namespace SynapseWorld.Organisms.Fly
             var octaves = env.SoundFrequency > 0f ? Mathf.Log(env.SoundFrequency / 250f, 2f) : 10f;
             var band = Mathf.Exp(-octaves * octaves / (2f * 0.9f * 0.9f));
             var sound = Mathf.Clamp01(Mathf.Log10(Mathf.Max(env.SoundVelocity, 1e-4f) / 0.01f) / 2.5f) * band;
-            CellGroups.Drive(_network, _auditory, 160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f));
+            _network.SetDrive(_auditory, 160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f));
 
             // Wind-sensitive JO neurons follow steady antennal deflection; each side reports air arriving from its own side.
             // The air the antennae feel is the air relative to the fly, so its own flight and its fall count too.
@@ -136,19 +136,19 @@ namespace SynapseWorld.Organisms.Fly
             // The same neurons carry gravity: the antennae sag under their own weight, and the weight is what the neurons
             // read (Kamikouchi et al. 2009). It is gone in free fall, and grows as the body leans away from upright.
             var weight = _falling ? 0f : 1f - Vector3.Dot(_rotation * Vector3.up, Vector3.up);
-            CellGroups.Drive(_network, _windLeft, 120f * Mathf.Clamp01((Mathf.Max(0f, flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
-            CellGroups.Drive(_network, _windRight, 120f * Mathf.Clamp01((Mathf.Max(0f, -flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
+            _network.SetDrive(_windLeft, 120f * Mathf.Clamp01((Mathf.Max(0f, flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
+            _network.SetDrive(_windRight, 120f * Mathf.Clamp01((Mathf.Max(0f, -flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
 
             // Bristles: touch, substrate vibration felt through the legs, strong gusts.
-            CellGroups.Drive(_network, _bristles, 150f * _bristleTouch + 25f * Mathf.Clamp01(env.Vibration / 10f) + 20f * Mathf.Clamp01((flow.magnitude - 150f) / 300f));
+            _network.SetDrive(_bristles, 150f * _bristleTouch + 25f * Mathf.Clamp01(env.Vibration / 10f) + 20f * Mathf.Clamp01((flow.magnitude - 150f) / 300f));
             _bristleTouch *= Mathf.Exp(-dt / 0.25f);
 
             // Arista thermoreceptors: hot cells above ~25 C, cold cells below ~20 C (Gallio et al. 2011).
-            CellGroups.Drive(_network, _hot, 18f * Mathf.Max(0f, env.Temperature - 25f));
-            CellGroups.Drive(_network, _cold, 15f * Mathf.Max(0f, 20f - env.Temperature));
+            _network.SetDrive(_hot, 18f * Mathf.Max(0f, env.Temperature - 25f));
+            _network.SetDrive(_cold, 15f * Mathf.Max(0f, 20f - env.Temperature));
             // Hygroreceptors of the sacculus: dry cells below ~55 % relative humidity, moist cells above ~85 %.
-            CellGroups.Drive(_network, _dry, 70f * Mathf.Clamp01((0.55f - env.Humidity) / 0.4f));
-            CellGroups.Drive(_network, _moist, 70f * Mathf.Clamp01((env.Humidity - 0.85f) / 0.15f));
+            _network.SetDrive(_dry, 70f * Mathf.Clamp01((0.55f - env.Humidity) / 0.4f));
+            _network.SetDrive(_moist, 70f * Mathf.Clamp01((env.Humidity - 0.85f) / 0.15f));
 
             _readings[5] = new SensorReading("Temperature", env.Temperature, "°C", Mathf.InverseLerp(10f, 35f, env.Temperature));
             _readings[6] = new SensorReading("Humidity", env.Humidity * 100f, "% RH", env.Humidity);

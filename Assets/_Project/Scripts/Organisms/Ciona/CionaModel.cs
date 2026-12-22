@@ -111,19 +111,19 @@ namespace SynapseWorld.Organisms.Ciona
             var prI = _prIFilter.LogContrast(directional, 0.05f, 3f, dt);
             var prII = _prIIFilter.LogContrast(opsin, 0.05f, 3f, dt);
             var gain = _species.SensoryGain;
-            CellGroups.Drive(_network, _prI, gain * Mathf.Clamp(12f - 40f * prI, 0f, 150f));
-            CellGroups.Drive(_network, _prII, gain * Mathf.Clamp(12f - 60f * prII, 0f, 150f));
-            CellGroups.Drive(_network, _prIII, gain * Mathf.Clamp(8f - 25f * prII, 0f, 100f));
+            _network.SetDrive(_prI, gain * Mathf.Clamp(12f - 40f * prI, 0f, 150f));
+            _network.SetDrive(_prII, gain * Mathf.Clamp(12f - 60f * prII, 0f, 150f));
+            _network.SetDrive(_prIII, gain * Mathf.Clamp(8f - 25f * prII, 0f, 100f));
 
             var gravity = Quaternion.Inverse(_body.Rotation) * Vector3.down;
             if (_antenna.Length > 0) _network.SetDrive(_antenna[0], gain * (4f + 70f * Mathf.Max(0f, Vector3.Dot(gravity, new Vector3(0.7f, -0.7f, 0f)))));
             if (_antenna.Length > 1) _network.SetDrive(_antenna[1], gain * (4f + 70f * Mathf.Max(0f, Vector3.Dot(gravity, new Vector3(-0.7f, -0.7f, 0f)))));
 
             var vibration = Mathf.Clamp01(env.Vibration / 3f);
-            CellGroups.Drive(_network, _papilla, gain * (90f * _touchFront + 40f * vibration));
-            CellGroups.Drive(_network, _anteriorTouch, gain * (120f * _touchFront + 60f * vibration));
-            CellGroups.Drive(_network, _tailTouch, gain * (120f * _touchTail + 60f * vibration));
-            CellGroups.Drive(_network, _coronet, gain * 20f * vibration);
+            _network.SetDrive(_papilla, gain * (90f * _touchFront + 40f * vibration));
+            _network.SetDrive(_anteriorTouch, gain * (120f * _touchFront + 60f * vibration));
+            _network.SetDrive(_tailTouch, gain * (120f * _touchTail + 60f * vibration));
+            _network.SetDrive(_coronet, gain * 20f * vibration);
             _touchFront *= Mathf.Exp(-dt / 0.3f);
             _touchTail *= Mathf.Exp(-dt / 0.3f);
 
