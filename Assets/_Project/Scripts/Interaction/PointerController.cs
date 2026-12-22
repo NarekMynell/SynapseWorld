@@ -91,7 +91,8 @@ namespace SynapseWorld.Interaction
             }
             else
             {
-                Hover(pick, over);
+                // A finger that has been lifted points at nothing.
+                Hover(pointer is Touchscreen && !pointer.press.isPressed ? default : pick, over);
             }
 
             if (pointer.press.wasPressedThisFrame && !over) Begin(position, pick);

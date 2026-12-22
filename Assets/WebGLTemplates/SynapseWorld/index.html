@@ -40,26 +40,66 @@
     </div>
   </div>
   <script>
+    const canvas = document.getElementById("unity-canvas");
     const boot = document.getElementById("boot");
     const fill = document.getElementById("fill");
     const percent = document.getElementById("percent");
     const stage = document.getElementById("stage");
     const problem = document.getElementById("problem");
-    // A failure after the start brings the panel back over the stopped picture, with what went wrong and a way to start again.
-    let started = false;
+    // A failure after the start stops the engine and brings the panel back, with what went wrong and a way to start again.
+    let engine = null, failed = false;
     function fail(message) {
       const text = String(message && message.message ? message.message : message);
-      problem.innerHTML = started ? "The simulation stopped: " + text.replace(/[<>&]/g, "") + ". <a href=\"\" onclick=\"location.reload(); return false;\">Start again</a>" : text;
+      failed = true;
+      if (engine) engine.pauseMainLoop();
+      problem.innerHTML = engine ? "The simulation stopped: " + text.replace(/[<>&]/g, "") + ". <a href=\"\" onclick=\"location.reload(); return false;\">Start again</a>" : text;
       problem.style.display = "block";
       stage.textContent = "Stopped";
       boot.style.display = "";
       boot.classList.remove("done");
     }
 
+    // For one notch of the wheel the engine takes the size that a third of the turns it has seen stay below. Those of a
+    // trackpad are many and small, and one swipe flew the view hundreds of times nearer. The engine looks at the first
+    // 500 only: these, half of them back, fix the notch at 100 px, so that the view goes as far as the fingers do.
+    function fixNotch() {
+      for (let i = 0; i < 500; i++) canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: i % 2 ? 100 : -100 }));
+    }
+
+    // A pinch on a trackpad comes as a turn of the wheel with Ctrl held, 100 px each time the gap between the fingers
+    // grows e-fold, for which a touch screen turns the view by seven notches.
+    canvas.addEventListener("wheel", (pinch) => {
+      if (!pinch.ctrlKey) return;
+      pinch.preventDefault();
+      pinch.stopImmediatePropagation();
+      const deltaY = Math.max(-100, Math.min(100, pinch.deltaY * 7));
+      canvas.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: pinch.clientX, clientY: pinch.clientY, bubbles: true, cancelable: true }));
+    }, { capture: true, passive: false });
+
+    // To copy or cut, the engine draws a frame at once, from where it may not wait for the graphics card, and the browser
+    // puts up an error (6000.7.0f1). There is nothing to copy here: those two keys stay with the browser.
+    for (const stroke of ["keydown", "keyup"]) {
+      window.addEventListener(stroke, (key) => {
+        if ((key.ctrlKey || key.metaKey) && (key.keyCode === 67 || key.keyCode === 88)) key.stopImmediatePropagation();
+      }, true);
+    }
+
+    const need = "This simulator runs the fly's 138,639-neuron brain on the GPU and needs <b>WebGPU</b>. ";
     if (!navigator.gpu) {
-      fail("This simulator runs the fly's 138,639-neuron brain on the GPU and needs <b>WebGPU</b>. " +
+      fail(need +
            "Use a current Chrome or Edge (desktop or Android), Safari 26 (Mac, iPhone, iPad), or Firefox 141+ on Windows. <a href='https://caniuse.com/webgpu' target='_blank' rel='noopener'>Browser support</a>");
     } else {
+      // A browser can know WebGPU and have no graphics card that it trusts with it.
+      const card = navigator.gpu.requestAdapter().catch(() => null);
+
+      // The engine does not notice when the browser loses the card, as when its driver starts anew: it ran on, unseen.
+      const requestDevice = GPUAdapter.prototype.requestDevice;
+      GPUAdapter.prototype.requestDevice = async function (...wishes) {
+        const device = await requestDevice.apply(this, wishes);
+        device.lost.then((loss) => { if (loss.reason !== "destroyed") fail("the browser lost the graphics card"); });
+        return device;
+      };
+
       const buildUrl = "Build";
       // A phone reports three device pixels per CSS pixel; drawing every one of them costs the frame rate and shows nothing
       // at the size the animals are looked at. Cap the drawing resolution by device class.
@@ -86,6 +126,11 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: (message, type) => { if (type === "error") fail(message); },
+        // The engine hands over the error itself when it has halted, and a text for one beside its loop, which goes on.
+        errorHandler: (error) => {
+          if (typeof error !== "string") fail(error);
+          return true;
+        },
         // Nothing is saved between visits. The player would otherwise open the browser's storage first and wait for it
         // without end when the browser does not answer, as with another tab in the way.
         preRun: [(player) => {
@@ -98,14 +143,22 @@
       };
       const script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
-      script.onload = () => {
-        createUnityInstance(document.getElementById("unity-canvas"), config, (p) => {
+      script.onerror = () => fail("The program did not arrive. <a href=\"\" onclick=\"location.reload(); return false;\">Load the page again</a>");
+      script.onload = async () => {
+        if (!await card) {
+          fail(need + "This browser knows it, but has no graphics card for it here: switch hardware acceleration on in its settings, or bring the card's driver up to date.");
+          return;
+        }
+
+        createUnityInstance(canvas, config, (p) => {
           const value = Math.round(p * 100);
           fill.style.width = value + "%";
           percent.textContent = value + "%";
           stage.textContent = p < 0.9 ? "Loading engine" : "Starting";
-        }).then(() => {
-          started = true;
+        }).then((player) => {
+          engine = player.Module;
+          if (failed) return;
+          fixNotch();
           boot.classList.add("done");
           setTimeout(() => { if (boot.classList.contains("done")) boot.style.display = "none"; }, 800);
         }).catch(fail);

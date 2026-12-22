@@ -12,6 +12,11 @@ namespace SynapseWorld.App
 
         public void Initialize()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Nothing is typed here. Ready to bring up a phone's keyboard, the engine draws a frame inside every touch,
+            // from where it may not wait for the graphics card, and the browser puts up an error (6000.7.0f1).
+            WebGLInput.mobileKeyboardSupport = false;
+#endif
             if (!Application.isMobilePlatform) return;
             if (!(QualityRenderPipeline() is UniversalRenderPipelineAsset asset)) return;
             asset.renderScale = PhoneRenderScale;
