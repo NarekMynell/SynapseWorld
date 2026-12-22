@@ -36,10 +36,10 @@ namespace SynapseWorld.Organisms.Fly
         private readonly IHabitatLayout _layout;
         private readonly IHabitatItems _items;
         private readonly ISurface _surface;
+        private readonly IFlyFeet _feet;
         private readonly SpeciesDefinition _species;
         private readonly SensorReading[] _readings = new SensorReading[10];
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
-        private readonly Vector3[] _feet = new Vector3[6];
 
         private Vector3 _position;
         private Quaternion _rotation;
@@ -53,7 +53,7 @@ namespace SynapseWorld.Organisms.Fly
         private float _hunger = 0.6f;
         private float _arousal;
 
-        public FlyModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface,
+        public FlyModel(INeuralNetwork network, IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, ISurface surface, IFlyFeet feet,
             SpeciesDefinition species, Vector3 position, Vector3? heading, int seed)
         {
             _network = network;
@@ -61,6 +61,7 @@ namespace SynapseWorld.Organisms.Fly
             _layout = layout;
             _items = items;
             _surface = surface;
+            _feet = feet;
             _species = species;
             // Placement only: which way the animal happens to face when it is set down.
             _rotation = heading.HasValue ? Quaternion.LookRotation(heading.Value, Vector3.up) : Quaternion.Euler(0f, (float)(new System.Random(seed).NextDouble() * 360.0), 0f);
@@ -94,7 +95,7 @@ namespace SynapseWorld.Organisms.Fly
 
         public Matrix4x4 BodyToWorld => Matrix4x4.TRS(Position + Rotation * FlyAnatomy.BrainOffset, Rotation, Vector3.one);
 
-        public IReadOnlyList<Vector3> Feet => _feet;
+        public IReadOnlyList<Vector3> Feet => _feet.Places;
 
         public bool Flying => _state == FlyState.Flying && !_falling;
 

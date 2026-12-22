@@ -91,8 +91,8 @@ namespace SynapseWorld.Organisms.Fly
             var grounded = _state != FlyState.Flying;
             var extended = grounded && Proboscis > 0.5f;
             var sole = -(_rotation * Vector3.up) * 0.05f;
-            var left = _probe.Taste(_feet[0] + sole);
-            var right = _probe.Taste(_feet[3] + sole);
+            var left = _probe.Taste(_feet.Places[0] + sole);
+            var right = _probe.Taste(_feet.Places[3] + sole);
             var mouth = extended ? _probe.Taste(Mouth + sole) : default;
             // Hunger sets the sensitivity of the sugar receptors themselves (Inagaki et al. 2012): a fed fly's sweet cells
             // answer the same sugar with a fraction of the firing, which is what ends a meal.

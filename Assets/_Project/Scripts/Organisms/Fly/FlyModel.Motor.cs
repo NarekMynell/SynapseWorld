@@ -30,8 +30,6 @@ namespace SynapseWorld.Organisms.Fly
         private const float BaselineSeconds = 30f;
         private const float FlightSpeed = 110f;
         private const float Gravity = 9810f;
-        private const float StrideLength = 1.9f;
-        private const float SwingFraction = 0.42f;
         private const float BodyRadius = 0.9f;
         // How far to the side of its middle a fly finds a hold for its feet, mm.
         private const float StanceRadius = 0.6f;
@@ -43,16 +41,13 @@ namespace SynapseWorld.Organisms.Fly
         // A footing that turns this many degrees within a couple of millimetres of walking is a stem or a blade
         // thinner than the fly's stance: there is room to walk along it, not round it.
         private const float ThinFootingTurn = 100f;
+        private const float RoundAnEdge = 90f;
         private const float ThinFootingLength = 2f;
         // How far in from the glass a fly sets its feet when it steps off a pane onto the ground.
         private const float SeamStep = 1.2f;
-
-        private readonly bool[] _swing = new bool[6];
-        private readonly Vector3[] _swingFrom = new Vector3[6];
-        private readonly Vector3[] _swingTo = new Vector3[6];
         private int[] _forwardCruise, _forwardPursuit, _backwardDn, _steerHighLeft, _steerHighRight, _steerLowLeft, _steerLowRight, _giantFibre, _groomingDn, _proboscisMn;
         private float _forward, _backward, _turnDemand, _steerBaseline, _escape, _groom, _feed;
-        private float _walkSpeed, _turn, _gaitPhase, _airTime, _bow;
+        private float _walkSpeed, _turn, _airTime, _bow;
         private Vector3 _footingNormal = Vector3.up;
         private Vector3 _footingRotation;
         private bool _stepping, _feeding, _grooming, _falling;
@@ -133,8 +128,10 @@ namespace SynapseWorld.Organisms.Fly
             var moving = Mathf.Abs(_walkSpeed) > 0.3f || Mathf.Abs(_turn) > 8f;
 
             if (!FollowSurface(dt)) return;
-            if (moving) StepLegs(dt);
-            else PlantLegs(dt);
+            var body = new Pose(_position, _rotation);
+            body = moving ? _feet.Walk(body, _walkSpeed, _turn, dt) : _feet.Stand(body, dt);
+            _position = body.position;
+            _rotation = body.rotation;
             _speed = Mathf.Abs(_walkSpeed);
 
             if (_feeding)
@@ -298,6 +295,18 @@ namespace SynapseWorld.Organisms.Fly
                 return true;
             }
 
+            // The tip or the edge of something as thin as a blade: the surface goes on round it, on its other side. Two such
+            // edges close together are the sides of a blade, and the turns add up to walking along it.
+            if (step.sqrMagnitude > 0f && _surface.Cast(_position - up * (reach + 1.2f), up, 1.6f, false, out var back) && Vector3.Dot(back.Normal, up) < -0.3f)
+            {
+                _footingRotation = _footingRotation * Mathf.Exp(-step.magnitude / ThinFootingLength) + _rotation * Vector3.right * RoundAnEdge;
+                _footingNormal = back.Normal;
+                _rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(-forward, back.Normal).normalized, back.Normal);
+                _position = back.Point + back.Normal * reach;
+                _underfoot = back.Medium;
+                return true;
+            }
+
             // The edge of a blade or the rim of a leaf passes beside the middle of the body: the feet have hold of it.
             if (_surface.Sweep(over + up * 0.3f, over - up * reach, StanceRadius, out _, out var hold))
             {
@@ -311,7 +320,7 @@ namespace SynapseWorld.Organisms.Fly
 
         private void StandOn(SurfaceContact footing, Vector3 up, float reach, float dt)
         {
-            var targetUp = Vector3.Slerp(up, footing.Normal, 1f - Mathf.Exp(-dt / 0.06f)).normalized;
+            var targetUp = Vector3.Slerp(up, _feet.Facing(footing.Normal, up), 1f - Mathf.Exp(-dt / 0.06f)).normalized;
             _rotation = Quaternion.FromToRotation(up, targetUp) * _rotation;
             _position = footing.Point + targetUp * reach;
             _underfoot = footing.Medium;
@@ -349,74 +358,6 @@ namespace SynapseWorld.Organisms.Fly
             return true;
         }
 
-        // Tripod gait. A foot on the ground stays where it was put; the body travels over it.
-        private void StepLegs(float dt)
-        {
-            var pivoting = Mathf.Abs(_walkSpeed) < 2f;
-            var frequency = Mathf.Max(Mathf.Abs(_walkSpeed) / StrideLength, pivoting ? Mathf.Abs(_turn) / 30f : 0f);
-            frequency = Mathf.Clamp(frequency, 3f, 16f);
-            _gaitPhase = (_gaitPhase + frequency * dt) % 1f;
-            var up = _rotation * Vector3.up;
-            var velocity = _rotation * Vector3.forward * _walkSpeed;
-            var spin = up * (_turn * Mathf.Deg2Rad);
-            var lead = (1f - SwingFraction) / frequency * 0.5f;
-            for (var leg = 0; leg < 6; leg++)
-            {
-                var phase = (_gaitPhase + FlyAnatomy.GaitOffset(leg)) % 1f;
-                var swinging = phase < SwingFraction;
-                var rest = _position + _rotation * FlyAnatomy.FootRest(leg);
-                if (swinging && !_swing[leg])
-                {
-                    _swingFrom[leg] = _feet[leg];
-                    var ahead = rest + (velocity + Vector3.Cross(spin, rest - _position)) * (lead + SwingFraction / frequency);
-                    _swingTo[leg] = Foothold(leg, ahead, up);
-                }
-
-                if (swinging)
-                {
-                    var t = phase / SwingFraction;
-                    _feet[leg] = Vector3.Lerp(_swingFrom[leg], _swingTo[leg], Mathf.SmoothStep(0f, 1f, t)) + up * (Mathf.Sin(t * Mathf.PI) * 0.28f);
-                }
-                else if (_swing[leg])
-                {
-                    _feet[leg] = _swingTo[leg];
-                }
-
-                _swing[leg] = swinging;
-                // A foot left far behind (a sudden turn, a climb onto a stone) is put down again rather than dragged.
-                if (!swinging && (_feet[leg] - rest).sqrMagnitude > 1.7f * 1.7f) _feet[leg] = Foothold(leg, rest, up);
-            }
-        }
-
-        // Standing: feet drift to their resting places without the body moving.
-        private void PlantLegs(float dt)
-        {
-            var up = _rotation * Vector3.up;
-            for (var leg = 0; leg < 6; leg++)
-            {
-                _swing[leg] = false;
-                var rest = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), up);
-                if ((_feet[leg] - rest).sqrMagnitude > 0.45f * 0.45f) _feet[leg] = Vector3.MoveTowards(_feet[leg], rest, dt * 8f);
-            }
-        }
-
-        // Where a foot comes down: on the surface at its place or, when that is past the edge of a leaf or a blade, on the
-        // nearest part of it toward the body, as a fly clasps a stem. With nothing in reach the leg is drawn up.
-        private Vector3 Foothold(int leg, Vector3 place, Vector3 up)
-        {
-            const int tries = 6;
-            var hip = _position + _rotation * FlyAnatomy.Hip(leg);
-            var reach = FlyAnatomy.Reach(leg);
-            var under = _position - up * FlyAnatomy.StandHeight;
-            for (var i = 0; i < tries; i++)
-            {
-                var at = Vector3.Lerp(place, under, (float)i / tries);
-                if (_surface.Cast(at + up * 0.9f, -up, 2.4f, true, out var contact) && (contact.Point - hip).sqrMagnitude < reach * reach) return contact.Point;
-            }
-
-            return Vector3.Lerp(place, hip, 0.4f);
-        }
-
         private void Settle()
         {
             if (_surface.Cast(_position + Vector3.up * 2f, Vector3.down, 40f, true, out var ground))
@@ -426,8 +367,7 @@ namespace SynapseWorld.Organisms.Fly
                 _underfoot = ground.Medium;
             }
 
-            var up = _rotation * Vector3.up;
-            for (var leg = 0; leg < 6; leg++) _feet[leg] = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), up);
+            _feet.SetDown(new Pose(_position, _rotation));
         }
 
         // The jump: the middle legs throw the fly off the surface and the wings start (Card & Dickinson 2008).
@@ -530,7 +470,7 @@ namespace SynapseWorld.Organisms.Fly
             _position = next;
             // A falling fly rights itself more slowly than a flying one steers.
             _rotation = Quaternion.Slerp(_rotation, Quaternion.LookRotation(forward + Vector3.up * (_falling ? 0f : 0.15f), Vector3.up), 1f - Mathf.Exp(-dt / (_falling ? 0.3f : 0.08f)));
-            for (var leg = 0; leg < 6; leg++) _feet[leg] = _position + _rotation * (FlyAnatomy.FootRest(leg) * 0.55f + new Vector3(0f, 0.2f, -0.15f));
+            _feet.Hang(new Pose(_position, _rotation));
         }
 
         private void Land(Vector3 point, Vector3 normal, Vector3 forward, SurfaceMedium medium)
@@ -547,11 +487,7 @@ namespace SynapseWorld.Organisms.Fly
             _state = FlyState.Standing;
             Behaviour = "Standing";
             _speed = 0f;
-            for (var leg = 0; leg < 6; leg++)
-            {
-                _swing[leg] = false;
-                _feet[leg] = Foothold(leg, _position + _rotation * FlyAnatomy.FootRest(leg), normal);
-            }
+            _feet.SetDown(new Pose(_position, _rotation));
         }
     }
 }

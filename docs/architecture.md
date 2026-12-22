@@ -153,6 +153,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Organisms | A hermaphrodite: a body with a vulva | `IMate` | `HermaphroditeModel` | `MaleTail` |
 | Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMechanics` |
 | Organisms | Senses and muscles of the male tail | `IMaleTail` | `MaleTail` | `MaleModel` |
+| Organisms | A fly's feet: where they stand, how they step and what they hold on to | `IFlyFeet` | `FlyFeet` | `FlyModel` |
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
 | Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |
 | Organisms | Population for the phases | `IOrganismPopulation` | `OrganismSpawner` | organism phases |

@@ -46,7 +46,7 @@ namespace SynapseWorld.Organisms.Core
                     view = _views.CreateMaleWorm(male);
                     break;
                 case SpeciesKind.Fly:
-                    var fly = new FlyModel(network, _probe, _layout, _items, _surface, species, position, heading, seed);
+                    var fly = new FlyModel(network, _probe, _layout, _items, _surface, new FlyFeet(_surface), species, position, heading, seed);
                     model = fly;
                     view = _views.CreateFly(fly);
                     break;

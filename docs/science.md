@@ -331,6 +331,13 @@ fly walks along it (upward if it was heading across). The water film carries a f
 a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no flight steering.
 
 The edge of a blade or the rim of a leaf that passes up to 0.6 mm beside the middle of the body is still held by the feet.
+A foot comes down at its own place or, where that lies past the edge, at the nearest hold further in, so on a blade
+narrower than its stance a fly clasps the blade: its feet draw the body over the middle of what they hold (time constant
+0.15 s) and, while it stands, turn it lengthwise (0.3 s). A foot of a standing fly that its body has left 0.45 mm behind
+makes a step of 80 ms, three feet at a time at most. At the tip of a blade the fly goes on round it, onto the other
+side. These are the mechanics of its legs, with times set by hand; whether it walks and where it turns stays with the
+brain.
+
 A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the
 velocity it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells
 it to take off; what it feels does. The antennae report the air relative to the fly, so its own fall (up to about 1 m/s
@@ -487,9 +494,11 @@ With the gravity and air-relative antenna drive added (60 s of simulated time, f
 of the time on the floor, 21 – 55 % on walls, 1 – 36 % under the lid, no flying and none on water, three fed unaided.
 Short run: the shares carry a wide uncertainty and were not compared fly by fly with the figures above.
 
-**Fly feet.** Over 75 s of a fly walking and standing on soil, stones and plants: walking 49 % of the time, standing 24
-%, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
-0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
+**Fly feet.** Eight flies for 200 s each, looked at every frame: 66 % of the time on walls, stems and blades, 9 % under
+something, the rest on the ground and the things on it; walking 37 % of the time, turning on the spot 13 %, standing 38
+%, feeding 12 %. Of 418,000 feet that were down, 16 had nothing within 0.25 mm of them. One fly fell. Over 75 s of an
+earlier run on soil, stones and plants the median walking speed was 15 mm/s and a standing foot was on average 23 µm
+from the surface under it.
 
 **Mating.** Pairs set down as *Add a mate* does it, on the bench: off food 51 of 64 had mated within 150 s, on the lawn
 38, and 49 within 300 s; the spicules were in after 13 s (off food) and 4 s (on the lawn) at the median, and sperm
