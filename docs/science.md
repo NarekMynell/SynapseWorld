@@ -364,7 +364,9 @@ odorants and the worms' volatile pheromone (6 mm²/s, assumed for a small volati
 of 0.1 s is spread over the frames until the next: each field advances by the whole step when its turn comes, and an
 odorant that is at its ambient level everywhere is passed over until something is let off into it. Light: lamp with
 ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm),
-absorption by seawater. Dissolved substances in moist substrate spread as Gaussian profiles around each item; standing
+absorption by seawater. The experimenter's light beam is a cool white diode beside the lamp, its rays parallel to the
+lamp's: 28 mm across with a soft edge, 10–1,500 W/m² (1 % ultraviolet, 37 % blue, 36 % green, 26 % red), stopped by the
+same objects. Dissolved substances in moist substrate spread as Gaussian profiles around each item; standing
 in or on the pool tastes of its salinity. Ascarosides left by worms spread by diffusion (5 × 10⁻⁴ mm²/s, a 0.3 kDa
 molecule in water) sideways over the ground and down into its 1 mm of water. A fresh trail is as narrow as the worm, a
 footprint of 0.03 mm in a film of 0.01 mm: each deposit is followed on its own, its concentration at the surface exact

@@ -17,14 +17,16 @@ Core. Logic that needs no engine (the connectome container and the CPU neural ne
 5. **Mechanics**: bodies that touch settle against each other: all the worms are moved together in one step.
 6. **Presentation**: views follow the bodies.
 
-When the work exceeds the frame budget, or the GPU brains fall behind (`ISimulationLoad`), the clock slows simulated
-time instead of skipping neural steps, and the interface shows the achieved real-time factor.
+A crowded tank slows down instead of skipping neural steps, and the interface shows the real-time factor it reaches.
+Simulated time has a price, the milliseconds of work that a second of it takes: `SimulationPace` keeps account of it and
+lets each frame simulate as much as its budget pays for, less when the GPU brains report that they lag
+(`ISimulationLoad`).
 
 ## The frame in the browser
 
 The web player has one thread: the simulation, the commands that draw the picture and the interface share it. The
-browser paces its frames (`requestAnimationFrame`). A frame rate asked of Unity would move the player's loop to a timer
-that drifts against the display and drops frames, so on the web none is set.
+browser paces its frames (`requestAnimationFrame`), and no frame rate is asked of Unity there, whose own count would only
+compete with that pace.
 
 Most of a frame there is not simulation but drawing: every draw call is several calls through the browser's WebGPU
 layer, with a buffer write or three. Two settings follow the lens and keep them down without changing a pixel. Shadows
@@ -32,29 +34,111 @@ reach only as far as the lens can tell them apart (`ShadowReach`). Ambient occlu
 scene drawn a second time for its depth and normals; where that reach covers less than two pixels the picture is the
 same to the last bit with it and without, so it is asked for only from closer (`CameraLens`).
 
+A screen can have more pixels than its graphics card fills in time: one of high density asks for four times as many. The
+browser does not say how long the card works on a frame; it shows in frames that come late although the player had time
+to spare. `PictureResolution` then has fewer pixels drawn, down to half along each side, keeps that only if the frames
+do come sooner, and tries a finer picture again less and less often while it proves too much. The interface always has
+the screen's own resolution.
+
 The player's C++ is compiled for speed with link-time optimisation; the editor keeps that choice outside the versioned
 settings, so `WebBuildGuard` refuses a release build without it. Null and bounds checks stay in the player, so that a
 fault is an error in the console and not a corrupted heap. The loops whose indices are fixed when their arrays are made
 (the steps of the two networks, the worm's body, the grids of the air and of the ascarosides) carry `Il2CppSetOption`
 and go without; the rows of a connectome are checked when they are read.
 
-Measured in Chrome on one desktop (1920 x 945, the four starting animals, the whole tank in view): 9.8 ms of the main
-thread a frame (95 % of frames under 11.0 ms, 99 % under 12.1) at the display's 60 frames a second, in 480 draw calls
-and 1,135 buffer writes. Before these changes: 13.2 ms (95 % under 15.7, 99 % under 18.3), 785 draw calls and 1,744
-writes, on a timer that gave 52 - 58 frames a second with a frame late every second. Following a worm at macro
-distance, with occlusion and depth of field on: 9.6 ms.
+Measured in Chrome on one desktop (1920 x 945, the four starting animals, the whole tank in view, an editor open beside
+it), the build of this text against the one before these changes:
+
+| | Before | Now |
+|---|---|---|
+| Main thread, a frame | 11.7 ms (95 % under 13.3, 99 % under 15.1) | 5.1 ms (6.6, 7.5) |
+| Indexed draws and buffer writes in it | 452 and 1,135 | 250 and 539 |
+| The processor slowed down to a half | 30.0 ms, 32 frames a second | 15.2 ms, 56 |
+| To a quarter | 67.9 ms, 14 frames a second | 40.7 ms, 24 |
+| A tank of 97 animals | 27 - 31 ms, 31 - 36 frames a second, 0.05 of real time | 23 ms, 42 - 45, 0.7 |
+| Memory of the page's process | 1,244 MB | 794 MB |
+
+On a screen of 3840 x 2160 the picture follows the graphics card: 51 - 57 frames a second, where all the pixels gave 40.
+The nervous view of a full tank took the old page to 2.4 GB, and switched off and on three times to 4.4 GB, the most a
+page may have; with 68 animals the new one stays at 0.8 GB, and did not grow in ten minutes. Weak laptops and phones were
+not measured, only a slowed processor.
 
 The grains, sand, moss, pebbles and litter (19,158 instances in 52 lots) are drawn from buffers that stay on the
 graphics card (`ScatterBatch`): what the shader needs of an instance, its matrices, tint and seed, is sent once, and
 again only for one that is moved. The player's own instancing sent every lot anew with every frame, in each pass.
 
-The fly's fifteen million connections are packed where they were read and handed to the graphics card
-(`ISynapseHandover`); after that main memory holds none of them, 120 MB less, and 60 MB less at the peak, since no
-second copy is made for the packing.
+An animal is few draws: a fly's six legs are one mesh whose segments the vertex shader places (`SWParts.hlsl`), the
+squirt's tail is bent there too, and the outline of a selected animal goes by the same shape. Animals of one kind share
+the wiring and the resting state of their networks (`IGradedWiring`) and, in the nervous view, the places of their cells
+and fibres on the graphics card (`INerveAtlas`).
+
+The nervous view shows the brightest point along each line of sight, as a microscope's stack is projected. Added up
+instead, a brain of 138,000 cells is a white blot in which no cell can be told from its neighbours.
 
 The ground the animals stand on is the mesh that is drawn, 39,424 triangles 1.25 mm across, and not a coarser one
 for collisions: a worm is 0.08 mm thick and a hatchling 0.013, and a collider a quarter as fine would lie up to 0.3 mm
 from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 4 ms, and 0.2 us more for a ray.
+
+## The start
+
+A browser makes a graphics pipeline the first time something is drawn with it, and shows no frame until it is made:
+1.8 s at the first close look at an animal, 0.4 - 0.7 s at the first eggs. The pipelines the picture needs are written
+down in `Assets/_Project/Rendering/Pipelines.graphicsstate`, and `PipelineWarmup` has them made while the tank is
+built: the browser does that in a process of its own. How long one takes goes by the length of the shader after
+compilation. The noise of the surfaces is therefore written as a loop over folded coordinates (`SWCommon.hlsl`): a
+quarter of the text, made three times as fast and no slower to draw. And what is the same in every view, the softest
+shadows and the occlusion, is compiled in; as keywords they would have the shader of the ground, the longest, made
+twice over.
+
+The rest of the start goes on at the same time, behind the panel. Nothing is drawn until the pipelines are made
+(`IViewport.Shown`).
+
+- The connectomes are asked for at once and read for a few milliseconds in a frame (`IConnectomeReading`): on a slow line
+  the fly's, 46 MB, arrives after the tank is shown, and the picture does not stand still for it. It comes in ten pieces,
+  three at a time, because a browser keeps no file that would fill an eighth of its cache: in one piece it was downloaded
+  again with every visit. Its fifteen million connections are packed as they are read, straight from the download, and
+  handed to the graphics card (`ISynapseHandover`). Main memory never holds them twice, and afterwards not at all. It is
+  the peak that counts, because the memory of a web page grows and never shrinks: the 512 MB it starts with are enough
+  now, where it grew to 866.
+- The loose things, 187 pebbles, twigs and leaves, lie on the ground and on each other. To let them fall took four to
+  seven seconds of every visit, so where they come to rest is written down (`RestingPlaces.asset`, `IKnownRest`), and
+  they are laid there. In a tank that has changed they fall again, and the Editor writes their places anew the first time
+  it plays.
+- The animals come in as soon as the ground stands.
+
+With the files on the same machine the tank is seen 6 - 7 s after a first visit begins (before: 15 - 17 s) and 2 - 2.5 s
+after a later one (before: 12 s). On a line of 40 Mbit/s it is seen after 8.5 s, and the fly has its wiring after 12 s.
+
+The page keeps nothing between visits. Unity would open the browser's storage for a player's saves before it starts, and
+wait without end where the browser does not answer; the template (`Assets/WebGLTemplates`) gives it an empty folder
+instead.
+
+The template also sets the measure of the wheel. The player takes for one notch whatever size a third of the turns it has
+seen stay below, which with the many small ones of a trackpad is a few pixels: one swipe took the view from the whole
+tank into a blade of grass. The player looks at the first five hundred turns only, so the page sends it as many of 100
+pixels before the first of the hand.
+
+What the engine leaves unsaid the page says: that the browser has no graphics card for WebGPU, that it lost the card (a
+driver that starts anew; the engine ran on without a picture), that the program has halted. After the last two it offers
+to start again. And two things are kept from the engine (6000.7.0f1), because it answers them with a frame drawn at once,
+from where it may not wait for the graphics card, and an error window came up over the page: the keys for copying and
+cutting, which the page stops, and the care for a phone's keyboard, which `DeviceProfile` turns off and for which every
+touch counted.
+
+The build's files are named by their content, so a browser may keep them for good and never mixes those of two builds;
+`index.html` names them and is asked for anew at each visit. A connectome keeps its name, so the player asks each time
+whether it is still the same. The files are packed with Brotli. `netlify.toml` tells the browser so, and it unpacks them
+itself; from a host that does not say it, Unity's loader unpacks them in JavaScript, which takes 1.5 s and 200 MB more.
+
+The list of pipelines goes by the shaders, their keywords, the render states and the vertex layouts. When one of them
+changes, write it anew; a pipeline that is missing from it costs one pause, when it is first needed.
+
+1. Build a development player for the web: `unity command build run --target WebGL --output-path Build/WebDev
+   --options '["Development"]' --confirm true`.
+2. Open it in Chrome and look at everything once: every animal, near and far, on land and in the pool, natural and
+   nervous view, selected and followed; every substance and every tool; a pair, their eggs and what hatches; the lamp at
+   night; a screen of high density.
+3. Press F9. The browser saves `Pipelines.graphicsstate`; put it in the place of the old one.
 
 ## Capability map
 

@@ -6,7 +6,9 @@ paludarium and behave according to their published synaptic wiring diagrams.
 **Open it:** [synapseworld.netlify.app](https://synapseworld.netlify.app) — needs a browser with WebGPU (current Chrome
 or Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` folder with any static web server.
 
-![SynapseWorld](docs/screenshot.png)
+![The tank, with the list of animals open](docs/screenshot.png)
+
+![A fruit fly followed on a blade of grass, with what it senses](docs/fly.png)
 
 ## The animals
 
@@ -27,8 +29,9 @@ simulator, and what does not work.
 
 ## What you can do
 
-- **Add animals**: drag a species from the list on the left into the tank, or press + and click the spot. Larvae live in
-  the seawater pool. Every animal in the tank has a row in that list: click it to go to the animal and follow it.
+- **Add animals**: open *Animals* on the left, click a card and then a spot in the tank, or drag the card there. Larvae
+  live in the seawater pool. Every animal in the tank has a row above the cards: click it to go to the animal and follow
+  it.
   The animal you select is outlined and named in a short label; the panel on the right shows what it senses and what
   its neurons do.
 - **Mate worms**: put a male in the tank, or select a hermaphrodite and press *Add a mate* to set one beside her.
@@ -64,7 +67,7 @@ simulator, and what does not work.
 | | |
 |---|---|
 | Drag · right drag | turn the view (round a followed animal, all the way round) · move it |
-| Wheel | go to the point under the pointer and back: fast from afar, slowing as it nears a followed animal |
+| Wheel, trackpad swipe or pinch | go to the point under the pointer and back: fast from afar, slowing as it nears a followed animal |
 | Click · double-click | see what something is · follow an animal, or fly to a spot |
 | Drag a thing | move a pebble, twig, leaf or food; the wheel turns it while it is held |
 | One finger · two fingers | turn the view · pinch to zoom, drag to move |
