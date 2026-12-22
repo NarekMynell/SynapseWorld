@@ -88,7 +88,7 @@
 .sw-setting { padding: 6px 0 2px 30px; }
 
 .sw-cards { flex-direction: row; flex-wrap: wrap; margin: 0 -4px; }
-.sw-card { width: 128px; height: 92px; flex-shrink: 0; margin: 0 3px 6px 3px; padding: 10px 12px; align-items: flex-start; justify-content: space-between; border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); background-color: var(--chrome-raised); -unity-text-align: upper-left; }
+.sw-card { width: 128px; flex-shrink: 0; margin: 0 3px 6px 3px; padding: 10px 12px 8px 12px; align-items: flex-start; border-radius: var(--radius-m); border-width: 1px; border-top-color: var(--edge-light); border-left-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--edge-dark); background-color: var(--chrome-raised); -unity-text-align: upper-left; }
 .sw-card:hover { background-color: var(--chrome-hover); }
 .sw-card.sw-on { background-color: var(--accent-soft); border-color: var(--accent-line); }
 
