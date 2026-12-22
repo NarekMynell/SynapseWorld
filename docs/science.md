@@ -16,15 +16,29 @@ Units: millimetres, seconds, millivolts.
 No synaptic-resolution connectome of an ant brain has been released (the clonal raider ant has a confocal reference
 brain, not a wiring diagram), so there is no ant.
 
-**Signs.** *C. elegans*: per connection from Fenyves et al. 2020 (neurotransmitter and receptor expression), then
-their transmitter-only prediction, then GABA inhibitory (1,538 connections fall back). One circuit departs from it: the
+**Signs.** *C. elegans*: per connection from Fenyves et al. 2020 (neurotransmitter and receptor expression), then their
+transmitter-only prediction, then GABA inhibitory (1,525 connections fall back). Five things depart from it. The
 chemical synapses of the touch receptors ALM, AVM and PLM onto AVA, AVB, AVD, PVC, DVA and PVD are inhibitory (10
 connections, 79 synapses). Expression data predicts them excitatory, which makes a touch at the head drive the forward
 command; ablations put the anterior touch response through AVD and AVB (Chalfie et al. 1985), and the polarity search of
 Wicks, Roehrig & Rankin (1996) calls the chemical synapses of these three cell classes inhibitory. That study fitted
-polarities to behaviour, so this is a hypothesis adopted, not a measurement. In the male, connections between the cells
-he shares with her take the same signs; his own neurons inhibit where they use GABA (Gendrel et al. 2016) and excite
-otherwise.
+polarities to behaviour, so this is a hypothesis adopted, not a measurement. ASEL, the neuron that answers a rise of
+salt, excites AIY and AIA and inhibits AIB, which turns the sign of 4 connections (82 synapses): lit, it activates AIY
+and AIA, inhibits AIB and sends worms up a gradient of sodium (Wang L et al. 2017), and its glutamate opens chloride
+channels of AIB, where that of ASER, which answers a fall, excites it (Kuramochi & Doi 2019). Expression cannot tell the
+two apart and predicts the opposite, with which worms turned back from every rise of salt. AWA has no transmitter in
+their table; a reporter of the vesicular acetylcholine transporter is expressed in it (Wang C et al. 2024), so its
+synapses take their sign by the same rule, from the receptors of the cell they end on: inhibitory onto AIZ, which
+carries only acetylcholine-gated chloride channels, the ones through which AIY inhibits it (Li et al. 2014), and
+excitatory onto AIY (4 connections gain a sign). Other glutamate onto AIA is inhibitory (24 connections, 346 synapses):
+AIA carries glutamate receptors of both polarities, which leaves the prediction undecided, and glutamate hyperpolarises
+it, its glutamatergic sensory inputs holding it down (Dobosiewicz, Liu & Bargmann 2019). Dopamine from one dopaminergic
+cell onto another is inhibitory (9 connections, 28 synapses): all of them carry the D2-like receptor DOP-2 (Suo,
+Sasagawa & Ishiura 2003), and as excitation a pair of them with little other input, the male's ADEs, kept itself active
+for good and slowed him as food does. The eight dopaminergic cells (Sulston, Dew & Brenner 1975) are given their
+transmitter, which the table, made for glutamate, acetylcholine and GABA, leaves out. In the male, connections between
+the cells he shares with her take the same signs; his own neurons inhibit where they use GABA (Gendrel et al. 2016) and
+excite otherwise.
 *Drosophila*: Shiu et al. 2024 (acetylcholine excitatory; GABA and glutamate inhibitory, after Eckstein et al. 2024),
 with two corrections from the curated annotations of Schlegel et al. 2024: cells whose transmitter is histamine
 (10,591 photoreceptor-class cells; Hardie 1989) and antennal-lobe local neurons not curated as cholinergic or
@@ -43,22 +57,23 @@ male's own neurons, which have no published coordinates, stand where their gangl
 
 ## Neural models
 
-**Graded network (*C. elegans*)**, Kunert, Shlizerman & Kutz 2014: `C dV/dt = -Gc(V-Ec) - Σ ggap(V-Vj) - Σ gsyn s_j (V-Ej) + I`,
-`ds/dt = ar φ(V)(1-s) - ad s`, `φ = 1/(1+exp(-β(V-Vth)))`; C = 1.5 pF, Gc = 10 pS, Ec = −35 mV, 100 pS per junction and
-per synapse, Eexc = 0 mV, Einh = −48 mV, ar = 1, ad = 5, β = 0.125 mV⁻¹; Vth is each cell's equilibrium potential.
-Gauss-Seidel exponential-Euler steps of 5 ms, exact for input that holds over a step. Ornstein-Uhlenbeck current noise
-in every neuron, 2 pA, τ = 0.1 s: the source of spontaneous reversals. The body-wall muscle cells carry none: a muscle
-cell is a thousand times the size of a neuron, and its channels average out. With these constants a synapse's activation
-moves only between 0 (silent partner), 0.09 (rest) and 0.17 (saturated partner), and cells are tightly coupled by gap
-junctions, so a saturated sensory neuron shifts the command neurons by a few per cent of their range. The currents
-below are therefore nominal: they were set against what they do to the network, and say so.
+**Graded network (*C. elegans*)**, Kunert, Shlizerman & Kutz 2014: `C dV/dt = -Gc(V-Ec) - Σ ggap(V-Vj) - Σ gsyn s_j
+(V-Ej) + I`, `ds/dt = ar φ(V)(1-s) - ad s`, `φ = 1/(1+exp(-β(V-Vth)))`; C = 1.5 pF, Gc = 10 pS, Ec = −35 mV, 100 pS per
+junction and per synapse, Eexc = 0 mV, Einh = −48 mV, ar = 1, ad = 5, β = 0.125 mV⁻¹; Vth is each cell's equilibrium
+potential. Gauss-Seidel exponential-Euler steps of 5 ms, exact for input that holds over a step. Ornstein-Uhlenbeck
+current noise in every neuron, τ = 0.1 s: the source of spontaneous reversals, and set by how often each sex reverses by
+itself, 1 pA in the hermaphrodite and 0.7 pA in the male (at 0.5 pA he hardly ever does). The body-wall muscle cells
+carry none: a muscle cell is a thousand times the size of a neuron, and its channels average out. With these constants a
+synapse's activation moves only between 0 (silent partner), 0.09 (rest) and 0.17 (saturated partner), and cells are
+tightly coupled by gap junctions, so a saturated sensory neuron shifts the command neurons by a few per cent of their
+range. The currents below are therefore nominal: they were set against what they do to the network, and say so.
 
-**Spiking network (*Drosophila*, *Ciona*, *Platynereis*)**, Shiu et al. 2024: `dv/dt = (v0 - v + g)/τm`, `dg/dt = -g/τs`,
-exact between steps; v0 = vreset = −52 mV, vth = −45 mV, τm = 20 ms, τs = 5 ms, refractory 2.2 ms (v and g held, input still
-accumulates), delay 1.8 ms, 0.275 mV per synapse; a sensory Poisson event adds 68.75 mV so the receiving neuron fires at the
-drive rate, as in the reference model. Receptor cells fire only from their receptors.
-The fly runs on the GPU at 0.25 ms steps, one synaptic delay (7 steps) per dispatch. Two things are added to the
-reference model, which was only run for a second from rest:
+**Spiking network (*Drosophila*, *Ciona*, *Platynereis*)**, Shiu et al. 2024: `dv/dt = (v0 - v + g)/τm`, `dg/dt =
+-g/τs`, exact between steps; v0 = vreset = −52 mV, vth = −45 mV, τm = 20 ms, τs = 5 ms, refractory 2.2 ms (v and g held,
+input still accumulates), delay 1.8 ms, 0.275 mV per synapse; a sensory Poisson event adds 68.75 mV so the receiving
+neuron fires at the drive rate, as in the reference model. Receptor cells fire only from their receptors. The fly runs
+on the GPU at 0.25 ms steps, one synaptic delay (7 steps) per dispatch. Two things are added to the reference model,
+which was only run for a second from rest:
 
 - *Background activity.* Every non-receptor neuron receives excitatory and inhibitory events of equal size at 250 Hz
   each, so the mean stays at rest. The size is 3.5 mV times an arousal level between 0.6 and 1 that follows hunger and
@@ -76,17 +91,19 @@ reference model, which was only run for a second from rest:
 |---|---|---|---|
 | Worm | Amphid | NaCl rise / fall (log, adapting) | ASEL / ASER (Suzuki et al. 2008) |
 | | | Diacetyl; isoamyl alcohol, benzaldehyde (removal); 2-nonanone | AWA; AWC (OFF cell); AWB |
-| | | Hyperosmolarity, quinine, acid, nose contact; UV/blue light | ASH, ADL; ASJ, ASK, ASH, AWB (LITE-1) |
+| | | NaCl above 200 mM, quinine, acid; nose contact; UV/blue light | ASH, ADL; ASH; ASJ, ASK, ASH, AWB (LITE-1) |
 | | | Warming above Tc − 2 °C (Tc = 20 °C) | AFD |
 | | | O₂ above 15 %, CO₂ rise | URX, AQR, PQR; BAG |
 | | | Bacterial lawn: its texture, its chemistry | CEP, ADE, PDE (6 pA); ASI, ADF, ASG |
 | | | Ascarosides (ascr#3) on the ground: their fall; crowd levels; in the male, their level and change | ASK (OFF cell); ADL; CEM |
+| | | In the male, the volatile pheromone of a hermaphrodite without sperm: its rise; its fall | AWA; AWC (White et al. 2007) |
 | | Male tail | A body under the fan: the cue of its cuticle; pressure; a vulva | ray B neurons; ray A neurons; HOA, HOB, PCA–PCC |
 | | Nose | Touch, running into something | ASH, FLP, OLQ, IL1 |
 | | Body | Gentle touch front / back half, plate taps; harsh touch | ALM, AVM / PLM, PVM; PVD, FLP |
-| | Body | Bend beside each motor neuron (Wen et al. 2012) | DB, VB crawling forward; DA, VA backward |
+| | Body | Bend a little ahead of the muscles of each motor neuron (Wen et al. 2012); backward, a little behind them | DB, VB; DA, VA |
+| | | Bend of the neck; backward, of the tail | SMD, RMD; the rear DA, VA |
 | Fly | Compound eyes | Looming: expansion of an approaching object | LPLC2, LC4, left and right |
-| | Antennae | 14 odorants, glomerular tuning (DoOR 2.0), adapting | ORNs of 54 glomeruli, left and right antenna separately |
+| | Antennae | 14 odorants, glomerular tuning (DoOR 2.0, Münch & Galizia 2016; Hallem & Carlson 2006), adapting | ORNs of 54 glomeruli, left and right antenna separately |
 | | Tarsi, labellum | Sugar, bitter, water, low and high salt on contact | sugar, bitter, water, salt GRNs |
 | | Labellum | Soft wet food being taken up | taste-peg mechanoreceptors |
 | | Johnston's organ | Sound 150–300 Hz; wind | JO-A/B; JO-C/E left and right |
@@ -102,14 +119,37 @@ reference model, which was only run for a second from rest:
 network, the size of a saturating receptor potential (activity 0.86 to 1.0 from 30 pA up). Gentle touch saturates
 early: half of the full answer at a tenth of the touch tool's force. Harsh receptors come in between 0.4 and 0.7 of
 it. ASH answers the stronger of noxious chemistry and nose touch, FLP the stronger of nose and harsh touch. Touch
-decays over 0.4 s.
+decays over 1 s.
 
-**Worm stretch receptors.** The motor neurons that carry the wave get ±8 pA with the bend beside them. This swing moves
-the command neurons by 0.0002 of their balance, that is, not at all. While the wave runs forward the B-type neurons also
-carry a steady 0.4 pA, which through their gap junctions with AVB holds the forward command up by about 0.011 (0.028 per
-pA). It is the one current chosen for its effect on behaviour: see "Worm" below. The male carries 1.2 pA: in his
-reconstruction the B-type neurons move the command balance a third as much per pA, and the balance wavers two thirds as
-far.
+**Worm stretch receptors.** The B-type neurons get up to 8 pA from the bend a little ahead of their muscles while the
+wave runs forward, the A-type neurons up to 16 pA from the bend a little behind theirs while it runs backward; the neck
+and, backward, the tail switch theirs between 20 pA on one side and on the other (see "Worm" under Bodies). Crawling
+forward the B type also carries a steady current, which through its gap junctions with AVB holds the forward command up:
+0.45 pA in the hermaphrodite (0.028 of the command balance per pA), 0.75 pA in the male, in whose reconstruction these
+neurons move the balance a third as much per pA (0.010) and the balance wavers half as far. It is the one current chosen
+for its effect on behaviour: with it a worm reverses by itself about as often as the animal, and a touch on the front
+half still turns it back.
+
+**Worm taste.** ASEL answers a rise and ASER a fall of the logarithm of the salt at the nose (counted from 1 mM) against
+a level they get used to over 4 s, 30 pA for each e-fold. Worms climb a gradient of salt between 0.1 and 200 mM and
+avoid more (Hukema et al. 2006): above 200 mM ASH and ADL come in, with the full 40 pA at the 600 mM of the pool's
+seawater. Quinine (in full at 5 mM; ASH is the principal neuron, Hilliard et al. 2004) and acid reach the same two. What
+stays is got used to over 40 s, as ASH does in the animal (Hilliard et al. 2005; how fast is set here): without that a
+worm that has come to lie in the pool would back for ever.
+
+**Worm light sense.** LITE-1 answers ultraviolet, and blue light with a seventh of the power. A tenth of the answer and
+the whole of it lie fifteen-fold apart in strength (Edwards et al. 2008); here half of it comes at 50 W/m² of
+ultraviolet, so that daylight is hardly felt and a lamp held on the worm is. It does not fade while the light stays on:
+12 pA into ASJ, ASK, ASH and AWB. A cell that answers several things is given their currents together.
+
+**Worm olfaction.** AWA and AWC are driven by the change of the logarithm of their odour against a level they get used
+to over 20 s: turning stays held down for some 20 s after diacetyl rises (Larsch et al. 2015), and AWC stays active as
+long after its odour is taken away (Chalasani et al. 2007). AWA answers a rise, AWC a fall, each with up to 25 pA, and
+the current saturates at a change of 0.15 (86 % of it at twice that): AWA with AIA answers a small rise nearly as much
+as a large one (Larsch et al. 2015), and the cells of this network do not amplify, so the receptor current is made to.
+What is let off into the air goes to the eight cells of the air field around its source, each by its share, so that a
+source that moves does not jump from cell to cell, and a thing gives off its odours over the whole of its surface, at
+up to 32 places spread over its disc: the air over a lawn 28 mm across smells nearly the same from edge to edge.
 
 **Fly eyes.** Photoreceptors and most of the optic lobe signal with graded potentials, which a spiking model cannot
 carry (Shiu et al. exclude them), so photoreceptors are not driven. Each eye is sampled as 96 facets by ray casts; a
@@ -129,53 +169,82 @@ Hunger and daylight also set the arousal level above.
 
 **Worm.** 32 joints, 1 mm, crawling on its side; which flank is down is drawn when the animal is set down. The
 centreline cannot stretch: the unknowns are the place and heading of the head and the joint angles. Every 1/120 s the
-drag on the whole body (resistive force theory: 40 times as much across the body as along it on wet ground, 1.5 times
-in water) is balanced against the pull of each joint toward the bend its muscles ask for and against whatever presses
-on the body, joint and contact stiffness taken implicitly. Force is counted in the drag across one millimetre of body
-moving at 1 mm/s on wet ground. Given a travelling wave to follow, this body crawls at 0.66 – 0.77 of the wave's speed
-where the theory for an endless sine wave gives 0.72 – 0.82, keeps its length to 10⁻⁴, and goes nowhere when drag is the
-same all round (Edit Mode tests).
+drag on the whole body (resistive force theory: 40 times as much across the body as along it on wet ground, 1.5 times in
+water; Berri et al. 2009; Boyle, Berri & Cohen 2012) is balanced against the pull of each joint toward the bend its
+muscles ask for and against whatever presses on the body, joint and contact stiffness taken implicitly. Force is counted
+in the drag across one millimetre of body moving at 1 mm/s on wet ground. Given a travelling wave to follow, this body
+crawls at 0.66 – 0.77 of the wave's speed where the theory for an endless sine wave gives 0.72 – 0.82, keeps its length
+to 10⁻⁴, and goes nowhere when drag is the same all round (Edit Mode tests).
 *Muscles.* The 95 body-wall muscle cells of the connectome lie in 24 rows from behind the lips to the anus (2 – 92 % of
-the length; the tail spike has none and trails). A row asks its joints for a bend of up to 6 per body length, 0.7 of
-that at the last row, in proportion to the difference in activity between its dorsal and ventral cells, in full at
-0.025, with a time constant of 0.15 s. The difference is counted from its own average over the last 10 s, kept apart
-for crawling forward and backward: with every synapse alike the two sides of the reconstruction are not in balance (11
-VB against 7 DB, 13 VD against 6 DD), and what balances them in the animal is not known. A joint is held with a
-stiffness of 5 × 10⁻⁴ mm⁴/s against the ground's drag in a body of 1 mm, which sets how fast a bend grows under load.
-*Rhythm.* The undulation is not prescribed and there is no clock. The motor neurons of the head (RMD) are driven on
-one side, 20 pA, until the bend of the neck (3 – 25 % of the body), felt with 0.046 s of its rate of change, passes 3.5
-per body length, and then on the other: the relaxation oscillator of Ji et al. (2021), whose switch has two states
-here because these model cells have no plateau of their own; a side that cannot reach its bend is given up after
-2.5 s. The neck's SMD and the B-type neurons of the cord receive up to 8 pA from the bend of the 0.12 body lengths that
-lie ahead of the muscles they end on (found from their neuromuscular junctions), excited by a bend to their own side
-(Wen et al. 2012); the receptor gets used to a bend that lasts, down to 0.3 of its answer over 2 s, and where one side
-has fewer cells each carries more of the current. Backward, the same holds from the tail forward for the A type, which
-in the animal oscillates by itself (Gao et al. 2018). Frequency, wavelength and speed follow from the load and are
-measured below.
+the length; the tail spike has none and trails). A row asks its joints for a bend of up to 10.5 per body length, 0.7 of
+that at the last row, by where the difference in activity between its dorsal and ventral cells stands between the two
+ends it has lately swung between (each end follows it outward in 0.5 s and back in 5 s, and half the way between them
+counts as at least 0.004), with a time constant of 0.15 s. The ends are kept apart for crawling forward and backward:
+with every synapse alike the two sides of the reconstruction are not in balance (11 VB against 7 DB, 13 VD against 6
+DD), some rows get several times the input of others, and what evens this out in the animal is not known. A joint is
+held with a stiffness of 4.5 × 10⁻⁴ mm⁴/s against the ground's drag in a body of 1 mm, which sets how fast a bend grows
+under load.
+*Rhythm.* The undulation is not prescribed and there is no clock. The motor neurons of the neck (SMD, RMD) are driven on
+one side, 20 pA, until the bend of the neck (3 – 25 % of the body), felt with 0.046 s of its rate of change, passes 7
+per body length, and then on the other: the relaxation oscillator of Ji et al. (2021), whose switch has two states here
+because these model cells have no plateau of their own; a side that cannot reach its bend is given up after 2.5 s. The
+B-type neurons of the cord receive up to 8 pA from the bend 0.08 body lengths ahead of the muscles they end on (found
+from their neuromuscular junctions; the muscles of one cell are taken to reach 0.04 either way), in full from 1.8 per
+body length, excited by a bend to their own side (Wen et al. 2012); the receptor gets used to a bend that lasts, down to
+0.3 of its answer over 2 s, and where one side has fewer cells each carries more of the current. Backward the wave
+starts at the tail, whose A-type neurons in the animal oscillate by themselves (Gao et al. 2018): those behind 0.6 of
+the body are switched from side to side as the head is, by the bend of the tail (70 – 92 %) counted from its average
+over 3 s, at 3 per body length or after 0.9 s, and those further forward answer the bend 0.12 body lengths behind their
+muscles with up to 16 pA. The whole circuit runs 0.65 times as fast on the ground as in water: touch receptors hold the
+rhythm back in the animal (Korta et al. 2007), but how much was set here, so that adults bend as often as the animals do
+off food (Sawin, Ranganathan & Horvitz 2000) and on it (Mowrey, Bennett & Portman 2014); for the same reason the male's
+runs 1.5 times as fast as hers. Muscle tempo has a Q10 of 2. The dopamine of the neurons that feel a lawn takes up to 35
+% off (basal slowing: a well-fed worm bends about a third less often on food; Sawin et al. 2000). Frequency, wavelength
+and speed follow from all of this and the load, and are measured below.
 *Command.* Direction is the *command balance*, the mean activity of AVB and PVC minus that of AVA, AVD and AVE, smoothed
 over 0.3 s: the leading command lets its own motor neurons answer the stretch of the body (AVB the B type, Xu et al.
-2018; AVA the A type), backward when the balance falls below 0 and forward again above 0.02 (a margin standing in for
-the plateau of the backward command neurons). How strongly they answer follows the leading command; dopaminergic lawn
-neurons take off up to 65 % (basal slowing, Sawin et al. 2000); muscle tempo has a Q10 of 2. A steady 0.45 pA in the
-B-type neurons holds the forward command up through their gap junctions. Nothing scripts a reversal or a turn.
+2018; AVA the A type), backward when the balance falls below 0 and forward again above a margin that stands in for the
+plateau of the backward command neurons: 0.02 when the worm begins to back, less by 0.004 every second, never under
+0.004. The first interneurons of the amphid senses have a say in it: in the animal AIB brings reversals on and AIY and
+AIA hold them down (Gray, Hill & Bargmann 2005; Larsch et al. 2015), but through the cells between them and the command
+neurons nothing of it arrives in this network (a saturated AWC moves the command balance by 0.001). So the activity of
+AIA and AIY less that of AIB, taken over 1 s and counted from its level in a worm crawling off food with nothing to
+smell (−0.016; 0 in the male), leans on the balance where a reversal is to begin, with a weight of 0.25 (0.12 in the
+male, in whose reconstruction these cells waver twice as far) and never by more than 0.01 either way, about as far as
+her balance wavers by itself: a smell that rises or falls makes reversals rarer or more frequent, as worms prolong their
+runs up a gradient and turn more often down it (Pierce-Shimomura, Morse & Lockery 1999). Of a lean toward running no
+more than 0.005 holds a reversal back, so that a touch is answered on a lawn as well, and after a reversal the lean
+comes back over 2 s. How long the worm then backs is left to the command neurons.
+The same three classes say how much of a deep turn follows: in the animal a reversal is often followed by an omega turn,
+the head going far to the belly, which RIV gives its side and SMD its depth, and AIB brings it on while AIY holds it
+down (Gray et al. 2005). RIV and SMD do not answer the end of backing in this network, so the turn is given: when
+backing ends the head's first swing goes to the belly and is held for up to 2.5 s instead of until the neck has bent,
+for longer the longer the worm backed (none after less than 0.5 s, all of it from 2.5 s) and the further the three
+classes lean toward reversing (0.8 of it with nothing to smell, all of it from a lean of 0.003, a tenth at the other
+bound). They also set how far the head swings: AIY steers the gradual turns of the animal (Kocabas et al. 2012), with
+which it bends its way toward salt (Iino & Yoshida 2009), so the bend that switches the head is up to 0.45 shallower
+while they lean toward running more than they have over the last 20 s, and up to as much deeper while they lean toward
+it less. Nothing scripts a reversal; the turn after one, and the say of AIA, AIY and AIB, are given by the model.
 *What it meets.* The tank's walls, stones and stems press on the body where it touches them (each node sweeps for them
 ten times a second), a rise of 0.3 mm within a body width stops the leading end, and the ground under a node is looked
-for no more than 0.4 mm above it, so a worm stays under a leaf that hangs over it. Worms are moved together in one
-step: bodies that touch push on each other with 30 units of force per millimetre of overlap, each giving way by half,
-and do not pass through each other. An end of a body that pushes on another with more than 0.04 slips over it and
-lies across it from then on. The end that runs into something,
-the nose crawling forward and the tail backing, feels it in proportion to the push.
+for no more than 0.4 mm above it, so a worm stays under a leaf that hangs over it. Worms are moved together in one step:
+bodies that touch push on each other with 30 units of force per millimetre of overlap, each giving way by half, and do
+not pass through each other. An end of a body that pushes on another with more than 0.04 slips over it and lies across
+it from then on. The end that runs into something, the nose crawling forward and the tail backing, feels it in
+proportion to the push. Over the pool a worm sinks at 0.4 mm/s, as a slender rod of its girth and of 1.074 g/cm³ (Reina
+et al. 2013) does in seawater of 1.025, and swims along the bottom. The drag on it, and the pace of its circuit, go from
+those of wet ground to those of water by the share of its body that is under.
 
 **Male worm and mating.** The male is 0.85 mm long and slimmer, with a fan and rays at the tail, and runs on his own
-connectome. Nothing tells him which worm is a hermaphrodite: he meets the smell she leaves on the ground and the touch of
-her cuticle, and his nervous system does the rest.
+connectome. Nothing tells him which worm is a hermaphrodite: he meets the smell she leaves on the ground and the touch
+of her cuticle, and his nervous system does the rest.
 *Ascarosides.* Hermaphrodites give off ascr#3, the most potent part of the ascaroside blend that attracts males
 (Srinivasan et al. 2008), at 2.2 fmol an hour, the rate of a young adult (55 fmol from 25 worm-hours; Kaplan F et al.
 2011). Where it leaves the body is not known, so it is let go along the whole body into the ground under it, where it
 spreads as told under Habitat physics. Males give off mostly ascr#10 instead (Izrayelit et al. 2012), which is not
 modelled. ASK, in both sexes, is an OFF cell: its calcium falls when ascarosides come and recovers
 when they go (Macosko et al. 2009). It is driven by the fall of the log concentration against a level adapted over 5 s,
-felt from 10 pM, in the hermaphrodite at 0.3 of the male's strength, since the high NPR-1 activity of the laboratory
+felt from 10 pM, in the hermaphrodite at a tenth of the male's strength, since the high NPR-1 activity of the laboratory
 strain damps it (Macosko et al. 2009). Males reverse more often on ground that holds ascr#3 evenly, from 1 pM up
 (Srinivasan et al. 2008), which an answer that adapts away cannot do: the male's four CEMs carry a held current of
 2.5 pA for each e-fold of ascr#3 above 1 pM, besides 25 pA per unit of log contrast against a level adapted over 5 s,
@@ -188,15 +257,15 @@ answers only from 100 nM, the level of a crowd, and drives the hermaphrodite awa
 (Jang et al. 2012). The volatile sex pheromone that draws males from afar is made by females and by hermaphrodites that
 have run out of their own sperm (Chasnov et al. 2007; Leighton et al. 2014; Wan & Sternberg 2024); the hermaphrodites
 set down here are young and carry sperm, so they give off none until they have been aged (see Reproduction).
-*Touch.* Each ray holds two neurons. The B type opens to the outside and carries the polycystins LOV-1 and PKD-2
-(Barr et al. 2001), without which a male does not respond to a hermaphrodite (Barr & Sternberg 1999); it is driven by the
-cue on the cuticle under the fan: 1 on an adult hermaphrodite, 0.1 on a male, as males retain other males only
-marginally (Weng et al. 2023). The molecules of the cue are not known, so it is one number per sex. The A type is driven
-by pressure: 0.1 while the fan brushes a body, 1 once the muscles that curl the tail ventrally (the diagonal and the
-posterior ventral body-wall muscles) press it on, from their mean activity 0.035 until it falls below 0.025. So the
-fan is held by the network's own motor output, and the firm wall of a living body keeps going what the cuticle started
-(Weng et al. 2023). The hook (HOA, HOB) and the postcloacal sensilla (PCA, PCB, PCC) feel the lips of a vulva, which
-only a hermaphrodite has; the spicule neurons feel the opening.
+*Touch.* Each ray holds two neurons. The B type opens to the outside and carries the polycystins LOV-1 and PKD-2 (Barr
+et al. 2001), without which a male does not respond to a hermaphrodite (Barr & Sternberg 1999); it is driven by the cue
+on the cuticle under the fan: 1 on an adult hermaphrodite, 0.1 on a male, as males retain other males only marginally
+(Weng et al. 2023). The molecules of the cue are not known, so it is one number per sex. The A type is driven by
+pressure: 0.1 while the fan brushes a body, 1 once the muscles that curl the tail ventrally (the diagonal and the
+posterior ventral body-wall muscles) press it on, from their mean activity 0.035 until it falls below 0.025. So the fan
+is held by the network's own motor output, and the firm wall of a living body keeps going what the cuticle started (Weng
+et al. 2023). The hook (HOA, HOB) and the postcloacal sensilla (PCA, PCB, PCC) feel the lips of a vulva, which only a
+hermaphrodite has; the spicule neurons feel the opening.
 *Output.* The body reads four outputs. PVX and PVY, the interneurons that order him backward when the rays are
 touched, add to the shared backward command (Sherlekar et al. 2013). The diagonal muscles and the ventral body-wall
 muscles of the tail curl the last 28 % of the body, up to 13 radians per millimetre at three times the activity at which
@@ -204,7 +273,7 @@ they press the fan, toward the body it touches: the tail turns its belly, where 
 and postcloacal neurons are the brake, from activity 0.2 to a stop at 0.4, without which a male backs past the vulva
 (Liu & Sternberg 1995). The protractor muscles push the spicules out between activity 0.085 and 0.14.
 *Mechanics.* The curled tail lies against her flank and slides along it as he backs; a pressed fan holds to her cuticle
-with 0.5 units of force per millimetre of gap, and lets go under a pull that tows him sideways. Her vulva opens on her
+with 1.5 units of force per millimetre of gap, and lets go under a pull that tows him sideways. Her vulva opens on her
 belly at the middle of her body, and the hook feels it only from that side: a male backing along her back passes the
 middle, and the curl carries his tail round her head or tail to the other side (Liu & Sternberg 1995; Susoy et al.
 2021). Where he has stopped, the hook draws the cloaca onto the vulva; the spicules go in where there is an opening
@@ -220,25 +289,40 @@ her, on the ground she stands on, his tail at her neck, as in a mating assay.
 own is gone on the third day (Leighton et al. 2014). Fertilised eggs wait in the uterus, up to 15, and are drawn in the
 body as they are. The vulval muscles are not in her reconstruction: their drive is the activity of HSN, VC4 and VC5 with
 0.03 added for every egg beyond nine, since eggs that pile up bring on laying whatever the HSNs do (Collins et al.
-2016), and 0.3 of that off food. When the drive passes 0.32 the vulva opens and an egg is laid, no sooner than 5 s
-after the last; the neurons alone, by their noise, reach 0.24. Eggs lie where they were laid, 50 by 30 µm. They do not
-hatch: hatching takes some ten hours, and no connectome of a whole larva exists to run what would come out. Two to
-three days after her last egg was fertilised she gives off the volatile pheromone of hermaphrodites without sperm,
-one unit a second into the air field, and stops when she is mated (Leighton et al. 2014); it reaches the male's AWA
-through the receptor SRD-1, which she does not make (Wan et al. 2019), counted like diacetyl. Days are too long to wait
-for: *A day later* in the inspector takes her life a day on, her sperm used as she would have used it, without the eggs
-of that day.
+2016), and 0.3 of that off food. When the drive passes 0.25 the vulva opens and an egg is laid, no sooner than 5 s after
+the last. The neurons alone, by their noise, reach 0.14, and with a full uterus off food 0.2; the threshold is set so
+that on a lawn she lays as often as she makes an egg. Eggs lie where they were laid, 50 by 30 µm, and hatch 13.2 hours
+after they were fertilised at 20 °C, the time in the uterus included (from 150 minutes there and nine hours on the
+ground at 22 °C; the pace of a worm's whole life follows the air temperature set for the tank by the Q10 of 2 that its
+muscle has here). What hatches is a larva of the first stage, a quarter of the adult's length and a sixth of its girth,
+where the egg lay: a hermaphrodite, or a male for one egg in five hundred of those her own sperm fathered and for half
+of those a male's did (Hodgkin, Horvitz & Brenner 1979). It grows only where it feeds, as a larva that hatches without
+food stays as it hatched (Baugh 2013): through four stages of 13.8, 9.2, 9.2 and 11.5 hours at 20 °C to its last moult,
+250, 370, 500, 635 and 920 µm long at their ends, and to its full length 9.2 hours later, when her first oocyte comes
+(stage times and lengths of the life cycle at 22 °C as drawn up in WormAtlas, after Byerly, Cassada & Russell 1976). No
+connectome of a whole larva has been published, so a larva senses and crawls on the adult's nervous system, its muscles
+asking for the same bends in a smaller body; it carries no cue on its cuticle, has no vulva, lays no ascarosides, and a
+larval male has neither his CEMs nor his tail yet. At her last moult a hermaphrodite has her 300 sperm. The tank holds
+at most 30 hermaphrodites and 10 males; an egg that is due while it is full waits. Two to three days after her last egg
+was fertilised she gives off the volatile pheromone of hermaphrodites without sperm, one unit a second into the air
+field, and stops when she is mated (Leighton et al. 2014); it reaches the male's AWA through the receptor SRD-1, which
+she does not make (Wan et al. 2019), counted like diacetyl. Days are too long to wait for: *A day later* in the
+inspector lets a day at 20 °C pass for one animal. A larva grows by it where it feeds. A hermaphrodite uses her sperm as
+she would have, the eggs she had laid before grow a day older, and those she held and those of that day are put down
+within 3 mm of where she is, each as old as it would be, so that those of its first eleven hours hatch at once; the nine
+youngest stay in her.
 
 **Fly.** The brain connectome stops at the neck, so the nerve cord is a model: a tripod gait with planted feet and
-inverse-kinematic legs, driven only by descending and motor neurons read from the brain.
+inverse-kinematic legs, driven only by descending and motor neurons read from the brain, in the manner of NeuroMechFly
+(Lobato-Rios et al. 2022; Wang-Chen et al. 2024).
 
 | Movement | Neurons | Read-out |
 |---|---|---|
 | Walking forward | DNp09 + DNg100 | starts at 14 Hz, stops at 9 Hz, full speed (24 mm/s) at 45 Hz |
-| Turning | DNa02, DNa01, left minus right | 5 and 2 °/s per Hz against a 30 s baseline; pivots on the spot above 120 °/s |
-| Walking backward | MDN | from 8 Hz |
+| Turning | DNa02, DNa01, left minus right (Rayshubskiy et al. 2025) | 5 and 2 °/s per Hz against a 30 s baseline; pivots on the spot above 120 °/s |
+| Walking backward | MDN (Bidaye et al. 2014) | from 8 Hz |
 | Take-off | giant fibre DNp01 | 40 Hz |
-| Antennal grooming | aDN | on at 12 Hz, off at 5 Hz |
+| Antennal grooming | aDN (Hampel et al. 2015) | on at 12 Hz, off at 5 Hz |
 | Proboscis | motor neuron MN9 (the read-out validated by Shiu et al.) | out at 20 Hz, back at 8 Hz |
 
 The role of DNg100 as a forward-walking cell follows Sapkal et al. 2024 and is provisional. Flies walk on any surface,
@@ -246,77 +330,139 @@ glass included; a footing that turns more than 100° within 2 mm of walking is t
 fly walks along it (upward if it was heading across). The water film carries a fly at 0.3 of its traction. A flight is
 a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no flight steering.
 
-A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the velocity
-it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells it to
-take off; what it feels does. The antennae report the air relative to the fly, so its own fall (up to about 1 m/s
-after a 50 mm drop) deflects both of them, and the same Johnston's-organ neurons carry gravity (Kamikouchi et al.
-2009): a small tonic drive that grows as the body leans away from upright and vanishes in free fall. The giant fibre
-opens the wings if it fires during the fall. In a test, a fly on a pebble that was carried away fell a few millimetres in 17 ms, was
-startled by the sight of the moving pebble and flew off by its own giant fibre (0.05 s).
+A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the
+velocity it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells
+it to take off; what it feels does. The antennae report the air relative to the fly, so its own fall (up to about 1 m/s
+after a 50 mm drop) deflects both of them, and the same Johnston's-organ neurons carry gravity (Kamikouchi et al. 2009):
+a small tonic drive that grows as the body leans away from upright and vanishes in free fall. The giant fibre opens the
+wings if it fires during the fall. In a test, a fly on a pebble that was carried away fell a few millimetres in 17 ms,
+was startled by the sight of the moving pebble and flew off by its own giant fibre (0.05 s).
 
 **Ciona.** Left and right motor neurons drive the tail; a half-centre oscillator (22 Hz) represents the motor ganglion's
 rhythm while its output is high; left-right imbalance steers; the larva rolls while swimming and sinks at rest.
 
 **Platynereis.** Prototroch cells beat unless the network depolarises them (ciliary arrest); left-right differences in
-beating steer the helical swimming path; chaetal muscles spread the bristles (startle).
+beating steer the helical swimming path; chaetal muscles spread the bristles (startle; Bezares-Calderón et al. 2018).
 
 **Contact between animals.** Bodies are chains of spheres (worm 0.04 mm, fly 0.5 mm, larvae 0.09 and 0.2 mm). Where two
 meet, each feels a gentle touch (0.3 of the tool's force) at that place on its own body. Flies give way to each other;
-worms crawl over one another.
+worms push each other aside, or one end slips across the other's body (see "Worm").
 
 ## Habitat physics
 
-Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/s), transport by air flow, ventilation
-(1.5 air changes per minute), relaxation to the climate set-points, evaporation over water and wet soil. It carries 14
+Air field on a 7 mm grid: explicit diffusion (odorant diffusivities 5–22 mm²/s), transport by air flow, ventilation (1.5
+air changes per minute), relaxation to the climate set-points, evaporation over water and wet soil. It carries 14
 odorants and the worms' volatile pheromone (6 mm²/s, assumed for a small volatile whose molecules are not known). A step
 of 0.1 s is spread over the frames until the next: each field advances by the whole step when its turn comes, and an
 odorant that is at its ambient level everywhere is passed over until something is let off into it. Light: lamp with
-ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm), absorption by seawater. Dissolved substances in
-moist substrate spread as Gaussian profiles around each item; standing in or on the pool tastes of its salinity.
-Ascarosides left by worms spread by diffusion (5 × 10⁻⁴ mm²/s, a 0.3 kDa molecule in water) sideways over the ground and
-down into its 1 mm of water. A fresh trail is as narrow as the worm, a footprint of 0.03 mm in a film of 0.01 mm: each
-deposit is followed on its own, its concentration at the surface exact for an instantaneous source on the boundary of a
-half-space (Crank 1975), and deposits of like place and age are pooled as they spread, by 0.05, 0.1 and then 0.25 mm.
-At 10.6 minutes, when a deposit has spread through the wet layer (πDt = 1 mm²) and 0.8 mm sideways, a 0.5 mm grid with
-zero-flux walls takes it over at that spread; the pool takes up what reaches it. Ascarosides are stable molecules;
-living soil is taken to remove them over a day, an assumption. Taps
-decay over 45 mm and 0.12 s; sound pressure is converted to particle velocity (v = p/ρc). Everything that looks solid
-is solid for every animal; grains, sand and moss are a relief map of rounded bumps. Pebbles (260), leaves (110), twigs (12),
-and slices of fruit and crystals are rigid bodies (convex hulls, density 2.4 mg/mm³, friction 0.7, bounce 0.05, gravity
-9810 mm/s² as one unit is a millimetre). They lie parked where they are until picked up; carried they are out of the
-world; let go they fall, land, roll and are parked again once at rest. Drops, pastes and films of bacteria stay where they
-are put. Whatever an animal stands on is whatever is there when it looks, so a thing carried from under an animal leaves
-it without footing. Moving things do not carry animals along: an animal stays where it was until its footing changes.
+ray-cast shadows from solid objects (the tank glass transmits), 14 % diffuse sky, four bands (365, 450, 525, 630 nm),
+absorption by seawater. Dissolved substances in moist substrate spread as Gaussian profiles around each item; standing
+in or on the pool tastes of its salinity. Ascarosides left by worms spread by diffusion (5 × 10⁻⁴ mm²/s, a 0.3 kDa
+molecule in water) sideways over the ground and down into its 1 mm of water. A fresh trail is as narrow as the worm, a
+footprint of 0.03 mm in a film of 0.01 mm: each deposit is followed on its own, its concentration at the surface exact
+for an instantaneous source on the boundary of a half-space (Crank 1975), and deposits of like place and age are pooled
+as they spread, by 0.05, 0.1 and then 0.25 mm. At 10.6 minutes, when a deposit has spread through the wet layer (πDt = 1
+mm²) and 0.8 mm sideways, a 0.5 mm grid with zero-flux walls takes it over at that spread; the pool takes up what
+reaches it. Nothing breaks them down here: no measurement of how long they last in soil was found (plants take them up
+and convert them, Manohar et al. 2020). Taps decay over 45 mm and 0.12 s; sound pressure is converted to particle
+velocity (v = p/ρc). Everything that looks solid is solid for every animal; grains, sand and moss are a relief map of
+rounded bumps. Pebbles (260), leaves (110), twigs (12), and slices of fruit and crystals are rigid bodies (convex hulls,
+density 2.4 mg/mm³, friction 0.7, bounce 0.05, gravity 9810 mm/s² as one unit is a millimetre). They lie parked where
+they are until picked up; carried they are out of the world; let go they fall, land, roll and are parked again once at
+rest. Drops, pastes and films of bacteria stay where they are put. Whatever an animal stands on is whatever is there
+when it looks, so a thing carried from under an animal leaves it without footing. Moving things do not carry animals
+along: an animal stays where it was until its footing changes.
 
 ## Measured in the running simulator
 
-**Worm.** Shift of the command balance by a saturated receptor class, without noise (measured before the body was
-rebuilt): anterior touch −0.035, nose touch −0.034, harsh touch −0.029, ASH and ADL −0.024, posterior touch +0.031; O₂
-sensors at 21 % +0.008, lawn texture +0.006, CO₂ −0.007. Crawling forward off food the balance now stands at 0.023 –
-0.026 and wavers by 0.011 – 0.013 (standard deviation after the 0.3 s of smoothing, six worms). The steady current in the B-type neurons was set again, to 0.45 pA, so
-that a touch on the front half still reverses the worm while noise alone does so now and then.
+**Worms.** Where nothing else is said, the figures come from a bench: the simulator's own code for the worms and their
+nervous systems on level ground without the tank, 32 animals of a sex that do not meet (64 pairs for mating), each with
+its own random numbers. The main ones were then checked in the tank. ± is the standard error over the animals.
 
-| | Simulator | Animal |
-|---|---|---|
-| Undulation off food | head swings at 0.30 – 0.45 Hz, wave 0.72 – 1.09 body lengths long with a bend of 3.0 – 3.6 per body length at mid-body, forward at 0.13 – 0.19 mm/s (twelve worms, two runs of 150 s) | 0.30 Hz and 0.65 body lengths on agar (Fang-Yen et al. 2010); about 0.15 – 0.25 mm/s |
-| Undulation on the lawn | 0.16 – 0.35 Hz, 0.56 – 1.38 body lengths, forward at 0.07 – 0.16 mm/s (six worms, 150 s) | slower on food (Sawin et al. 2000); about 0.15 mm/s |
-| Reversals on the lawn | 1.6 – 5.6 per minute, backward 6 – 25 % of the time (six worms, 150 s) | of the order of 1 – 3 per minute |
-| Reversals off food | 5.6 – 8.4 per minute, backward 20 – 40 % (twelve worms, two runs of 150 s) | more than on food (local search, Gray et al. 2005) |
-| Male, off food | 1.2 – 3.6 reversals per minute, backward 2 – 8 %, 0.38 – 0.42 Hz, 0.53 – 0.82 body lengths, forward at 0.12 – 0.13 mm/s (five of six males, 150 s; the sixth reversed 14 times a minute) | not compared |
-| Gentle touch, front half | backs within 2.5 s in 13 of 16 on the lawn, 14 of 16 off food | most trials (Chalfie et al. 1985) |
-| Gentle touch, nose | 8 of 16 on the lawn, 12 of 16 off food | most trials (Kaplan & Horvitz 1993) |
-| Gentle touch, tail | backs in 0 of 16 on the lawn, 3 of 16 off food; speeds up in 7 and 8 | speeds up, does not back |
-| No touch, same timing | backs in 5 of 16 on the lawn, 6 of 16 off food; speeds up in 5 and 4 | |
+| | Hermaphrodite | Male | Animal |
+|---|---|---|---|
+| Off food | 0.22 mm/s, 0.55 Hz, wave 0.66 body lengths long; bends of 6.5, 5.3 and 5.2 per mm at the front, the middle and the rear | 0.24 mm/s, 0.66 Hz, 0.55 body lengths; 8.2, 6.6 and 5.1 per mm | hermaphrodite 0.54 Hz (Sawin et al. 2000) |
+| On the lawn | 0.17 mm/s, 0.40 Hz, 0.76 body lengths; 6.3, 4.5 and 4.3 per mm | 0.18 mm/s, 0.50 Hz, 0.61 body lengths; 8.1, 5.9 and 4.4 per mm | hermaphrodite 0.15 mm/s, 0.37 Hz, 0.56 body lengths, 8.6 per mm; male 0.17 mm/s, 0.45 Hz, 0.62 body lengths, 11 per mm (Mowrey et al. 2014) |
+| Swimming | 0.16 mm/s, 1.45 Hz, 0.57 body lengths | 0.27 mm/s, 1.68 Hz, 0.69 body lengths | hermaphrodite 1.76 Hz, 1.54 body lengths (Fang-Yen et al. 2010) |
+| Reversals off food | 1.9 a minute, of 1.4 s | 0.6 a minute, of 3.0 s | many for some minutes after leaving food, few half an hour later (Gray et al. 2005) |
+| Reversals on the lawn | 0.3 a minute, of 0.9 s | 4.6 a minute, of 4.0 s | |
 
-The wave comes out longer than the animal's, and the nose answers a touch on the lawn in half of the trials where
-the animal answers in most. With the stretch felt over 0.06 body lengths ahead of muscle fields of 0.08, a bend asked
-of 9 per body length and the head switching at 4.5, six worms off food crawled with the animal's wave (0.53 – 0.71
-body lengths long, 5.7 – 6.2 per body length at mid-body, 0.34 – 0.47 Hz, forward at 0.13 – 0.18 mm/s) and answered
-touch as before, but only 2 and 4 of six pairs then mated within 150 s, and a stronger curl of the male's tail did
-not mend it: those values were not kept. Touch trials: four worms at a time, 0.3 of the tool's force, a touch only after 2 s of crawling forward; "speeds up" is
-15 % above the speed at the touch. Without a touch the worms back and speed up about as often as after a touch on the
-tail, so the tail touch's effect is not told apart from chance here. A plate tap excites front and back receptors alike;
-their effects nearly cancel here (−0.035 and +0.031), where adult worms mostly back.
+Over the soil of the tank nine hermaphrodites went at 0.20 mm/s and 0.59 Hz with a wave of 0.59 body lengths, nine males
+at 0.23 mm/s, 0.75 Hz and 0.44 body lengths, six hermaphrodites on the lawn at 0.17 mm/s, 0.47 Hz and 0.64 body lengths.
+
+*Touch.* A touch of 0.3 of the tool's force after at least 3 s of crawling forward; the share of trials in which the
+worm backs within 2 s, in 86 – 96 trials each (44 – 47 for males on the lawn). It then backs for 4 s off food, 2 s on
+the lawn, a male for 4 – 5 s on both.
+
+| | Hermaphrodite off food, on the lawn | Male off food, on the lawn | Animal |
+|---|---|---|---|
+| Front half | 100 %, 94 % | 100 %, 100 % | most trials (Chalfie et al. 1985) |
+| Nose | 98 %, 81 % | 100 %, 100 % | most trials (Kaplan & Horvitz 1993) |
+| Tail | 0 %, 0 % | 0 %, 11 % | speeds up, does not back |
+| None | 8 %, 2 % | 1 %, 9 % | |
+
+Touched on the tail a hermaphrodite off food went on more than 15 % faster in 56 % of the trials, against 39 % without a
+touch; on the lawn (37 and 36 %) and in males (43 and 39 %, 45 and 48 %) the touch made no difference.
+
+*What each sense does.* The command balance of a worm crawling forward off food stands at 0.021 in the hermaphrodite and
+0.015 in the male and wavers by 0.008 and 0.004 (standard deviation in time). What a saturated class of receptors adds
+to it, without noise, and what it adds to the activity of AIA and AIY less that of AIB, which leans on the balance as
+told under Bodies:
+
+| | Balance, hermaphrodite | Balance, male | AIA and AIY less AIB, hermaphrodite | The same, male |
+|---|---|---|---|---|
+| Anterior touch | −0.059 | −0.146 | −0.02 | 0.00 |
+| Nose touch | −0.059 | −0.049 | −0.15 | −0.09 |
+| Harsh touch | −0.048 | 0.000 | −0.03 | +0.01 |
+| Posterior touch | +0.080 | +0.008 | −0.02 | −0.01 |
+| ASH and ADL | −0.024 | −0.001 | −0.19 | −0.17 |
+| ASEL; ASER | −0.002; 0.000 | +0.001; −0.001 | +0.08; −0.16 | +0.05; −0.05 |
+| AWA; AWC | −0.004; −0.001 | +0.002; −0.001 | +0.09; −0.11 | +0.73; −0.12 |
+| O₂ at 21 %; CO₂ | +0.008; −0.007 | +0.008; 0.000 | −0.01; −0.01 | −0.01; +0.02 |
+| Lawn: texture; chemistry | +0.005; −0.003 | 0.000; −0.003 | −0.01; +0.08 | +0.03; −0.06 |
+
+Light into the cells (15 pA, 20 s on and 20 s off, ten animals of a sex for 220 s, in the tank) says the same: into AWA
+of hermaphrodites 2.8 reversals a minute while on against 4.8 while off, into AWC 13.3 against 8.0, into AWA of males
+2.5 against 5.7.
+
+**Worms finding things.** Worms set down in a ring round a source and followed for 300 s, 400 s for salt. The index is
+the part of the way that was made good toward the source, from −1 to 1. The smells stand as a drop of diacetyl does in
+the still tank, 0.26 units over it and 0.05 at 15 mm; the pheromone at a hundredth of that, as a hermaphrodite gives it
+off; the salt as a crystal wets the ground round it, 28 mm off.
+
+| Source | Animals | Index | Distance before and after | Reversals a minute going up, across, down |
+|---|---|---|---|---|
+| Nothing | hermaphrodites | −0.09 ± 0.02 | 15 → 18.9 mm | 1.8, 2.0, 1.8 |
+| Diacetyl | hermaphrodites | +0.14 ± 0.02 | 15 → 6.9 mm | 0.8, 1.6, 2.5 |
+| Isoamyl alcohol | hermaphrodites | +0.20 ± 0.02 | 15 → 5.2 mm | 4.0, 5.0, 12.8 |
+| Nothing | hermaphrodites | −0.06 ± 0.02 | 28 → 31.4 mm | 1.8, 2.1, 1.9 |
+| Crystal of salt | hermaphrodites | +0.18 ± 0.01 | 28 → 17.6 mm | 4.8, 6.1, 11.0 |
+| Nothing | males | −0.09 ± 0.03 | 15 → 18.4 mm | 0.7, 0.5, 0.6 |
+| Pheromone of a hermaphrodite without sperm | males | +0.22 ± 0.01 | 15 → 3.8 mm | 0.7, 1.5, 8.7 |
+| Nothing | males | −0.03 ± 0.03 | 28 → 29.2 mm | 0.6, 0.4, 0.5 |
+| Crystal of salt | males | +0.18 ± 0.01 | 28 → 18.0 mm | 3.3, 3.4, 6.0 |
+
+In the tank, 220 s: sixteen hermaphrodites round a drop of diacetyl came from 15 to 5.8 mm of it, with nothing there
+they went to 19.8 mm; round a crystal of salt from 28 to 22.6 mm; ten males round a point that gave off the pheromone as
+a hermaphrodite does from 15 to 7.3 mm, with nothing there to 16.9 mm.
+
+*What they keep away from.* A worm set down inside a ring 4 mm in radius beyond which the ground is salty or bitter, in
+the manner of Culotti & Russell (1978). At salt of 600 mM hermaphrodites turned back within 2 s at 95 % of 170 meetings,
+and 20 of 32 were still inside after five minutes; at quinine at 89 % of 279, and 20 of 32. Males at 74 % (93 % within 4
+s) of 192 meetings, and 17 of 32; at quinine at 64 % (85 %) of 230, and 22 of 32. Where the line was only drawn, 6 % and
+none turned back, and after five minutes nobody was inside. Those that get out do so because they get used to what they
+meet.
+
+*In the pool.* Six worms let go half a millimetre under the surface sank to the floor and swam there. In its salt they
+back at first until they are used to it: over the first five minutes 39 % of the time for hermaphrodites and 41 % for
+males, and between that they swim forward at 1.50 and 1.71 Hz.
+
+*Ascarosides.* The field against the exact solution for 1000 amol let go at one point: at 10 s, 1 and 5 minutes the
+concentration at its centre was within 2 % of it, and 0.3 and 1 mm off within 11 %; when the grid takes it over at 10.6
+minutes it falls 7 % short, at 20 minutes 2.3 %. On a spot of 1 nM ascr#3 2.5 mm in radius males stayed 109 s of the 271
+of the assay of Srinivasan et al. (2008), against 40 s on clean ground, hermaphrodites 45 against 36 s; Srinivasan et
+al. found males 6.6 times longer on ascr#3 than on the control region. On ground that holds 1 nM evenly males reverse
+2.5 times a minute against 0.6 without it, hermaphrodites 1.8 against 1.9.
 
 **Fly brain.** In the reference model, without background or adaptation: sugar receptors at 100 Hz give MN9 79 Hz,
 silent again when they stop; sugar with bitter leaves MN9 silent; bristles at 100 Hz give the grooming neuron 24 Hz;
@@ -341,46 +487,24 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 %, median walking speed 15 mm/s. A standing foot was on average 23 µm from the surface under it, 3.8 % of feet more than
 0.25 mm off it, and 7 % of legs were drawn up for want of a foothold.
 
-**Mating.** Six pairs placed with *Add a mate*, at double speed, four runs after the body was rebuilt: 6 of 6 mated
-within 110 s (spicules in 4 – 108 s after the pair was set down), 6 of 6 within 150 s (3 – 82 s), 5 of 6 within
-121 s (11 – 48 s; the sixth male stood at the vulva) and 5 of 6 within 150 s (4 – 34 s). Where the male starts on her back he does not stop at the middle
-and comes round an end of her first, which is what spreads the times. Sperm reaches her 17 s after the spicules go in
-and the pair parts 73 s after that, as set; none joined again. A male set down the same way beside another male (three
-pairs, 80 s) had his tail on him for 3 – 7 s, did not back along him, and his spicules never came out; in the same run,
-beside hermaphrodites, the tail lay on her and he backed along her for all of the 80 s, and one of the three had mated.
+**Mating.** Pairs set down as *Add a mate* does it, on the bench: off food 51 of 64 had mated within 150 s, on the lawn
+38, and 49 within 300 s; the spicules were in after 13 s (off food) and 4 s (on the lawn) at the median, and sperm
+followed 17 s later, as set. What decides is the side he starts on: of the males that began at her belly all but one
+mated, of those at her back 19 of 31 off food and 18 of 33 on the lawn, because they have to come round an end of her
+first, which moves away under them. The animals are not sure of it either: hermaphrodites move away from males, and many
+matings fail (Garcia, LeBoeuf & Koo 2007). In the tank 19 of 24 pairs mated within 150 s, in four runs of six. Three
+males set down in the same way beside other males had their tails on them for 0 – 2 s of two minutes, did not back along
+them and never put out their spicules; of the three beside hermaphrodites in the same run one had mated and the others
+backed along her for the whole of it.
 
-**Eggs.** A hermaphrodite on the lawn given a full uterus of 15 eggs laid three in the first 30 s and a fourth within
-a minute, and then held 11 for two minutes more, the drive of her vulval muscles peaking at 0.20 – 0.31 against the
-0.32 at which the vulva opens; given 13 she laid one in two minutes. While the stretch still acted on the HSNs and the
-vulva opened at 0.2, she had laid an egg every 5 s down to six held and then gone on laying by the neurons' noise
-alone. Laying at the rate at which eggs are made, one in ten minutes, was not watched over hours.
-
-**Volatile pheromone.** Light-gated current into AWA of eight males (15 pA, 20 s on and 20 s off, 160 s): 7.7
-reversals a minute while on against 3.7 while off, the command balance at 0.0135 against 0.0171. With AWA's chemical
-synapses silenced the same males reversed 0.3 and 0.5 times a minute: in this network AWA, through its 138 synapses
-onto AIZ, drives reversals, where in the animal it suppresses turning. So a male that crawls up the pheromone reverses
-more, not less. Four males set down 12 mm from a hermaphrodite aged by six days, which gave off the pheromone (0.0029
-units at her and 0.0007 at 12 mm after two minutes), were 10 – 23 mm from her after two minutes, and four beside a young
-one 6 – 24 mm: the males are not drawn to her.
-
-**Smell of a mate.** The ascaroside field against the exact solution for 1000 amol let go at one point: at 10 s, 1 and
-5 minutes the surface concentration at its centre was 1 – 2 % under it, and 0.3 and 1 mm off within 10 %; after the
-grid takes it over at 10.6 minutes, within 9 % (4.5 % at 20 minutes). Light-gated current into the four CEMs of males
-(15 pA, 20 s on and 20 s off, 207 s, two males): 14.7 reversals a minute while on against 6.8 while off, forward 63 %
-against 91 % of the time; the same into ASK 12.0 against 13.8, into ADL 10.5 against 12.4, sham 10.2 against 11.0. In
-a spot retention assay after Srinivasan et al. (2008), 20 fmol of ascr#3 in a drop spread over 2.5 mm, males set down at
-its middle and scored within 2.5 mm, five each for 271 s, with each CEM answering in its own direction: 42 s on ascr#3
-(30 – 52 s), 31 s on an empty spot (25 – 37 s). With every CEM excited, as in an earlier version, it had been 197 s
-against 45 s; Srinivasan et al. found males 6.6 times longer on ascr#3 than on the control region. The figures in the
-rest of this paragraph were measured with every CEM excited and before the body was rebuilt, and were not repeated.
-Males set down 3 mm from hermaphrodites that had crawled off food for 5 minutes, ten each, for 10 minutes: with
-ascarosides none touched her, and they spent on average 20 s within 1 mm of her (two of them 55 and 145 s); with the
-ground wiped every frame one touched her, at 349 s, and they spent 4 s. Most males never met her smell: a trail is as
-wide as the worm and spreads by a quarter of a millimetre in a minute. Set down 1 mm from her side and heading at her,
-after she had crawled a minute, ten each: with ascarosides the head of 2 reached her and no tail touched her (at the
-nose up to 583 pM, 10 reversals a minute); wiped, the head of one, whose tail touched her (6.4 reversals a minute).
-On the bacterial lawn, five hermaphrodites with a male 3 mm from each, followed for 10 minutes: with ascarosides two
-males touched a hermaphrodite and mated, at 134 and 323 s; wiped, three, at 51, 376 and 503 s.
+**Eggs and larvae.** Sixteen hermaphrodites on the lawn of the bench for two hours, with 12 eggs held at first: they
+made 6.9 eggs an hour (one in ten minutes at 20 °C, by the Q10 of 2 at the 22 °C of the tank), laid 6.5 an hour, half of
+them within 503 s of the last and 3 % within a minute, and held 12.1 at the end. Off food with 15 held none laid one in
+an hour. In the tank five eggs put down about to hatch did, four hermaphrodites of 250 µm and a male of 213 µm, and a
+younger one beside them did not. A hermaphrodite that hatched there grew by 68.9 s in a minute, as the pace of 22 °C
+asks. With one day after another let pass for her she was a larva of the third stage, 515 µm long, after the first, an
+adult with 300 sperm after the second, had laid 106 eggs and held nine after the third and had laid 250 after the
+fourth, when the first of them were hatching.
 
 **Loose things.** A 4.4 mm and a 1.2 mm pebble released 30 mm above the soil landed and settled. A fly standing on a
 pebble that was carried away fell about 3 mm, landed, and took off 0.05 s later by its giant fibre. Carried and put down
@@ -395,71 +519,95 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 - Neural parameters are uniform across cells, as in the source models; neuromodulation and plasticity are not
   modelled, nor gap junctions in the fly.
 - The fly's nerve cord, the direction margin of the worm and the larval effector mechanics are models, not connectome.
-  The worm's undulation comes of stretch receptors, muscles and load, but the two-state switch of the head, the
-  running average that balances the two sides of its muscles and the gain from muscle cell to bend are set, not
-  measured. Body mechanics are reduced (resistive force theory in the plane of the ground, kinematic legs,
-  low-Reynolds swimmers); swimming worms have not been measured since the body was rebuilt.
+  The worm's undulation comes of stretch receptors, muscles and load, but the two-state switch of the head, the running
+  average that balances the two sides of its muscles and the gain from muscle cell to bend are set, not measured. Body
+  mechanics are reduced (resistive force theory in the plane of the ground, kinematic legs, low-Reynolds swimmers).
+- Worms bend about three quarters as deep on the lawn as the animals do (6.3 per mm against 8.6, males 8.1 against 11):
+  with deeper bends males lost their mates. They swim at nearly the animal's pace but in waves as short as those of
+  crawling (0.6 – 0.7 body lengths against 1.5), which carry a hermaphrodite no faster than on land. A male reverses 4.6
+  times a minute on the lawn and 0.6 times off it, which was not compared with the animal.
 - Smell reaches each antenna separately and raises the fly's drive to walk, but turning toward the stronger side did
   not come out of the brain model: odour on either antenna biased turning the same way (−73 and −49 °/s; one trial
   each). Flies find food by walking onto it and tasting it, not by tracking its smell.
 - A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
   reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
   measured separately.
-- Worms are drawn to no smell here: lighting AWA makes them reverse more, the opposite of the animal, so neither
-  diacetyl nor the volatile pheromone of a hermaphrodite without sperm brings them nearer (see above). The signs of a
-  third of the chemical synapses are not known, AWA's among them.
-- Eggs do not hatch, and a day let pass for a hermaphrodite leaves none of its eggs in the tank. Hermaphrodites with
-  sperm do not flee males more than those without.
-- Males find hermaphrodites by running into them. Ascarosides hold a male where they are (4.4 times longer on a spot of
-  ascr#3) and near her (5 times longer off food), but over 10 minutes they did not make a touch more likely (0 of 10
-  against 1 of 10 off food, 2 of 5 against 3 of 5 on the lawn): a trail is as narrow as the worm, and young
-  hermaphrodites give off no volatile pheromone. Males are drawn to every concentration, not to a preferred range
-  (Narayan et al. 2016), nor kept away by the levels of a crowd. Worm chemotaxis to other odours has not been measured.
+- What brings a worm to a smell or to salt is in part given: the say of AIA, AIY and AIB in when it reverses, how deep a
+  turn follows and how far the head swings is part of the model, since nothing of their activity reaches the command
+  neurons through the synapses of this network. Which sense leans which way, and how far, is left to the connectome.
+  Worms come nearer by when they reverse and turn; they do not steer by comparing the two sides of a swing of the head,
+  as the animal does as well (Iino & Yoshida 2009): the way to the source was turned to by less than 1° a second.
+- Harsh touch, ASH and ADL do not move the male's command balance in his reconstruction. He answers what is noxious only
+  through the same three classes, later and less often than she does.
+- Hermaphrodites with sperm do not flee males more than those without. Eggs are laid one by one as they are made, where
+  the circuit of the animal switches between an active and an inactive state (Collins et al. 2016). A larva has the
+  adult's nervous system; one that finds no food neither grows nor dies, and no larva becomes a dauer.
+- Seawater drives a worm back until it is used to it, but does not harm it: the animal shrinks on ground of high salt
+  and lives as long as without it only up to 200 mM (Lamitina et al. 2004).
+- A young hermaphrodite with sperm gives off no volatile pheromone, so males find her by running into her or her trail,
+  which is as narrow as the worm. Whether the trail brings them to her was not measured again since the body was
+  rebuilt. A spot of ascr#3 holds a male less than it does in the animal (2.7 times longer than clean ground against
+  6.6). Males are drawn to every concentration, not to a preferred range (Narayan et al. 2016), nor kept away by the
+  levels of a crowd.
 - Only the worm mates. The fly brain is the female FlyWire connectome: a male fly would need the male central nervous
-  system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell
-  types, so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the
-  tracking of a moving female), which are not in this model. The two larvae are far from maturity. In the worm the two
-  times of a mating and the male's pause after it are taken from measurements, not produced by the network, and the
-  male's tail muscles are reduced to four read-outs (backing, brake, spicules, pressing the fan). The cue on the cuticle
-  is one number per sex because its molecules are unknown. Of the ascarosides only ascr#3 is modelled: not ascr#2,
-  ascr#4 and ascr#8 and the synergy of the blend, nor the male's ascr#10 and the hermaphrodite's answer to it.
-  How long ascarosides last in soil has not been measured anywhere we found; a day is assumed. Males do not leave
-  food to search when no mate is near.
+  system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell types,
+  so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the tracking of a
+  moving female), which are not in this model. The two larvae are far from maturity. In the worm the two times of a
+  mating and the male's pause after it are taken from measurements, not produced by the network, and the male's tail
+  muscles are reduced to four read-outs (backing, brake, spicules, pressing the fan). The cue on the cuticle is one
+  number per sex because its molecules are unknown. Of the ascarosides only ascr#3 is modelled: not ascr#2, ascr#4 and
+  ascr#8 and the synergy of the blend, nor the male's ascr#10 and the hermaphrodite's answer to it. How long ascarosides
+  last in soil has not been measured anywhere we found; here they go only by spreading. Males do not leave food to
+  search when no mate is near.
 - Worm cells are fitted inside the simulated body: the reconstruction is wider than the body drawn, so cross-body
   positions are scaled to the local radius (82 %).
 - On phones the page draws at 0.7 of the resolution and without multisampling, and the interface is enlarged. It has not
   been tried on a real device.
 - A third of the worm's chemical connections have no predicted sign and default to excitatory; the touch circuit's
-  polarity is adopted from a model fit; the worm's tap response is ambiguous, and its speeding up after a touch on the
-  tail is not told apart from chance.
-- Background activity, adaptation and the worm's noise and steady stretch current are set against behaviour, as
+  polarity is adopted from a model fit; a plate tap excites the receptors of both ends of a worm at once, and in the
+  hermaphrodite those of the tail weigh more (+0.080 against −0.059), so that she should run on where adult animals
+  mostly back.
+- Background activity, adaptation, and in the worm the noise, the steady stretch current, the pace of the circuit on the
+  ground, the drive that opens the vulva and the time in which a repellent is got used to are set against behaviour, as
   stated above; none of them is measured in the animals in these units.
 
 The simulator shows what these wiring diagrams do under these assumptions; it does not replace experiments.
 
 ## References
 
-Barr MM & Garcia LR (2006) WormBook · Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol
-11:1341 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al. (2014) Science 344:97 · Bostwick M et al.
-(2020) Curr Biol 30:600 · Boyle JH, Berri S, Cohen N (2012) Front Comput Neurosci 6:10 · Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR
-et al. (2007) PNAS 104:6730 · Collins KM et al. (2016) eLife 5:e21126 · Cook SJ et
-al. (2019) Nature 571:63 · Crank J (1975) The Mathematics of Diffusion, 2nd edn, Oxford University Press · Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Fang-Yen
-C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gendrel M, Atlas EG, Hobert O
-(2016) eLife 5:e17686 · Gao S et al. (2018) eLife 7:e29915 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem
-EA & Carlson JR (2006) Cell 125:143
-· Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Hodgkin J & Barnes TM (1991) Proc R Soc B
-246:19 · Inagaki HK et al. (2012) Cell 148:583 · Ji H et al. (2021) eLife 10:e69905 ·
-Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron 75:585 · Kaplan F et al. (2011) PLoS One
-6:e17804 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kourakis MJ et al.
-(2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · LeBoeuf B et al. (2014) eLife
-3:e02938 · Leighton DHW et al. (2014) PNAS 111:17905 · Liu KS & Sternberg PW (1995) Neuron 14:79 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et
-al. (2009) Nature 458:1171 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 ·
-Nishino A et al. (2010) BMC Neurosci 11:6 · Rayshubskiy A et al. (2020) bioRxiv 2020.04.04.024703 · Ryan K, Lu Z,
-Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R, Horvitz HR
-(2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 · Sherlekar
-AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Srinivasan J et al. (2008) Nature 454:1115 ·
-Susoy V et al. (2021) Cell 184:5122 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife · von
-Reyn CR et al. (2017) Neuron 94:1190 · Wan X et al. (2019) EMBO Rep 20:e46288 · Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Wen Q et al. (2012) Neuron 76:750
-· Ward S & Carrel JS (1979) Dev Biol 73:304 · Weng JW et al. (2023) Curr Biol 33:3585 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI &
-Laurent G (2005) J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Zhang YV, Ni J, Montell C (2013) Science
-340:1334.
+Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol 11:1341 · Baugh LR (2013) Genetics
+194:539 · Berri S et al. (2009) HFSP J 3:186 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al.
+(2014) Science 344:97 · Bostwick M et al. (2020) Curr Biol 30:600 · Boyle JH, Berri S, Cohen N (2012) Front Comput
+Neurosci 6:10 · Byerly L, Cassada RC, Russell RL (1976) Dev Biol 51:23 · Chalasani SH et al. (2007) Nature 450:63 ·
+Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR et al. (2007) PNAS 104:6730 · Collins KM et al. (2016) eLife
+5:e21126 · Cook SJ et al. (2019) Nature 571:63 · Crank J (1975) The Mathematics of Diffusion, 2nd edn, Oxford University
+Press · Culotti JG & Russell RL (1978) Genetics 90:243 · Dobosiewicz M, Liu Q, Bargmann CI (2019) eLife 8:e50566 ·
+Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Edwards SL et al. (2008) PLoS Biol
+6:e198 · Fang-Yen C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gao S et al.
+(2018) eLife 7:e29915 · Garcia LR, LeBoeuf B, Koo P (2007) Genetics 175:1761 · Gendrel M, Atlas EG, Hobert O (2016)
+eLife 5:e17686 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell 125:143 ·
+Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Hilliard MA et al. (2004) EMBO J 23:1101 ·
+Hilliard MA et al. (2005) EMBO J 24:63 · Hodgkin J & Barnes TM (1991) Proc R Soc B 246:19 · Hodgkin J, Horvitz HR,
+Brenner S (1979) Genetics 91:67 · Hukema RK et al. (2006) EMBO J 25:312 · Iino Y & Yoshida K (2009) J Neurosci 29:5370 ·
+Inagaki HK et al. (2012) Cell 148:583 · Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron
+75:585 · Ji H et al. (2021) eLife 10:e69905 · Kaplan F et al. (2011) PLoS One 6:e17804 · Kaplan JM & Horvitz HR (1993)
+PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kocabas A et al. (2012) Nature 490:273 · Korta J et al.
+(2007) J Exp Biol 210:2383 · Kourakis MJ et al. (2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev
+E 89:052805 · Kuramochi M & Doi M (2019) Front Mol Neurosci 11:484 · Lamitina ST et al. (2004) Am J Physiol Cell Physiol
+286:C785 · Larsch J et al. (2015) Cell Rep 12:1748 · LeBoeuf B et al. (2014) eLife 3:e02938 · Leighton DHW et al. (2014)
+PNAS 111:17905 · Li Z, Liu J, Zheng M, Xu XZS (2014) Cell 159:751 · Liu KS & Sternberg PW (1995) Neuron 14:79 ·
+Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et al. (2009) Nature 458:1171 · Manohar M et al. (2020) Nat
+Commun 11:208 · Mowrey WR, Bennett JR, Portman DS (2014) J Neurosci 34:1579 · Münch D & Galizia CG (2016) Sci Rep
+6:21841 · Narayan A et al. (2016) PNAS 113:E1392 · Nishino A et al. (2010) BMC Neurosci 11:6 · Pierce-Shimomura JT,
+Morse TM, Lockery SR (1999) J Neurosci 19:9557 · Rayshubskiy A et al. (2025) eLife 13:RP102230 · Reina A et al. (2013)
+PLoS One 8:e69651 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin
+ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al.
+(2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Srinivasan
+J et al. (2008) Nature 454:1115 · Sulston J, Dew M, Brenner S (1975) J Comp Neurol 163:215 · Suo S, Sasagawa N, Ishiura
+S (2003) J Neurochem 86:869 · Susoy V et al. (2021) Cell 184:5122 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C
+et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife 13:RP97964 · von Reyn CR et al. (2017) Neuron 94:1190 ·
+Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wan X et al. (2019) EMBO Rep 20:e46288 · Wang C et al. (2024) eLife
+13:RP95402 · Wang L et al. (2017) J Neurosci 37:2097 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Ward S & Carrel
+JS (1979) Dev Biol 73:304 · Wen Q et al. (2012) Neuron 76:750 · Weng JW et al. (2023) Curr Biol 33:3585 · White JQ et
+al. (2007) Curr Biol 17:1847 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI & Laurent G (2005)
+J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.

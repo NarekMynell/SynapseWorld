@@ -3,8 +3,8 @@
 **Behaviour from wiring.** A 3D simulator that runs in the browser, in which four model organisms live in a small
 paludarium and behave according to their published synaptic wiring diagrams.
 
-**Open it:** [synapseworld.netlify.app](https://synapseworld.netlify.app) — needs a browser with WebGPU (current Chrome or
-Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` folder with any static web server.
+**Open it:** [synapseworld.netlify.app](https://synapseworld.netlify.app) — needs a browser with WebGPU (current Chrome
+or Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site/` folder with any static web server.
 
 ![SynapseWorld](docs/screenshot.png)
 
@@ -31,25 +31,33 @@ simulator, and what does not work.
   the seawater pool. Every animal in the tank has a row in that list: click it to go to the animal and follow it.
   The animal you select is outlined and named in a short label; the panel on the right shows what it senses and what
   its neurons do.
-- **Mate worms**: put a male in the tank, or select a hermaphrodite and press *Add a mate* to set one beside her. Nothing
-  tells him who she is: the ascarosides she leaves along her trail keep him where she has been, he knows her by the
-  touch of her cuticle, presses his curled tail to her, backs along her, comes round her head or tail to the side her
-  vulva is on and mates, driven by his own wiring diagram. Another male he mostly passes by. Worms are bodies to each
-  other: they push one another aside or crawl across, and do not pass through.
-- **Watch her eggs**: a hermaphrodite holds her fertilised eggs, which show through her body, and lays them when her
-  egg-laying neurons open the vulva. *A day later* in her panel takes her life a day on: on the third day her own sperm
-  is gone.
-- **Move things**: pick up a pebble, a twig, a leaf, a candy or a piece of fruit and put it down in front of an animal. They
-  are real bodies: let go, they fall under gravity and land. An animal that stood on one falls when you take it away.
+- **Mate worms**: put a male in the tank, or select a hermaphrodite and press *Add a mate* to set one beside her.
+  Nothing tells him who she is: the ascarosides she leaves along her trail keep him where she has been, he knows her by
+  the touch of her cuticle, presses his curled tail to her, backs along her, comes round her head or tail to the side
+  her vulva is on and mates, driven by his own wiring diagram. Another male he mostly passes by. Worms are bodies to
+  each other: they push one another aside or crawl across, and do not pass through.
+- **Follow a life**: a hermaphrodite holds her fertilised eggs, which show through her body, and lays them when her
+  egg-laying neurons open the vulva. At 20 °C an egg hatches thirteen hours after it was fertilised; the larva is a
+  quarter of her length, grows only where it feeds, on the bacteria, and is adult two days later. *A day later* in an
+  animal's panel lets a day pass for it, so that you need not wait: a hermaphrodite lays that day's eggs around her,
+  those she laid before hatch, a larva grows, and on the third day of an adult her own sperm is gone.
+- **Lead worms by the nose**: put *Butter scent* (diacetyl, which bacteria give off) in the tank and worms nearby work
+  their way to it over some minutes, reversing less while the smell rises and more while it falls. A crystal of salt
+  draws them in the same way through the ground, up to the strength at which they turn back from it. A hermaphrodite
+  without sperm gives off a pheromone into the air that males answer like a smell.
+- **Move things**: pick up a pebble, a twig, a leaf, a candy or a piece of fruit and put it down in front of an animal.
+  They are real bodies: let go, they fall under gravity and land. An animal that stood on one falls when you take it
+  away.
 - **Experiment**: touch an animal, place sugar, syrup, salt, quinine, vinegar, yeast, bacteria or odours, hold a heat
   probe or a light beam, tap the glass, puff air, play a tone.
 - **Change the environment**: air and water temperature, humidity, soil moisture, air flow, lamp intensity and spectrum
   (UV, blue, green, red), day–night cycle, salinity.
-- **Look inside**: the inspector shows behaviour, sense readings and live activity of neural populations; *Stim*
-  activates a population optogenetically. Animals look as they do in life until you switch from *Natural* to *Nervous
-  system*, which shows the cell bodies and the nerve fibres of every animal, both lit by their own activity; two buttons
-  in its legend show either layer alone.
-- **Listen**: flies' wing beats, the water, taps; the bio-acoustic monitor makes the animals' substrate vibrations audible.
+- **Look inside**: the inspector shows behaviour, sense readings and live activity of neural populations; *Excite*
+  switches a population on with light, as optogenetics does. Animals look as they do in life until you switch from
+  *Natural* to *Nervous system*, which shows the cell bodies and the nerve fibres of every animal, both lit by their own
+  activity; two buttons in its legend show either layer alone.
+- **Listen**: flies' wing beats, the water, taps; the bio-acoustic monitor makes the animals' substrate vibrations
+  audible.
 
 ## Controls
 

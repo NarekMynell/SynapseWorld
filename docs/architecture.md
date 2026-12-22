@@ -1,15 +1,16 @@
 # Architecture
 
 SynapseWorld is one Unity scene whose `ModularLifetimeScope` (VContainer) runs one installer per domain. Every domain is
-its own assembly; dependencies point one way: App → UI → Interaction, Audio → Organisms → Habitat, Neuro → Simulation → Core.
-Logic that needs no engine (the connectome container and the CPU neural networks) lives in `SynapseWorld.Neuro.Logic`,
-compiled with `noEngineReferences` and tested in Edit Mode.
+its own assembly; dependencies point one way: App → UI → Interaction, Audio → Organisms → Habitat, Neuro → Simulation →
+Core. Logic that needs no engine (the connectome container and the CPU neural networks) lives in
+`SynapseWorld.Neuro.Logic`, compiled with `noEngineReferences` and tested in Edit Mode.
 
 ## Frame
 
 `SimulationClock` advances every `ISimulationStep` in phase order each frame:
 
-1. **Environment**: climate, stimuli, air field (temperature, humidity, 14 odorants and the worms' volatile pheromone), light.
+1. **Environment**: climate, stimuli, air field (temperature, humidity, 14 odorants and the worms' volatile pheromone),
+   light.
 2. **Sensing**: each animal converts what its sense organs receive into drive for identified sensory neurons.
 3. **Neural**: CPU networks integrate; the GPU brain cluster dispatches all fly brains together.
 4. **Body**: motor programs read motor neurons or descending neurons and move the body.
@@ -41,8 +42,19 @@ Measured in Chrome on one desktop (1920 x 945, the four starting animals, the wh
 thread a frame (95 % of frames under 11.0 ms, 99 % under 12.1) at the display's 60 frames a second, in 480 draw calls
 and 1,135 buffer writes. Before these changes: 13.2 ms (95 % under 15.7, 99 % under 18.3), 785 draw calls and 1,744
 writes, on a timer that gave 52 - 58 frames a second with a frame late every second. Following a worm at macro
-distance, with occlusion and depth of field on: 9.6 ms. Of the remaining draw calls about 160 are the grains, sand
-and moss, which the player draws in lots of 128 and uploads anew every frame; they are the next to go.
+distance, with occlusion and depth of field on: 9.6 ms.
+
+The grains, sand, moss, pebbles and litter (19,158 instances in 52 lots) are drawn from buffers that stay on the
+graphics card (`ScatterBatch`): what the shader needs of an instance, its matrices, tint and seed, is sent once, and
+again only for one that is moved. The player's own instancing sent every lot anew with every frame, in each pass.
+
+The fly's fifteen million connections are packed where they were read and handed to the graphics card
+(`ISynapseHandover`); after that main memory holds none of them, 120 MB less, and 60 MB less at the peak, since no
+second copy is made for the packing.
+
+The ground the animals stand on is the mesh that is drawn, 39,424 triangles 1.25 mm across, and not a coarser one
+for collisions: a worm is 0.08 mm thick and a hatchling 0.013, and a collider a quarter as fine would lie up to 0.3 mm
+from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 4 ms, and 0.2 us more for a ray.
 
 ## Capability map
 
@@ -89,6 +101,7 @@ and moss, which the player draws in lots of 128 and uploads anew every frame; th
 | Habitat | Instanced vegetation and grains | `IInstancedScatter` | `ScatterRenderer` | `TerrariumFactory` |
 | Neuro | Making a connectome from its file | `IConnectomeFactory` | `ConnectomeFactory` | `ConnectomeLibrary`, tests |
 | Neuro | A connectome: cells, synapses, named groups | `IConnectome` | `Connectome` | networks, organisms, renderer |
+| Neuro | A connectome that hands its connections to a brain on the graphics card | `ISynapseHandover` | `Connectome` | `GpuBrainCluster`, `NervousSystemRenderer` |
 | Neuro | Cell names, classes, sides, transmitters, positions | `ICellTable` | `CellTable` | organisms, renderer, UI |
 | Neuro | Synapses per presynaptic cell | `ISynapseMatrix` | `SynapseMatrix` | networks, GPU brain |
 | Neuro | Making one animal's GPU brain handle | `IGpuBrainInstanceFactory` | `GpuBrainInstanceFactory` | `GpuBrainCluster` |
@@ -126,7 +139,9 @@ and moss, which the player draws in lots of 128 and uploads anew every frame; th
 | Organisms | The ground under a worm and what stands in its way | `IWormGround` | `WormGround` | worm models |
 | Organisms | Building a worm of either sex | `IWormFactory` | `WormFactory` | `OrganismFactory` |
 | Organisms | The ground as a place where eggs lie | `IEggGround` | `WormEggs` | `HermaphroditeModel` |
-| Organisms | An animal whose life can be taken days on | `IAged` | `HermaphroditeModel` | `Ageing` |
+| Organisms | The eggs on the ground as what hatches from them | `IEggClutch` | `WormEggs` | `WormHatchery` |
+| Organisms | A worm's body as it grows | `IWormGrowth` | `WormBody` | worm models |
+| Organisms | An animal whose life can be taken days on | `IAged` | worm models | `Ageing` |
 | Organisms | Letting a day pass for an animal | `IAgeing` | `Ageing` | UI |
 | Organisms | A hermaphrodite: a body with a vulva | `IMate` | `HermaphroditeModel` | `MaleTail` |
 | Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMechanics` |
@@ -134,6 +149,7 @@ and moss, which the player draws in lots of 128 and uploads anew every frame; th
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
 | Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |
 | Organisms | Population for the phases | `IOrganismPopulation` | `OrganismSpawner` | organism phases |
+| Organisms | Bringing an animal in as it leaves the egg | `IOrganismNursery` | `OrganismSpawner` | `WormHatchery` |
 | Organisms | Building animals | `IOrganismFactory` | `OrganismFactory` | `OrganismSpawner` |
 | Organisms | Building their views | `IOrganismViewFactory` | `OrganismViewFactory` | `OrganismFactory` |
 | Organisms | Animal materials | `IOrganismMaterials` | `OrganismMaterials` | `OrganismViewFactory` |
