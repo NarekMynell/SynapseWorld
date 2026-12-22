@@ -144,7 +144,9 @@ namespace SynapseWorld.Organisms.Platynereis
         {
         }
 
-        public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => false;
+        public int Axis(Vector4[] nodes) => 0;
+
+        public Vector3 AxisFrame => Vector3.zero;
 
         public void Dispose()
         {

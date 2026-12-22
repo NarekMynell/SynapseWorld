@@ -9,7 +9,7 @@ namespace SynapseWorld.UI
     {
         private readonly IUiRoot _root;
         private readonly UiConfig _config;
-        private VisualElement _shell, _topBar, _viewport, _dock, _flyout, _inspector, _strip, _toasts, _overlay, _status;
+        private VisualElement _shell, _topBar, _viewport, _dock, _flyout, _inspector, _strip, _corner, _toasts, _overlay, _status;
 
         public UiLayout(IUiRoot root, UiConfig config)
         {
@@ -30,6 +30,8 @@ namespace SynapseWorld.UI
         public VisualElement Inspector => Built() ? _inspector : null;
 
         public VisualElement Strip => Built() ? _strip : null;
+
+        public VisualElement Corner => Built() ? _corner : null;
 
         public VisualElement Toasts => Built() ? _toasts : null;
 
@@ -57,8 +59,10 @@ namespace SynapseWorld.UI
             _flyout = Widgets.Box("sw-flyout", "sw-panel", "sw-hidden");
             _inspector = Widgets.Box("sw-inspector", "sw-panel", "sw-hidden");
             _strip = Widgets.Box("sw-strip", "sw-panel", "sw-hidden");
+            _corner = Passive(Widgets.Box("sw-corner"));
             _toasts = Passive(Widgets.Box("sw-toasts"));
             _viewport.Add(_overlay);
+            _viewport.Add(_corner);
             _viewport.Add(_toasts);
             _viewport.Add(_strip);
             _viewport.Add(_dock);

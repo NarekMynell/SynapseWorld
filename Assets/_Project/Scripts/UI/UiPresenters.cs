@@ -17,6 +17,7 @@ namespace SynapseWorld.UI
             builder.Register<ClimatePage>(Lifetime.Singleton).As<IDockPage>();
             builder.RegisterEntryPoint<NeuralViewPresenter>().As<INeuralView>();
             builder.RegisterEntryPoint<HelpPresenter>().As<IHelpView>();
+            builder.RegisterEntryPoint<CornerPresenter>();
             builder.RegisterEntryPoint<ScaleBarPresenter>();
             builder.RegisterEntryPoint<StripPresenter>();
             builder.RegisterEntryPoint<CompactPresenter>();

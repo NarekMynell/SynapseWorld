@@ -49,7 +49,10 @@ namespace SynapseWorld.Organisms.Core
         // Another body is in the way by this much. Animals that crawl over each other ignore it.
         void GiveWay(Vector3 offset);
 
-        bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count);
+        // The axis of a soft body for the nervous system inside it; see INeuralDisplaySubject.
+        int Axis(Vector4[] nodes);
+
+        Vector3 AxisFrame { get; }
 
         Matrix4x4 BodyToWorld { get; }
     }

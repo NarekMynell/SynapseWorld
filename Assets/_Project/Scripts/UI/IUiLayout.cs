@@ -24,6 +24,9 @@ namespace SynapseWorld.UI
         // At the top of the view: what is in the hand, or which animal the view follows, and the way out of it.
         VisualElement Strip { get; }
 
+        // At the foot of the view, beside an open page: how to read the picture.
+        VisualElement Corner { get; }
+
         VisualElement Toasts { get; }
 
         // Drawn over the view; never takes the pointer.

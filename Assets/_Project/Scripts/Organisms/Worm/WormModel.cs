@@ -338,29 +338,25 @@ namespace SynapseWorld.Organisms.Worm
         {
         }
 
-        public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count)
+        public int Axis(Vector4[] nodes)
         {
-            var frame = _network.Connectome.Metadata.Frame;
-            if (frame == null) return false;
-            var head = frame.HeadZ;
-            var span = frame.TailZ - head;
-            for (var p = 0; p < count; p++)
+            if (_network.Connectome.Metadata.Frame == null) return 0;
+            for (var i = 0; i <= Last; i++)
             {
-                var b = bodyPoints[p];
-                var s = Mathf.Clamp01((b.z - head) / span) * Last;
-                var i = Mathf.Min((int)s, Last - 1);
-                var f = s - i;
-                var centre = Vector3.Lerp(_nodes[i], _nodes[i + 1], f);
-                var tangent = (_nodes[i] - _nodes[i + 1]).normalized;
-                var right = Vector3.Cross(Vector3.up, tangent);
-                right = right.sqrMagnitude > 1e-6f ? right.normalized : Vector3.right;
-                // Worms crawl on their side: the dorsoventral axis lies in the substrate plane. Across the body the
-                // positions are scaled to the local radius, so no cell or fibre leaves the cuticle.
-                var fit = InsideBody * Mathf.Lerp(_radii[i], _radii[i + 1], f) / FrameReach;
-                worldPoints[p] = centre + right * (b.y * fit) + Vector3.up * (b.x * fit);
+                var node = _nodes[i];
+                nodes[i] = new Vector4(node.x, node.y, node.z, _radii[i]);
             }
 
-            return true;
+            return Last + 1;
+        }
+
+        public Vector3 AxisFrame
+        {
+            get
+            {
+                var frame = _network.Connectome.Metadata.Frame;
+                return frame == null ? Vector3.zero : new Vector3(frame.HeadZ, frame.TailZ - frame.HeadZ, InsideBody / FrameReach);
+            }
         }
 
         public void Dispose()

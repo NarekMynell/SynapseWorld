@@ -132,10 +132,10 @@
 .sw-fact-value { flex-grow: 1; flex-shrink: 1; font-size: var(--text-s); color: var(--ink-2); white-space: normal; }
 .sw-name { position: absolute; font-size: var(--text-m); color: var(--ink); background-color: var(--chrome); padding: 2px 8px; border-radius: var(--radius-s); white-space: nowrap; }
 .sw-tip { position: absolute; max-width: 280px; padding: 6px 10px; background-color: var(--chrome-sunken); color: var(--ink); font-size: var(--text-s); white-space: normal; border-radius: var(--radius-s); border-width: 1px; border-color: var(--line-strong); }
-.sw-scale { position: absolute; left: 24px; bottom: 16px; }
+.sw-corner { position: absolute; left: 24px; bottom: 16px; flex-direction: row; align-items: flex-end; }
 .sw-scale-bar { height: 6px; border-left-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-color: var(--ink); }
 .sw-scale-text { margin-top: 3px; font-size: var(--text-s); color: var(--ink); -unity-font-definition: var(--font-mono); -unity-text-align: upper-center; }
-.sw-legend { position: absolute; left: 104px; bottom: 16px; width: 232px; padding: 12px 14px; }
+.sw-legend { width: 248px; margin-right: 24px; padding: 12px 14px; }
 .sw-layers { margin: 8px 0 6px 0; }
 .sw-layers .sw-button { flex-grow: 1; }
 
@@ -178,5 +178,5 @@
 .sw-compact .sw-flyout { left: 80px; top: 6px; width: 290px; }
 .sw-compact .sw-inspector { right: 6px; top: 6px; width: 280px; }
 .sw-compact .sw-strip-how { display: none; }
-.sw-compact .sw-scale { left: 12px; bottom: 8px; }
+.sw-compact .sw-corner { left: 12px; bottom: 8px; }
 .sw-compact .sw-legend { display: none; }

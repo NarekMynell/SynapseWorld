@@ -340,7 +340,7 @@ namespace SynapseWorld.App.Editor
             var appInstaller = Installer<AppInstaller>(installers, ("_config", app));
             var simulationInstaller = Installer<SimulationInstaller>(installers, ("_config", simulation));
             var habitatInstaller = Installer<HabitatInstaller>(installers, ("_config", habitat), ("_lightRig", rig), ("_camera", camera), ("_terrariumRoot", terrarium), ("_itemRoot", items));
-            var neuroInstaller = Installer<NeuroInstaller>(installers, ("_config", neuro));
+            var neuroInstaller = Installer<NeuroInstaller>(installers, ("_config", neuro), ("_camera", camera));
             var organismsInstaller = Installer<OrganismsInstaller>(installers, ("_config", organisms), ("_organismRoot", animals));
             var interactionInstaller = Installer<InteractionInstaller>(installers, ("_config", interaction), ("_camera", camera), ("_volume", volume));
             var audioInstaller = Installer<AudioInstaller>(installers, ("_config", audio), ("_root", sounds), ("_listener", camera));

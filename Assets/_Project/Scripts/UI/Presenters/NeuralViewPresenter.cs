@@ -53,7 +53,7 @@ namespace SynapseWorld.UI.Presenters
             Row("Motor neuron, muscle, effector", new Color(0.95f, 0.3f, 0.35f));
             Row("Optic lobe", new Color(0.35f, 0.55f, 1f));
             _legend.Add(Widgets.Text("At rest each cell and fibre keeps the colour of its type. Green light is activity, a calcium-indicator-like trace of the cell: it rises with each burst and fades over about a second.", "sw-hint"));
-            _layout.Viewport.Insert(1, _legend);
+            _layout.Corner.Insert(0, _legend);
         }
 
         public void Toggle()

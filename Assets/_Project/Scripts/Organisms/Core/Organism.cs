@@ -70,7 +70,9 @@ namespace SynapseWorld.Organisms.Core
 
         public void Touch(Vector3 point, float force) => Model.Touch(point, force);
 
-        public bool MapToWorld(Vector3[] bodyPoints, Vector3[] worldPoints, int count) => Model.MapToWorld(bodyPoints, worldPoints, count);
+        public int Axis(Vector4[] nodes) => Model.Axis(nodes);
+
+        public Vector3 AxisFrame => Model.AxisFrame;
 
         public void Dispose()
         {
