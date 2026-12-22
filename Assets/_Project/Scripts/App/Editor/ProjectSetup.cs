@@ -71,6 +71,7 @@ namespace SynapseWorld.App.Editor
                 new StarterGroup(species[3], new Vector3(60f, 14f, -18f), 20f, 1),
                 new StarterGroup(species[1], new Vector3(-40f, 0f, 10f), 30f, 1),
             });
+            Set(app, "_pipelines", AssetDatabase.LoadAssetAtPath<GraphicsStateCollection>(Root + "/Rendering/Pipelines.graphicsstate"));
             EditorUtility.SetDirty(app);
 
             var profile = PostProcessing();
@@ -230,6 +231,7 @@ namespace SynapseWorld.App.Editor
             pipeline.cascade4Split = new Vector3(0.012f, 0.05f, 0.2f);
             pipeline.shadowDepthBias = 0.6f;
             pipeline.shadowNormalBias = 0.4f;
+            SmoothWhenEnlarged(pipeline);
             EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             var graphics = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
@@ -253,6 +255,19 @@ namespace SynapseWorld.App.Editor
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             QualitySettings.SetQualityLevel(Mathf.Max(0, pc), false);
+        }
+
+        // The automatic choice enlarges a picture of half the pixels without smoothing it. The pipeline keeps its upscalers
+        // in a list that only its serialized form gives access to.
+        private static void SmoothWhenEnlarged(UniversalRenderPipelineAsset pipeline)
+        {
+            var serialized = new SerializedObject(pipeline);
+            serialized.FindProperty("m_ScalingMode").enumValueIndex = 1;
+            var upscalers = serialized.FindProperty("m_UpscalerPriority");
+            upscalers.arraySize = 1;
+            upscalers.GetArrayElementAtIndex(0).FindPropertyRelative("upscalerId").stringValue = "unity.bilinear";
+            upscalers.GetArrayElementAtIndex(0).FindPropertyRelative("upscalerName").stringValue = "Bilinear";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ConfigurePlayer()

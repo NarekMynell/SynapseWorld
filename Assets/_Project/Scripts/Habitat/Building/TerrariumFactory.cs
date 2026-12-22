@@ -189,10 +189,7 @@ namespace SynapseWorld.Habitat.Building
             mesh.RecalculateBounds();
             var go = Owned(new GameObject("Terrain") { layer = _layer });
             go.AddComponent<MeshFilter>().sharedMesh = Own(mesh);
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _materials.Surface(SurfaceKind.Soil);
-            // Nowhere is it steep enough to shade itself, and the cut faces around it shade the bench.
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            go.AddComponent<MeshRenderer>().sharedMaterial = _materials.Surface(SurfaceKind.Soil);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
 
             BuildSoilProfile(nx, nz, vertices);
