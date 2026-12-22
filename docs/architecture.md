@@ -107,6 +107,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Neuro | Making one animal's GPU brain handle | `IGpuBrainInstanceFactory` | `GpuBrainInstanceFactory` | `GpuBrainCluster` |
 | Neuro | Loading connectomes once | `IConnectomeLibrary` | `ConnectomeLibrary` | `OrganismSpawner` |
 | Neuro | Creating networks | `INeuralNetworkFactory` | `NeuralNetworkFactory` | `OrganismSpawner` |
+| Neuro | The wiring and resting state that the networks of one connectome share | `IGradedWiring` | `GradedWiring` | `GradedNetwork`, `NeuralNetworkFactory` |
 | Neuro | A nervous system | `INeuralNetwork` | `GradedNetwork`, `SpikingNetwork`, `GpuBrainInstance` | organisms, UI |
 | Neuro | Integration in time | `INeuralDynamics` | the networks | organism neural phase |
 | Neuro | Sensory drive | `ISensoryInput` | the networks | organism sensors |

@@ -462,7 +462,10 @@ concentration at its centre was within 2 % of it, and 0.3 and 1 mm off within 11
 minutes it falls 7 % short, at 20 minutes 2.3 %. On a spot of 1 nM ascr#3 2.5 mm in radius males stayed 109 s of the 271
 of the assay of Srinivasan et al. (2008), against 40 s on clean ground, hermaphrodites 45 against 36 s; Srinivasan et
 al. found males 6.6 times longer on ascr#3 than on the control region. On ground that holds 1 nM evenly males reverse
-2.5 times a minute against 0.6 without it, hermaphrodites 1.8 against 1.9.
+2.5 times a minute against 0.6 without it, hermaphrodites 1.8 against 1.9. A trail holds a male and does not lead him to
+her: of 96 set down on the trail of a hermaphrodite off food, where she had been 20 or 60 s before, 10 came upon her
+within five minutes, against 26 with the trail wiped away; on the lawn 5 and 9 of 64. The cue of the animal is described
+in the same way, as one that makes males reverse and stay (Simon & Sternberg 2002).
 
 **Fly brain.** In the reference model, without background or adaptation: sugar receptors at 100 Hz give MN9 79 Hz,
 silent again when they stop; sugar with bitter leaves MN9 silent; bristles at 100 Hz give the grooming neuron 24 Hz;
@@ -492,10 +495,11 @@ Short run: the shares carry a wide uncertainty and were not compared fly by fly 
 followed 17 s later, as set. What decides is the side he starts on: of the males that began at her belly all but one
 mated, of those at her back 19 of 31 off food and 18 of 33 on the lawn, because they have to come round an end of her
 first, which moves away under them. The animals are not sure of it either: hermaphrodites move away from males, and many
-matings fail (Garcia, LeBoeuf & Koo 2007). In the tank 19 of 24 pairs mated within 150 s, in four runs of six. Three
-males set down in the same way beside other males had their tails on them for 0 – 2 s of two minutes, did not back along
-them and never put out their spicules; of the three beside hermaphrodites in the same run one had mated and the others
-backed along her for the whole of it.
+matings fail (Garcia, LeBoeuf & Koo 2007). In the tank 24 of 30 pairs mated within 150 s, in five runs of six; the four
+that had parted by the end of the last run did so 73 s after the sperm, as set, and had not joined again. Three males
+set down in the same way beside other males had their tails on them for 0 – 2 s of two minutes, did not back along them
+and never put out their spicules; of the three beside hermaphrodites in the same run one had mated and the others backed
+along her for the whole of it.
 
 **Eggs and larvae.** Sixteen hermaphrodites on the lawn of the bench for two hours, with 12 eggs held at first: they
 made 6.9 eggs an hour (one in ten minutes at 20 °C, by the Q10 of 2 at the 22 °C of the tank), laid 6.5 an hour, half of
@@ -544,11 +548,10 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
   adult's nervous system; one that finds no food neither grows nor dies, and no larva becomes a dauer.
 - Seawater drives a worm back until it is used to it, but does not harm it: the animal shrinks on ground of high salt
   and lives as long as without it only up to 200 mM (Lamitina et al. 2004).
-- A young hermaphrodite with sperm gives off no volatile pheromone, so males find her by running into her or her trail,
-  which is as narrow as the worm. Whether the trail brings them to her was not measured again since the body was
-  rebuilt. A spot of ascr#3 holds a male less than it does in the animal (2.7 times longer than clean ground against
-  6.6). Males are drawn to every concentration, not to a preferred range (Narayan et al. 2016), nor kept away by the
-  levels of a crowd.
+- A young hermaphrodite with sperm gives off no volatile pheromone, so a male finds her by running into her; her trail
+  keeps him where she has been and does not lead him on. A spot of ascr#3 holds a male less than it does in the animal
+  (2.7 times longer than clean ground against 6.6). Males are drawn to every concentration, not to a preferred range
+  (Narayan et al. 2016), nor kept away by the levels of a crowd.
 - Only the worm mates. The fly brain is the female FlyWire connectome: a male fly would need the male central nervous
   system (its reconstruction is public, but its synapse counts run about 1.6 times the female's for the same cell types,
   so it cannot share her weights) and the senses of courtship (pheromone taste on the legs, the song, the tracking of a
@@ -602,12 +605,13 @@ Commun 11:208 · Mowrey WR, Bennett JR, Portman DS (2014) J Neurosci 34:1579 · 
 Morse TM, Lockery SR (1999) J Neurosci 19:9557 · Rayshubskiy A et al. (2025) eLife 13:RP102230 · Reina A et al. (2013)
 PLoS One 8:e69651 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin
 ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al.
-(2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Srinivasan
-J et al. (2008) Nature 454:1115 · Sulston J, Dew M, Brenner S (1975) J Comp Neurol 163:215 · Suo S, Sasagawa N, Ishiura
-S (2003) J Neurochem 86:869 · Susoy V et al. (2021) Cell 184:5122 · Suzuki H et al. (2008) Nature 454:114 · Verasztó C
-et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife 13:RP97964 · von Reyn CR et al. (2017) Neuron 94:1190 ·
-Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wan X et al. (2019) EMBO Rep 20:e46288 · Wang C et al. (2024) eLife
-13:RP95402 · Wang L et al. (2017) J Neurosci 37:2097 · Wang-Chen S et al. (2024) Nat Methods 21:2353 · Ward S & Carrel
-JS (1979) Dev Biol 73:304 · Wen Q et al. (2012) Neuron 76:750 · Weng JW et al. (2023) Curr Biol 33:3585 · White JQ et
-al. (2007) Curr Biol 17:1847 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson RI & Laurent G (2005)
-J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.
+(2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Simon JM &
+Sternberg PW (2002) PNAS 99:1598 · Srinivasan J et al. (2008) Nature 454:1115 · Sulston J, Dew M, Brenner S (1975) J
+Comp Neurol 163:215 · Suo S, Sasagawa N, Ishiura S (2003) J Neurochem 86:869 · Susoy V et al. (2021) Cell 184:5122 ·
+Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife
+13:RP97964 · von Reyn CR et al. (2017) Neuron 94:1190 · Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wan X et al.
+(2019) EMBO Rep 20:e46288 · Wang C et al. (2024) eLife 13:RP95402 · Wang L et al. (2017) J Neurosci 37:2097 · Wang-Chen
+S et al. (2024) Nat Methods 21:2353 · Ward S & Carrel JS (1979) Dev Biol 73:304 · Wen Q et al. (2012) Neuron 76:750 ·
+Weng JW et al. (2023) Curr Biol 33:3585 · White JQ et al. (2007) Curr Biol 17:1847 · Wicks SR, Roehrig CJ, Rankin CH
+(1996) J Neurosci 16:4017 · Wilson RI & Laurent G (2005) J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Zhang
+YV, Ni J, Montell C (2013) Science 340:1334.

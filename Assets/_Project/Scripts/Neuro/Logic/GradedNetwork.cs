@@ -11,16 +11,16 @@ namespace SynapseWorld.Neuro.Logic
     {
         private readonly GradedNetworkSettings _settings;
         private readonly int _count;
+        // The wiring, which every network of this connectome reads and none writes.
         private readonly int[] _inStart;
         private readonly int[] _inSource;
         private readonly float[] _inConductance;
-        // Conductance times reversal potential of each incoming synapse, so the step multiplies once.
         private readonly float[] _inPull;
         private readonly int[] _gapStart;
         private readonly int[] _gapOther;
         private readonly float[] _gapConductance;
-        // All the gap-junction conductance of a cell, which never changes.
         private readonly float[] _gapTotal;
+        private readonly int[] _noisy;
         // Release level of each cell (the sigmoid of its potential), kept from the last step.
         private readonly float[] _release;
         private readonly float[] _voltage;
@@ -29,54 +29,35 @@ namespace SynapseWorld.Neuro.Logic
         private readonly float[] _drive;
         private readonly float[] _stimulus;
         private readonly float[] _noise;
-        // The cells that channel noise moves: neurons. A muscle cell is a thousand times larger, and its channels average out.
-        private readonly int[] _noisy;
         private readonly RandomStream _random;
         private double _time;
         private double _pending;
         private float _noiseLevel = 1f;
 
-        public GradedNetwork(IConnectome connectome, GradedNetworkSettings settings)
+        public GradedNetwork(IGradedWiring wiring, GradedNetworkSettings settings)
         {
-            Connectome = connectome ?? throw new ArgumentNullException(nameof(connectome));
+            Connectome = (wiring ?? throw new ArgumentNullException(nameof(wiring))).Connectome;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            _count = connectome.CellCount;
-
-            var incoming = connectome.Chemical.Transpose();
-            _inStart = incoming.RowStart;
-            _inSource = incoming.Targets;
-            _inConductance = new float[incoming.EntryCount];
-            _inPull = new float[incoming.EntryCount];
-            for (var k = 0; k < incoming.EntryCount; k++)
-            {
-                var weight = incoming.Weights[k];
-                _inConductance[k] = Math.Abs(weight) * settings.SynapticConductancePerSynapse;
-                _inPull[k] = _inConductance[k] * (weight >= 0 ? settings.ExcitatoryReversal : settings.InhibitoryReversal);
-            }
-
-            var gaps = connectome.GapJunctions;
-            _gapStart = gaps.RowStart;
-            _gapOther = gaps.Targets;
-            _gapConductance = new float[gaps.EntryCount];
-            for (var k = 0; k < gaps.EntryCount; k++) _gapConductance[k] = gaps.Weights[k] * settings.GapConductancePerJunction;
-            _gapTotal = new float[_count];
-            for (var i = 0; i < _count; i++)
-                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++) _gapTotal[i] += _gapConductance[k];
-            _release = new float[_count];
-
-            _voltage = new float[_count];
+            _count = Connectome.CellCount;
+            _inStart = wiring.InStart;
+            _inSource = wiring.InSource;
+            _inConductance = wiring.InConductance;
+            _inPull = wiring.InPull;
+            _gapStart = wiring.GapStart;
+            _gapOther = wiring.GapOther;
+            _gapConductance = wiring.GapConductance;
+            _gapTotal = wiring.GapTotal;
+            _noisy = wiring.Noisy;
+            _threshold = wiring.RestingPotential;
+            _voltage = (float[])wiring.RestingPotential.Clone();
             _activation = new float[_count];
-            _threshold = new float[_count];
+            _release = new float[_count];
+            Array.Fill(_activation, wiring.RestingActivation);
+            Array.Fill(_release, 0.5f);
             _drive = new float[_count];
             _stimulus = new float[_count];
             _noise = new float[_count];
-            var classes = connectome.Cells.Classes;
-            var noisy = new System.Collections.Generic.List<int>(_count);
-            for (var i = 0; i < _count; i++)
-                if (classes[i] != CellClass.Muscle) noisy.Add(i);
-            _noisy = noisy.ToArray();
             _random = new RandomStream(settings.Seed);
-            SettleAtRest();
         }
 
         public IConnectome Connectome { get; }
@@ -84,8 +65,6 @@ namespace SynapseWorld.Neuro.Logic
         public double Time => _time;
 
         public DriveUnit DriveUnit => DriveUnit.CurrentPicoamperes;
-
-        private float RestingActivation => _settings.ActivationRate * 0.5f / (_settings.ActivationRate * 0.5f + _settings.DeactivationRate);
 
         public void SetDrive(int cell, float value) => _drive[cell] = value;
 
@@ -172,42 +151,6 @@ namespace SynapseWorld.Neuro.Logic
                 var i = _noisy[k];
                 var g = (_random.NextFloat() + _random.NextFloat() + _random.NextFloat() - 1.5f) * 2f;
                 _noise[i] = _noise[i] * decay + spread * g;
-            }
-        }
-
-        private void SettleAtRest()
-        {
-            var n = _count;
-            var s = RestingActivation;
-            var matrix = new double[n * n];
-            var rhs = new double[n];
-            for (var i = 0; i < n; i++)
-            {
-                var diagonal = (double)_settings.LeakConductance;
-                rhs[i] = _settings.LeakConductance * _settings.LeakReversal;
-                for (var k = _inStart[i]; k < _inStart[i + 1]; k++)
-                {
-                    var g = _inConductance[k] * s;
-                    diagonal += g;
-                    rhs[i] += _inPull[k] * s;
-                }
-
-                for (var k = _gapStart[i]; k < _gapStart[i + 1]; k++)
-                {
-                    diagonal += _gapConductance[k];
-                    matrix[i * n + _gapOther[k]] -= _gapConductance[k];
-                }
-
-                matrix[i * n + i] += diagonal;
-            }
-
-            var rest = DenseSolver.Solve(matrix, rhs, n);
-            for (var i = 0; i < n; i++)
-            {
-                _voltage[i] = (float)rest[i];
-                _threshold[i] = (float)rest[i];
-                _activation[i] = s;
-                _release[i] = 0.5f;
             }
         }
     }
