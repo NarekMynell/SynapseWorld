@@ -50,6 +50,8 @@ namespace SynapseWorld.Habitat.Fields
             return _relief.Top(point.x, point.z, height);
         }
 
+        public bool Clear(Vector3 centre, float radius) => !Physics.CheckSphere(centre, radius, _solid, QueryTriggerInteraction.Ignore);
+
         public bool Sweep(Vector3 from, Vector3 to, float radius, out Vector3 reached, out SurfaceContact contact)
         {
             contact = default;

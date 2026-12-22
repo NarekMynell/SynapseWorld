@@ -4,7 +4,7 @@ namespace SynapseWorld.Organisms.Core
 {
     internal sealed class Ageing : IAgeing
     {
-        public bool Ages(IOrganism animal) => Aged(animal) != null;
+        public bool Ages(IOrganism animal) => Aged(animal) is { Ages: true };
 
         public void LetDayPass(IOrganism animal) => Aged(animal)?.Age(1f);
 

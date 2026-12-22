@@ -25,8 +25,11 @@ namespace SynapseWorld.Organisms.Worm
         private const double CemExcited = 0.5;
         private const double CemInhibited = 0.25;
         // The volatile pheromone of hermaphrodites without sperm reaches his AWA through the receptor SRD-1, which she
-        // does not make (Wan et al. 2019). How strongly, against diacetyl, is not known: the two are counted alike.
-        private const float PheromoneAsDiacetyl = 1f;
+        // does not make (Wan et al. 2019); his attraction to hermaphrodites needs AWA, AWC and the CEMs together (White
+        // et al. 2007), so AWC is given it too. Its amount has a unit of its own; against the other odours it is counted
+        // so that its level stands above what these cells can tell from nothing all the way across the tank, since
+        // males are drawn to it from centimetres away (Chasnov et al. 2007).
+        private const float PheromoneAsOdour = 100f;
 
         private readonly IMaleTail _tail;
         private readonly int[] _cem;
@@ -54,9 +57,13 @@ namespace SynapseWorld.Organisms.Worm
 
         public float Spicules => _tail.Protraction;
 
+        public bool Mature => IsAdult;
+
+        public bool Pairs => IsAdult;
+
         public IMate Partner => _tail.Partner;
 
-        public override string Condition => _tail.Condition;
+        public override string Condition => IsAdult ? _tail.Condition : LarvalState;
 
         // Males hold other males only a little (Weng et al. 2023).
         public override float CuticleCue => 0.1f;
@@ -72,7 +79,7 @@ namespace SynapseWorld.Organisms.Worm
         public void Meet(IReadOnlyList<IWormBody> worms) => _tail.Meet(worms, this);
 
         // The fan grips the body it is pressed to; it does not slip over it.
-        public override bool Clings(int node) => node >= Last - 3 && _tail.Holds;
+        public override bool Clings(int node) => IsAdult && node >= Last - 3 && _tail.Holds;
 
         // She is put alongside, with her neck at his tail.
         public (Vector3 Position, Vector3 Heading) PlaceFor(SpeciesDefinition mate, bool otherFlank)
@@ -84,18 +91,26 @@ namespace SynapseWorld.Organisms.Worm
             return (nodes[Last] + Vector3.Cross(Vector3.up, axis) * (otherFlank ? -aside : aside) + axis * (neck * mate.BodyLength), axis);
         }
 
-        protected override float ExtraReversal => _tail.Backing;
+        protected override float ExtraReversal => IsAdult ? _tail.Backing : 0f;
 
-        // In his reconstruction the B-type neurons move the command balance a third as much per pA (0.009), and the
-        // balance wavers two thirds as far. Scaled by that, he divides his time between forward and backward as she does.
-        protected override float ForwardHoldCurrent => 1.2f;
+        // In his reconstruction the B-type neurons move the command balance a third as much per pA as in hers (0.01), and
+        // the balance wavers half as far.
+        protected override float ForwardHoldCurrent => 0.75f;
 
-        protected override float ForwardAgain => 0.006f;
+        // In his reconstruction AIA, AIY and AIB waver twice as far as in hers.
+        protected override float SearchRest => 0f;
 
-        protected override float Stillness => _tail.Stillness;
+        protected override float SearchWeight => 0.12f;
+
+        // Males crawl faster than hermaphrodites, with bends that follow each other sooner (Mowrey et al. 2014).
+        protected override float Pace => 1.5f;
+
+        protected override float Stillness => IsAdult ? _tail.Stillness : 0f;
 
         protected override void SenseMore(float dt)
         {
+            // The sense organs of his own, the CEMs and those of the tail, are the adult's: a larva has neither yet.
+            if (!IsAdult) return;
             // The CEMs of the head answer ascarosides: a held answer while they are there, more while they rise and less
             // while they fall, each cell in its own direction. After a mating his interest comes back as his answer to
             // touch does.
@@ -110,15 +125,24 @@ namespace SynapseWorld.Organisms.Worm
             AddReading(new SensorReading("Answer to a mate", _tail.Readiness * 100f, "%", _tail.Readiness));
         }
 
-        protected override float AwaMore(Vector3 head) => PheromoneAsDiacetyl * Probe.Odor(Odorant.SexPheromone, head);
+        protected override float MateScent(Vector3 head) => IsAdult ? PheromoneAsOdour * Probe.Odor(Odorant.SexPheromone, head) : 0f;
 
-        protected override void ActMore(float dt) => _tail.Act(dt);
+        protected override void ActMore(float dt)
+        {
+            if (IsAdult) _tail.Act(dt);
+        }
 
-        protected override void BendMore(float[] rest) => _tail.Bend(rest, Posture.Spacing);
+        protected override void BendMore(float[] rest)
+        {
+            if (IsAdult) _tail.Bend(rest, Posture.Spacing);
+        }
 
-        protected override void CoupleMore(float dt) => _tail.Couple(Frame);
+        protected override void CoupleMore(float dt)
+        {
+            if (IsAdult) _tail.Couple(Frame);
+        }
 
-        protected override string Describe(string behaviour) => _tail.Describe(behaviour);
+        protected override string Describe(string behaviour) => IsAdult ? _tail.Describe(behaviour) : behaviour;
 
         private static int[] Cells(params IReadOnlyList<int>[] groups)
         {

@@ -29,7 +29,8 @@ namespace SynapseWorld.Organisms.Core
             _worms = worms;
         }
 
-        public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Vector3? heading, Action<INeuralNetwork> release)
+        public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Vector3? heading, bool newborn,
+            Action<INeuralNetwork> release)
         {
             var seed = id * 7919 + 17;
             IOrganismModel model;
@@ -37,11 +38,11 @@ namespace SynapseWorld.Organisms.Core
             switch (species.Kind)
             {
                 case SpeciesKind.Nematode:
-                    model = _worms.Hermaphrodite(network, species, position, heading, seed, out var worm);
+                    model = _worms.Hermaphrodite(network, species, position, heading, seed, newborn, out var worm);
                     view = _views.CreateWorm(worm);
                     break;
                 case SpeciesKind.NematodeMale:
-                    model = _worms.Male(network, species, position, heading, seed, out var male);
+                    model = _worms.Male(network, species, position, heading, seed, newborn, out var male);
                     view = _views.CreateMaleWorm(male);
                     break;
                 case SpeciesKind.Fly:

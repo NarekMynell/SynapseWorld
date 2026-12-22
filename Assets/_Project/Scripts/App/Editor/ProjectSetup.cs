@@ -86,7 +86,7 @@ namespace SynapseWorld.App.Editor
             var s = Configs + "/Habitat/Substances/";
             var sucrose = Substance(s + "Sucrose.asset", "Sugar water", "Sucrose, 200 mM. A hungry fly that steps in it puts out its proboscis and drinks.", SubstanceShape.Drop, 2.5f,
                 new Color(0.86f, 0.9f, 0.95f, 0.6f), Color.white, 200f, 0f, 0f, 1f, 0f, 0f, 0f, 3f, new OdorEmission[0], 0f, 1f);
-            var salt = Substance(s + "Salt.asset", "Salt crystal", "Sodium chloride. It dissolves into moist soil as a gradient that worms can follow.", SubstanceShape.Crystal, 1.2f,
+            var salt = Substance(s + "Salt.asset", "Salt crystal", "Sodium chloride. It dissolves into the moist soil around it: worms climb a weak gradient and turn back where it is strong.", SubstanceShape.Crystal, 1.2f,
                 new Color(0.95f, 0.95f, 0.97f, 1f), Color.white, 0f, 1000f, 0f, 0f, 0f, 0f, 0.9f, 12f, new OdorEmission[0], 0f, 0f);
             var quinine = Substance(s + "Quinine.asset", "Bitter drop", "Quinine, 10 mM. Flies and worms draw back from it.", SubstanceShape.Drop, 2.5f,
                 new Color(0.9f, 0.93f, 0.86f, 0.6f), Color.white, 0f, 0f, 10f, 1f, 0f, 0f, 0f, 3f, new OdorEmission[0], 0f, 0f);
@@ -148,11 +148,11 @@ namespace SynapseWorld.App.Editor
             var worm = Asset<SpeciesDefinition>(p + "Celegans.asset");
             worm.Configure(SpeciesKind.Nematode, "Nematode", "Caenorhabditis elegans", "adult hermaphrodite",
                 "A 1 mm soil roundworm whose complete wiring diagram of 302 neurons and 95 body-wall muscles was mapped by electron microscopy.",
-                "celegans", "Cook et al. 2019", HabitatNeed.Land, 1.0f, 30, new Color(0.62f, 0.86f, 0.55f), 2f, 0.275f, 0f, 1f);
+                "celegans", "Cook et al. 2019", HabitatNeed.Land, 1.0f, 30, new Color(0.62f, 0.86f, 0.55f), 1f, 0.275f, 0f, 1f);
             var male = Asset<SpeciesDefinition>(p + "CelegansMale.asset");
             male.Configure(SpeciesKind.NematodeMale, "Nematode male", "Caenorhabditis elegans", "adult male",
                 "The rarer sex of the worm, with 93 neurons of his own in the tail and head. Put next to a hermaphrodite he feels her with his tail, backs along her to the vulva and mates.",
-                "celegans-male", "Cook et al. 2019", HabitatNeed.Land, 0.85f, 10, new Color(0.45f, 0.78f, 0.62f), 2f, 0.275f, 0f, 1f);
+                "celegans-male", "Cook et al. 2019", HabitatNeed.Land, 0.85f, 10, new Color(0.45f, 0.78f, 0.62f), 0.7f, 0.275f, 0f, 1f);
             var fly = Asset<SpeciesDefinition>(p + "Drosophila.asset");
             fly.Configure(SpeciesKind.Fly, "Fruit fly", "Drosophila melanogaster", "adult female",
                 "The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU.",

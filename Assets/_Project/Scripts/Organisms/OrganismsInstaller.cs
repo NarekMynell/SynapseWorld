@@ -25,6 +25,7 @@ namespace SynapseWorld.Organisms
             builder.Register<OrganismSpawner>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<OrganismContact>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<WormEggs>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<WormHatchery>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<IWormFactory>(r => new WormFactory(new WormHabitat(r.Resolve<IEnvironmentProbe>(), r.Resolve<IPheromoneRelease>(), r.Resolve<IOdorRelease>(),
                 r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatItems>(), r.Resolve<ISurface>(), r.Resolve<IMovingThings>(), r.Resolve<IEggGround>())), Lifetime.Singleton);
             builder.Register<Ageing>(Lifetime.Singleton).As<IAgeing>();

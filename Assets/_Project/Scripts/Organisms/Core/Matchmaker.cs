@@ -28,7 +28,7 @@ namespace SynapseWorld.Organisms.Core
 
         public SpeciesDefinition MateFor(IOrganism animal)
         {
-            var mate = Pairable(animal) != null ? animal.Species.Mate : null;
+            var mate = Pairable(animal) is { Pairs: true } ? animal.Species.Mate : null;
             return mate != null && _registry.Count(mate) < mate.MaxCount ? mate : null;
         }
 

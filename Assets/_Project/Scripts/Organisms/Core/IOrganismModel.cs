@@ -15,6 +15,9 @@ namespace SynapseWorld.Organisms.Core
 
         string Behaviour { get; }
 
+        // The stage of life it is in while that is not yet the one its species is set down at; empty otherwise.
+        string Stage { get; }
+
         // Its condition in a few words, such as having mated; empty when there is nothing to say.
         string Condition { get; }
 

@@ -29,13 +29,18 @@ namespace SynapseWorld.Organisms.Worm
             SaltOn = CellGroups.OrEmpty(c, "salt.on");
             SaltOff = CellGroups.OrEmpty(c, "salt.off");
             Awa = CellGroups.OrEmpty(c, "odor.awa");
-            Awb = CellGroups.OrEmpty(c, "odor.awb");
+            var repelled = CellGroups.OrEmpty(c, "odor.awb");
+            Awb = repelled;
             Awc = CellGroups.OrEmpty(c, "odor.awc");
-            Ask = CellGroups.Named(c, "ASKL", "ASKR");
+            var ask = CellGroups.Named(c, "ASKL", "ASKR");
+            Ask = ask;
+            Aia = CellGroups.Named(c, "AIAL", "AIAR");
+            Aib = CellGroups.Named(c, "AIBL", "AIBR");
+            Aiy = CellGroups.Named(c, "AIYL", "AIYR");
             Afd = CellGroups.OrEmpty(c, "thermo.afd");
             Oxygen = CellGroups.OrEmpty(c, "oxygen");
             Co2 = CellGroups.OrEmpty(c, "co2");
-            Light = CellGroups.OrEmpty(c, "light");
+            Asj = Without(Without(Without(CellGroups.OrEmpty(c, "light"), noxiousCells), repelled), ask);
             FoodMechano = CellGroups.OrEmpty(c, "food.mechano");
             FoodChemo = CellGroups.OrEmpty(c, "food.chemo");
             Pharynx = CellGroups.OrEmpty(c, "feeding.pharynx");
@@ -52,6 +57,13 @@ namespace SynapseWorld.Organisms.Worm
 
         public int[] Reverse { get; }
 
+        // First interneurons of the amphid senses: AIB brings reversals on, AIA and AIY hold them down.
+        public int[] Aia { get; }
+
+        public int[] Aib { get; }
+
+        public int[] Aiy { get; }
+
         // Motor neurons of the head (RMD) and of the neck (SMD), by the side they bend it to.
         public int[] HeadDorsal { get; }
 
@@ -61,7 +73,8 @@ namespace SynapseWorld.Organisms.Worm
 
         public int[] NeckVentral { get; }
 
-        // Receptors. ASH and FLP answer more than one kind of stimulus, so each class is driven once, by its strongest.
+        // Receptors. Some answer more than one kind of stimulus (ASH, AWB, ASK, FLP); each class is driven once, by all of it,
+        // and no cell stands in two of them.
         public int[] TouchAnterior { get; }
 
         public int[] TouchPosterior { get; }
@@ -86,16 +99,16 @@ namespace SynapseWorld.Organisms.Worm
 
         public int[] Awc { get; }
 
-        // ASK, the pheromone neurons that also sense light.
         public int[] Ask { get; }
+
+        // Of the cells that sense light, those that are given nothing else to answer here.
+        public int[] Asj { get; }
 
         public int[] Afd { get; }
 
         public int[] Oxygen { get; }
 
         public int[] Co2 { get; }
-
-        public int[] Light { get; }
 
         public int[] FoodMechano { get; }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SynapseWorld.Interaction;
 using SynapseWorld.Organisms;
+using SynapseWorld.Organisms.Configs;
 using SynapseWorld.UI.Configs;
 using SynapseWorld.UI.Elements;
 using UnityEngine;
@@ -25,8 +26,10 @@ namespace SynapseWorld.UI.Presenters
         private readonly List<(NeuralChannel Channel, Label Value, TraceElement Trace)> _channels = new List<(NeuralChannel, Label, TraceElement)>();
         private readonly HashSet<(int Organism, string Channel)> _stimulated = new HashSet<(int, string)>();
         private VisualElement _page;
-        private Label _behaviour, _speed, _condition;
+        private Label _behaviour, _speed, _stage, _condition;
         private Button _follow;
+        private SpeciesDefinition _mate;
+        private bool _ages;
         private IOrganism _shown;
         private IOrganism _closed;
         private float _refresh;
@@ -58,17 +61,22 @@ namespace SynapseWorld.UI.Presenters
             var wanted = _selection.Selected;
             if (wanted != _closed) _closed = null;
             if (wanted != null && wanted == _closed) wanted = null;
-            if (_shown != wanted || !IsNamed(wanted)) Build(wanted);
+            if (_shown != wanted || !IsCurrent(wanted)) Build(wanted);
             _refresh -= Time.unscaledDeltaTime;
             if (_refresh > 0f || _shown == null) return;
             _refresh = 1f / _config.RefreshHz;
             _behaviour.text = _shown.Behaviour;
+            _stage.text = _shown.Stage;
             _condition.text = _shown.Condition;
             _speed.text = $"{_shown.Speed:0.00} mm/s";
             Widgets.SetOn(_follow, _rig.Followed == _shown);
             ShowReadings();
             ShowChannels();
         }
+
+        // What can be done for an animal changes when a larva comes of age.
+        private bool IsCurrent(IOrganism animal) =>
+            animal == null || IsNamed(animal) && _pairing.MateFor(animal) == _mate && _ageing.Ages(animal) == _ages;
 
         // An animal names its readings when it first senses something; until then there is nothing to show.
         private bool IsNamed(IOrganism animal)
@@ -149,7 +157,8 @@ namespace SynapseWorld.UI.Presenters
             var names = Widgets.Box();
             names.Add(Widgets.Text(animal.Label, "sw-headline"));
             names.Add(Widgets.Text(animal.Species.ScientificName, "sw-latin"));
-            names.Add(Widgets.Text(animal.Species.Stage, "sw-small"));
+            _stage = Widgets.Text(animal.Stage, "sw-small");
+            names.Add(_stage);
             _condition = Widgets.Text(animal.Condition, "sw-small", "sw-wrap");
             _condition.EnableInClassList("sw-hidden", string.IsNullOrEmpty(animal.Condition));
             names.Add(_condition);
@@ -172,13 +181,13 @@ namespace SynapseWorld.UI.Presenters
             actions.Add(Widgets.Button(Glyph.Neural, "Nerves", "Show or hide the nervous systems (N)", _neural.Toggle));
             actions.Add(Widgets.Button(Glyph.Remove, "Remove", "Take this animal out of the tank (Delete)", () => _removal.Remove(animal)));
             head.Add(actions);
-            var mate = _pairing.MateFor(animal);
-            var ages = _ageing.Ages(animal);
-            if (mate != null || ages)
+            _mate = _pairing.MateFor(animal);
+            _ages = _ageing.Ages(animal);
+            if (_mate != null || _ages)
             {
                 var company = Widgets.Box("sw-actions");
-                if (mate != null) company.Add(Widgets.Button(Glyph.Mate, "Add a mate", $"Put an {mate.Stage} beside this one and watch them", () => _pairing.BringMate(animal)));
-                if (ages) company.Add(Widgets.Button(Glyph.Day, "A day later", "Take her life a day on: she uses up her sperm as she would have, without the eggs of that day", () => _ageing.LetDayPass(animal)));
+                if (_mate != null) company.Add(Widgets.Button(Glyph.Mate, "Add a mate", $"Put an {_mate.Stage} beside this one and watch them", () => _pairing.BringMate(animal)));
+                if (_ages) company.Add(Widgets.Button(Glyph.Day, "A day later", "Let a day pass for it: a larva grows where it feeds; a hermaphrodite uses her sperm and lays the eggs of that day, and those she laid before grow a day older", () => _ageing.LetDayPass(animal)));
                 head.Add(company);
             }
 

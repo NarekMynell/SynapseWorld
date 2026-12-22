@@ -78,6 +78,8 @@ namespace SynapseWorld.Organisms.Fly
 
         public string Behaviour { get; private set; } = "Standing";
 
+        public string Stage => string.Empty;
+
         public string Condition => string.Empty;
 
         public Bounds Bounds => new Bounds(_position, Vector3.one * 3.6f);

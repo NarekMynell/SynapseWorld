@@ -3,8 +3,10 @@ namespace SynapseWorld.Organisms.Worm
     // What the command neurons and the state of the animal make of the motor circuit at this moment.
     internal readonly struct MotorOrder
     {
-        public MotorOrder(bool forwards, float vigour, float tempo, float hold)
+        public MotorOrder(bool forwards, float vigour, float tempo, float hold, float turn, float steer)
         {
+            Turn = turn;
+            Steer = steer;
             Forwards = forwards;
             Vigour = vigour;
             Tempo = tempo;
@@ -22,5 +24,11 @@ namespace SynapseWorld.Organisms.Worm
 
         // Steady current in the forward motor neurons while the wave runs forward, pA.
         public float Hold { get; }
+
+        // How much of a deep turn of the head toward the belly follows when backing ends, 0..1.
+        public float Turn { get; }
+
+        // By what share of its bend a swing of the head ends sooner than by itself; later where it is negative.
+        public float Steer { get; }
     }
 }

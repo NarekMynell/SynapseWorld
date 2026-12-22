@@ -11,7 +11,7 @@ namespace SynapseWorld.Organisms.Worm
     // place and heading of the head and the joint angles, so the length is kept exactly; joint stiffness and contact
     // stiffness are taken implicitly, so the step is stable however stiff they are. Crawling comes out of this as the
     // force-free motion of a body whose bends travel, and so does being stopped, pushed aside or bent by what it meets.
-    internal sealed class WormBody : IWormFrame, IWormPosture, IWormMotion
+    internal sealed class WormBody : IWormFrame, IWormPosture, IWormMotion, IWormGrowth
     {
         public const int Segments = WormAnatomy.Segments;
         public const int NodeCount = Segments + 1;
@@ -57,7 +57,7 @@ namespace SynapseWorld.Organisms.Worm
         private readonly double[] _st = new double[NodeCount + 1];
         private readonly double[] _matrix = new double[Unknowns * Unknowns];
         private readonly double[] _right = new double[Unknowns];
-        private readonly float _spacing;
+        private float _spacing;
         private float _heading;
         private float _dragNormal = 1f;
         private float _dragTangent = 1f / 40f;
@@ -77,7 +77,7 @@ namespace SynapseWorld.Organisms.Worm
             for (var i = 0; i < NodeCount; i++) _nodes[i].y = head.y;
         }
 
-        public float Length { get; }
+        public float Length { get; private set; }
 
         // Length of body between two neighbouring nodes, mm.
         public float Spacing => _spacing;
@@ -115,6 +115,17 @@ namespace SynapseWorld.Organisms.Worm
             var axis = _nodes[Mathf.Max(0, node - 1)] - _nodes[Mathf.Min(Segments, node + 1)];
             axis.y = 0f;
             return axis.sqrMagnitude > 1e-10f ? axis.normalized : Vector3.forward;
+        }
+
+        // The joints keep their bends, and the longer body is laid out from the head.
+        public void Resize(float length, float girdle)
+        {
+            var growth = length / Length;
+            Length = length;
+            _spacing = length / Segments;
+            WormAnatomy.Shape(_radii, girdle);
+            for (var i = 0; i < Segments; i++) _run[i] *= growth;
+            Rebuild();
         }
 
         // Drag across the body for each millimetre of it, and how many times less it is along the body.

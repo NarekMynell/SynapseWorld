@@ -9,18 +9,40 @@ namespace SynapseWorld.Organisms.Worm
     {
         // How strongly the end of the body that runs into something feels it, as a share of a saturating touch.
         private const float ObstacleTouch = 0.8f;
+        // The answer to a touch dies away over so many seconds.
+        private const float TouchSeconds = 1f;
         // Ascaroside levels, nM, below which changes are not felt: males answer ascr#3 from 1 pM (Srinivasan et al. 2008),
         // ASK is counted from 10 pM and ADL from 100 nM; receptor adaptation, s.
         private const float AskFloor = 0.01f;
         private const float AdlFloor = 100f;
         private const float PheromoneAdaptSeconds = 5f;
+        // The olfactory neurons AWA and AWC stay answering a change of their odour for tens of seconds: turning is held
+        // down for some 20 s after a rise of diacetyl (Larsch et al. 2015), and AWC stays active as long after an odour is
+        // taken away (Chalasani et al. 2007).
+        private const float OdourAdaptSeconds = 20f;
+        // AWA with AIA answers a small rise in an odour nearly as much as a large one (Larsch et al. 2015). The cells of
+        // this network do not amplify, so the receptor current itself saturates, at this contrast.
+        private const float OdourFullContrast = 0.15f;
+        // Worms climb a gradient of salt up to 200 mM and draw back from more (Hukema et al. 2006): from there ASH and ADL come
+        // in, in full in the seawater of the pool, 600 mM.
+        private const float SaltClimbed = 200f;
+        private const float SaltFled = 600f;
+        // ASH gets used to a repellent (Hilliard et al. 2005): its answer to one that lasts wears off in so many seconds,
+        // set here so that a worm that stays in seawater comes to swim on.
+        private const float RepellentAdaptSeconds = 40f;
+        // Light through LITE-1, counted as ultraviolet, W/m²: blue light has a seventh of its power, and between a tenth and
+        // the whole of the answer lie fifteen-fold in strength, so that daylight is hardly felt and a lamp held on the worm
+        // is (Edwards et al. 2008). The answer does not fade while the light stays on. Current at the full answer, pA.
+        private const float BlueAsUltraviolet = 1f / 7f;
+        private const float HalfLight = 50f;
+        private const float LightCurrent = 12f;
         // Ascarosides at the nose are read ten times a second, faster than any receptor of theirs answers.
         private const float ScentSampleSeconds = 0.1f;
         // The first and last stretch of the body that feel a touch as one at the nose or at the tail tip.
         private const float NoseShare = 0.08f;
 
-        private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _lightFilter, _askFilter, _adlFilter;
-        private float _touchAnteriorLevel, _touchPosteriorLevel, _harshLevel, _noseLevel, _vibration;
+        private SensoryFilter _saltFilter, _awcFilter, _awaFilter, _awbFilter, _thermoFilter, _co2Filter, _askFilter, _adlFilter;
+        private float _touchAnteriorLevel, _touchPosteriorLevel, _harshLevel, _noseLevel, _vibration, _repellentKnown;
         private float _scentTimer;
         private float _cultivation = 20f;
 
@@ -39,22 +61,27 @@ namespace SynapseWorld.Organisms.Worm
             CellGroups.Drive(_network, _cells.SaltOn, gain * 30f * Mathf.Max(0f, salt));
             CellGroups.Drive(_network, _cells.SaltOff, gain * 30f * Mathf.Max(0f, -salt));
 
-            // AWA (diacetyl): ON; AWC (isoamyl alcohol, benzaldehyde): OFF cell, excited by odour removal (Chalasani 2007).
+            // AWA (diacetyl): ON cell. AWC (isoamyl alcohol, benzaldehyde): OFF cell, excited when its odour falls
+            // (Chalasani et al. 2007). What a mate gives off into the air reaches both.
             var diacetyl = _probe.Odor(Odorant.Diacetyl, head);
-            var awa = _awaFilter.LogContrast(diacetyl + AwaMore(head), 0.001f, 6f, dt);
-            CellGroups.Drive(_network, _cells.Awa, gain * 25f * Mathf.Max(0f, awa));
-            var awcOdor = _probe.Odor(Odorant.IsoamylAlcohol, head) + _probe.Odor(Odorant.Benzaldehyde, head);
-            var awc = _awcFilter.LogContrast(awcOdor, 0.001f, 4f, dt);
-            CellGroups.Drive(_network, _cells.Awc, gain * 25f * Mathf.Max(0f, -awc));
-            var awb = _awbFilter.LogContrast(_probe.Odor(Odorant.Nonanone, head), 0.001f, 4f, dt);
-            CellGroups.Drive(_network, _cells.Awb, gain * 25f * Mathf.Max(0f, awb));
+            var mate = MateScent(head);
+            var awa = _awaFilter.LogContrast(diacetyl + mate, 0.001f, OdourAdaptSeconds, dt);
+            CellGroups.Drive(_network, _cells.Awa, gain * 25f * OdourAnswer(awa));
+            var awcOdor = _probe.Odor(Odorant.IsoamylAlcohol, head) + _probe.Odor(Odorant.Benzaldehyde, head) + mate;
+            var awc = _awcFilter.LogContrast(awcOdor, 0.001f, OdourAdaptSeconds, dt);
+            CellGroups.Drive(_network, _cells.Awc, gain * 25f * OdourAnswer(-awc));
+            var awb = 25f * Mathf.Max(0f, _awbFilter.LogContrast(_probe.Odor(Odorant.Nonanone, head), 0.001f, 4f, dt));
 
-            // ASH/ADL nociception: hyperosmotic salt, quinine, acid, heavy nose touch; LITE-1 light avoidance.
-            var noxious = Mathf.Clamp01(Mathf.Max(0f, taste.Salt - 400f) / 600f + taste.Bitter / 5f + taste.Acid / 50f);
-            var lightLevel = env.Light.Weighted(1f, 0.3f, 0.02f, 0f);
-            var light = Mathf.Max(0f, _lightFilter.LogContrast(lightLevel, 0.5f, 20f, dt)) + Mathf.Clamp01(lightLevel / 40f);
-            CellGroups.Drive(_network, _cells.Ash, gain * ReceptorCurrent * Mathf.Max(noxious, _noseLevel));
-            CellGroups.Drive(_network, _cells.Light, gain * 12f * light);
+            // ASH/ADL nociception: hyperosmotic salt, quinine, acid, heavy nose touch; LITE-1 light avoidance, by ASJ, ASH, AWB
+            // and ASK. A cell that answers several of these is given them together.
+            var repellent = Mathf.Clamp01(Mathf.Max(0f, taste.Salt - SaltClimbed) / (SaltFled - SaltClimbed) + taste.Bitter / 5f + taste.Acid / 50f);
+            _repellentKnown = Mathf.Lerp(_repellentKnown, repellent, 1f - Mathf.Exp(-dt / RepellentAdaptSeconds));
+            var noxious = Mathf.Max(0f, repellent - _repellentKnown);
+            var lightLevel = env.Light.Weighted(1f, BlueAsUltraviolet, 0f, 0f);
+            var light = LightCurrent * lightLevel * lightLevel / (lightLevel * lightLevel + HalfLight * HalfLight);
+            CellGroups.Drive(_network, _cells.Ash, gain * (ReceptorCurrent * Mathf.Max(noxious, _noseLevel) + light));
+            CellGroups.Drive(_network, _cells.Awb, gain * (awb + light));
+            CellGroups.Drive(_network, _cells.Asj, gain * light);
 
             // Ascarosides in the water of the ground. ASK is an OFF cell: its calcium falls when they come and rises when
             // they go (Macosko et al. 2009), and with CEM it draws males to hermaphrodites (Srinivasan et al. 2008). ADL
@@ -68,7 +95,7 @@ namespace SynapseWorld.Organisms.Worm
             }
 
             var ask = _askFilter.LogContrast(Ascaroside, AskFloor, PheromoneAdaptSeconds, dt);
-            CellGroups.Drive(_network, _cells.Ask, gain * (12f * light + AskShare * 25f * Mathf.Max(0f, -ask)));
+            CellGroups.Drive(_network, _cells.Ask, gain * (light + AskShare * 25f * Mathf.Max(0f, -ask)));
             var adl = _adlFilter.LogContrast(Ascaroside, AdlFloor, PheromoneAdaptSeconds, dt);
             CellGroups.Drive(_network, _cells.Adl, gain * (ReceptorCurrent * noxious + AdlShare * 25f * Mathf.Max(0f, adl)));
 
@@ -87,7 +114,7 @@ namespace SynapseWorld.Organisms.Worm
             CellGroups.Drive(_network, _cells.FoodMechano, gain * LawnTextureCurrent * _bacteria);
             CellGroups.Drive(_network, _cells.FoodChemo, gain * 10f * _bacteria);
 
-            // Mechanoreceptors: tool touches decay over ~0.4 s; plate taps reach every touch receptor.
+            // Mechanoreceptors: a tap on the plate reaches every touch receptor.
             _vibration = env.Vibration;
             var tap = Mathf.Clamp01(_vibration / 5f);
             CellGroups.Drive(_network, _cells.TouchAnterior, gain * ReceptorCurrent * Mathf.Max(_touchAnteriorLevel, tap));
@@ -95,7 +122,7 @@ namespace SynapseWorld.Organisms.Worm
             CellGroups.Drive(_network, _cells.Flp, gain * ReceptorCurrent * Mathf.Max(_noseLevel, _harshLevel));
             CellGroups.Drive(_network, _cells.Pvd, gain * ReceptorCurrent * _harshLevel);
             CellGroups.Drive(_network, _cells.NoseTip, gain * ReceptorCurrent * _noseLevel);
-            var decay = Mathf.Exp(-dt / 0.4f);
+            var decay = Mathf.Exp(-dt / TouchSeconds);
             _touchAnteriorLevel *= decay;
             _touchPosteriorLevel *= decay;
             _harshLevel *= decay;
@@ -118,8 +145,10 @@ namespace SynapseWorld.Organisms.Worm
             SenseMore(dt);
         }
 
-        // What else AWA smells in this sex, in the units of diacetyl.
-        protected virtual float AwaMore(Vector3 head) => 0f;
+        // What this sex smells of a mate in the air, in the units of the other odours.
+        protected virtual float MateScent(Vector3 head) => 0f;
+
+        private static float OdourAnswer(float contrast) => 1f - Mathf.Exp(-Mathf.Max(0f, contrast) / OdourFullContrast);
 
         public void Touch(Vector3 point, float force)
         {

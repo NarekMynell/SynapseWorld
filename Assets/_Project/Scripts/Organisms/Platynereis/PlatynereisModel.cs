@@ -69,6 +69,8 @@ namespace SynapseWorld.Organisms.Platynereis
 
         public string Behaviour { get; private set; } = "Swimming";
 
+        public string Stage => string.Empty;
+
         public string Condition => string.Empty;
 
         public Bounds Bounds => new Bounds(_body.Position, Vector3.one * 0.5f);

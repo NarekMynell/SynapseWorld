@@ -23,6 +23,9 @@ namespace SynapseWorld.Organisms
         // Current behaviour in plain words, decoded from the motor program.
         string Behaviour { get; }
 
+        // The stage of life it is in, such as an adult hermaphrodite.
+        string Stage { get; }
+
         // Its condition in a few words, such as having mated; empty when there is nothing to say.
         string Condition { get; }
 

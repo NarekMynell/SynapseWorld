@@ -21,6 +21,8 @@ namespace SynapseWorld.Organisms.Views
         private const int Rings = 60;
         private const int Round = Sides + 1;
         private const float NoseLength = 0.026f;
+        private const float HoldPerGirth = 12.7f;
+        private const float SmallestHold = 0.15f;
         private const float TailLength = 0.02f;
         private const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
         private static readonly int MirrorId = Shader.PropertyToID("_Mirror");
@@ -55,7 +57,6 @@ namespace SynapseWorld.Organisms.Views
             _path = new Vector3[pose.Nodes.Count];
             _girth = new float[pose.Radii.Count];
             _collider = hitbox;
-            _collider.radius = 0.55f;
             for (var s = 0; s <= Sides; s++)
             {
                 _cos[s] = Mathf.Cos((float)s / Sides * Mathf.PI * 2f);
@@ -115,7 +116,8 @@ namespace SynapseWorld.Organisms.Views
             _fanMesh = fan.GetComponent<MeshFilter>();
             _spicules = spicules;
             _male = pose;
-            PlaceFan();
+            fan.gameObject.SetActive(pose.Mature);
+            if (pose.Mature) PlaceFan();
         }
 
         public void Present()
@@ -169,7 +171,11 @@ namespace SynapseWorld.Organisms.Views
                 _renderer.SetPropertyBlock(_look);
             }
 
-            if (_fan != null) PlaceFan();
+            // What a pointer takes hold of reaches a little beyond the body, and never shrinks to nothing on a hatchling.
+            _collider.radius = Mathf.Max(SmallestHold, HoldPerGirth * radii[radii.Count / 2]);
+            if (_fan == null) return;
+            if (_fan.gameObject.activeSelf != _male.Mature) _fan.gameObject.SetActive(_male.Mature);
+            if (_male.Mature) PlaceFan();
         }
 
         private void PlaceFan()
@@ -187,7 +193,7 @@ namespace SynapseWorld.Organisms.Views
         public void AppendShapes(List<DrawnShape> shapes)
         {
             shapes.Add(new DrawnShape(_mesh, transform.localToWorldMatrix));
-            if (_fan != null) shapes.Add(new DrawnShape(_fanMesh.sharedMesh, _fan.localToWorldMatrix));
+            if (_fan != null && _fan.gameObject.activeSelf) shapes.Add(new DrawnShape(_fanMesh.sharedMesh, _fan.localToWorldMatrix));
         }
 
         public void Dispose()

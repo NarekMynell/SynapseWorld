@@ -44,6 +44,8 @@ namespace SynapseWorld.Organisms.Core
 
         public string Behaviour => Model.Behaviour;
 
+        public string Stage => string.IsNullOrEmpty(Model.Stage) ? Species.Stage : Model.Stage;
+
         public string Condition => Model.Condition;
 
         public Bounds Bounds => Model.Bounds;

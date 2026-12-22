@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace SynapseWorld.Organisms.Core
 {
-    internal sealed class OrganismSpawner : IOrganismSpawner, IOrganismRegistry, IOrganismPopulation, IDisposable
+    internal sealed class OrganismSpawner : IOrganismSpawner, IOrganismRegistry, IOrganismPopulation, IOrganismNursery, IDisposable
     {
         // Exact or exponential integration keeps these steps accurate for time constants of 5 ms (synapses) and above.
         // The graded network is stepped exactly for inputs that hold over a step; its slow parts, synaptic release and
@@ -91,20 +91,38 @@ namespace SynapseWorld.Organisms.Core
             return true;
         }
 
-        public async UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken)
+        public UniTask<IOrganism> SpawnAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, IProgress<float> progress, CancellationToken cancellationToken) =>
+            BringAsync(species, position, heading, false, progress, cancellationToken);
+
+        public bool HasRoom(SpeciesDefinition species) => Count(species) < species.MaxCount;
+
+        public UniTask<IOrganism> HatchAsync(SpeciesDefinition species, Vector3 position, CancellationToken cancellationToken) =>
+            BringAsync(species, position, null, true, null, cancellationToken);
+
+        private async UniTask<IOrganism> BringAsync(SpeciesDefinition species, Vector3 position, Vector3? heading, bool newborn, IProgress<float> progress,
+            CancellationToken cancellationToken)
         {
-            if (Count(species) >= species.MaxCount) throw new InvalidOperationException($"At most {species.MaxCount} {species.CommonName} at once.");
+            Admit(species);
             var connectome = await _connectomes.LoadAsync(species.ConnectomeFile, progress, cancellationToken);
+            // The connectome may have been on its way for another animal, whose wait this one's cancellation does not end.
+            cancellationToken.ThrowIfCancellationRequested();
+            // Others asked for while the connectome was read may have come in first.
+            Admit(species);
             var id = _nextId++;
             var network = CreateNetwork(species, connectome, id);
             _ordinals.TryGetValue(species, out var ordinal);
             _ordinals[species] = ++ordinal;
-            var organism = _factory.Create(id, ordinal, species, network, position, heading, ReleaseNetwork);
+            var organism = _factory.Create(id, ordinal, species, network, position, heading, newborn, ReleaseNetwork);
             _members.Add(organism);
             _public.Add(organism);
             if (organism.View.Collider != null) _byCollider[organism.View.Collider] = organism;
             _added.Publish(new OrganismAdded(organism));
             return organism;
+        }
+
+        private void Admit(SpeciesDefinition species)
+        {
+            if (Count(species) >= species.MaxCount) throw new InvalidOperationException($"At most {species.MaxCount} {species.CommonName} at once.");
         }
 
         public void Despawn(IOrganism organism)

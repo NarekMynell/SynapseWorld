@@ -16,5 +16,8 @@ namespace SynapseWorld.Habitat
 
         // Moves a sphere from one place toward another and stops it at the first solid it meets.
         bool Sweep(Vector3 from, Vector3 to, float radius, out Vector3 reached, out SurfaceContact contact);
+
+        // Whether a sphere lies clear of everything solid.
+        bool Clear(Vector3 centre, float radius);
     }
 }

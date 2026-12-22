@@ -17,6 +17,8 @@ namespace SynapseWorld.Organisms.Worm
         // How far above a node the ground under it is looked for: a little more than the highest step the worm climbs,
         // so that it climbs onto what it can and stays under a leaf that hangs over it.
         private const float ClimbReach = WallRise + 0.1f;
+        // A worm sinks in seawater, mm/s: a slender rod of its girth and of 1.074 g/cm3 (Reina et al. 2013) in 1.025.
+        private const float SinkSpeed = 0.4f;
 
         private readonly float[] _ground = new float[NodeCount];
         // Where each node was when the way was last known to be free, and the face of whatever stands beside it now.
@@ -30,7 +32,6 @@ namespace SynapseWorld.Organisms.Worm
         private float _bankX, _bankZ, _bankAt;
         private float _groundTimer;
         private bool _looked;
-
 
         private readonly ISurface _surface;
         private readonly IHabitatLayout _layout;
@@ -51,8 +52,10 @@ namespace SynapseWorld.Organisms.Worm
             _radii = frame.Radii;
             for (var i = 0; i < NodeCount; i++) _ground[i] = _surface.Ground(_nodes[i] + Vector3.up * 2f, 4f);
             System.Array.Copy(_nodes, _clear, NodeCount);
-            Support();
+            Support(0f);
         }
+
+        public float Submerged { get; private set; }
 
         public void Brace(IWormBody feeler)
         {
@@ -89,15 +92,28 @@ namespace SynapseWorld.Organisms.Worm
                 Look(forwards);
             }
 
-            Support();
+            Support(seconds);
         }
 
-        private void Support()
+        // The body lies on the ground; where that is under water it sinks to it, from no higher than just under the surface.
+        private void Support(float seconds)
         {
             var support = _frame.Support;
-            var water = _layout.WaterLevel - 0.02f;
+            var level = _layout.WaterLevel;
+            var under = 0;
             for (var i = 0; i < NodeCount; i++)
-                support[i] = _layout.IsInPool(_nodes[i].x, _nodes[i].z) ? Mathf.Max(_ground[i], water) : _ground[i];
+            {
+                var ground = _ground[i];
+                if (ground < level && _layout.IsInPool(_nodes[i].x, _nodes[i].z))
+                {
+                    ground = Mathf.Max(ground, Mathf.Min(support[i], level - 2f * _radii[i]) - SinkSpeed * seconds);
+                    if (ground + _radii[i] < level) under++;
+                }
+
+                support[i] = ground;
+            }
+
+            Submerged = (float)under / NodeCount;
         }
 
         private void Blocked(IWormBody feeler, int node, float nx, float nz, float depth)

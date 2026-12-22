@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Salt
   m_EditorClassIdentifier: SynapseWorld.Habitat::SynapseWorld.Habitat.Configs.SubstanceDefinition
   _displayName: Salt crystal
-  _description: Sodium chloride. It dissolves into moist soil as a gradient that worms can follow.
+  _description: 'Sodium chloride. It dissolves into the moist soil around it: worms climb a weak gradient and turn back where it is strong.'
   _shape: 2
   _radius: 1.2
   _color: {r: 0.95, g: 0.95, b: 0.97, a: 1}

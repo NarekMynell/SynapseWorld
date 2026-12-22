@@ -44,10 +44,11 @@ namespace SynapseWorld.Organisms.Worm
         private const float BackingRest = 0.025f;
         private const float OrderSeconds = 0.3f;
         // Activity of the muscles that curl the tail ventrally (the diagonal and the posterior ventral body-wall muscles) at
-        // which the fan is pressed to the body it touches, and below which a pressed fan lets go; at three times the
-        // onset the tail is curled as tightly as it goes.
+        // which the fan is pressed to the body it touches, below which a pressed fan lets go, and at which the tail is
+        // curled as tightly as it goes.
         private const float PressOnset = 0.035f;
         private const float PressRelease = 0.025f;
+        private const float CurlFull = 0.105f;
         private const float CurlSeconds = 0.25f;
         // The tightest curl of the tail, radians per mm: round a body of the hermaphrodite's width. From where along the
         // body it begins.
@@ -70,7 +71,7 @@ namespace SynapseWorld.Organisms.Worm
         private const float RefractorySeconds = 720f;
         // How firmly a pressed fan holds to a cuticle and inserted spicules hold in the vulva, in the units of
         // WormContact: the fan lets go under a pull that tows him sideways, the spicules do not.
-        private const float FanHold = 0.5f;
+        private const float FanHold = 1.5f;
         private const float SpiculeHold = 30f;
 
         private readonly INeuralNetwork _network;
@@ -156,10 +157,11 @@ namespace SynapseWorld.Organisms.Worm
             {
                 Part();
                 _touched = null;
-                _mate = null;
             }
 
             if (!Inserted) Find(own);
+            // A larva under the fan may come of age there.
+            _mate = _touched is IMate mate && mate.HasVulva ? mate : null;
             if (_touched != null && Gap(own, _touched.Frame) < FanReach)
             {
                 _contact = 1f;
@@ -189,7 +191,7 @@ namespace SynapseWorld.Organisms.Worm
 
             var press = CellGroups.MeanActivity(_network, _press);
             _pressed = _touched != null && _contact > 0.4f && press > (_pressed ? PressRelease : PressOnset);
-            var curl = Inserted ? 1f : _pressed ? Mathf.InverseLerp(PressRelease, 3f * PressOnset, press) : 0f;
+            var curl = Inserted ? 1f : _pressed ? Mathf.InverseLerp(PressRelease, CurlFull, press) : 0f;
             _curl = Mathf.Lerp(_curl, curl, 1f - Mathf.Exp(-dt / CurlSeconds));
 
             // Only a vulva takes the spicules in, and only from the side it opens to.
@@ -250,7 +252,7 @@ namespace SynapseWorld.Organisms.Worm
                     var nz = (own.Nodes[i].z - on.z) / distance;
                     // Each of the two comes half of the way.
                     var half = gap * 0.5f;
-                    own.Draw(i, -nx * half, -nz * half, FanHold);
+                    own.Press(i, -nx, -nz, half, FanHold);
                     other.Press(segment, nx, nz, half, FanHold * (1f - along));
                     other.Press(segment + 1, nx, nz, half, FanHold * along);
                 }
@@ -306,9 +308,7 @@ namespace SynapseWorld.Organisms.Worm
                 nearest = body;
             }
 
-            if (nearest == _touched) return;
             _touched = nearest;
-            _mate = nearest as IMate;
         }
 
         // How far the fan is from the surface of a body, mm.

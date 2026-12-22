@@ -7,7 +7,11 @@ namespace SynapseWorld.Organisms.Worm
     {
         int Count { get; }
 
-        // Puts an egg down at a place, its long axis along the given level direction.
-        void Lay(Vector3 position, Vector3 along);
+        // Puts an egg down at a place, its long axis along the given level direction: fertilised so many seconds ago,
+        // by a male's sperm or her own, and one of the brood of the mother this number stands for.
+        void Lay(Vector3 position, Vector3 along, float age, bool sired, int brood);
+
+        // Takes the eggs of one brood a time on.
+        void Age(int brood, float seconds);
     }
 }

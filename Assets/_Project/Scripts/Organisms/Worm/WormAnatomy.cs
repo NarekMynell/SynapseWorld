@@ -20,6 +20,13 @@ namespace SynapseWorld.Organisms.Worm
         public static float[] Radii(float girdle)
         {
             var radii = new float[Nodes];
+            Shape(radii, girdle);
+            return radii;
+        }
+
+        // The same outline at another girth, written into radii that are in use.
+        public static void Shape(float[] radii, float girdle)
+        {
             for (var i = 0; i < Nodes; i++)
             {
                 var s = (float)i / Segments;
@@ -27,8 +34,6 @@ namespace SynapseWorld.Organisms.Worm
                 var tail = s > 0.72f ? Mathf.Pow(1f - (s - 0.72f) / 0.28f, 1.3f) * 0.94f + 0.06f : 1f;
                 radii[i] = BodyRadius * girdle * nose * tail * (1f + 0.08f * Mathf.Sin(Mathf.PI * s));
             }
-
-            return radii;
         }
     }
 }
