@@ -56,11 +56,20 @@ float3 SWNormalizeOr(float3 v, float3 fallback)
     return usable ? v * rsqrt(lengthSquared) : fallback;
 }
 
-float SWHash13(float3 p)
+// A value between 0 and 1 for each of several points, from their coordinates folded by SW_FOLD (Hoskins, "Hash without
+// Sine"). Points of a lattice share most of their coordinates, so those are folded once.
+#define SW_FOLD(coordinate) frac((coordinate) * 0.1031)
+
+float4 SWHash(float4 x, float4 y, float z)
 {
-    p = frac(p * 0.1031);
-    p += dot(p, p.zyx + 31.32);
-    return frac((p.x + p.y) * p.z);
+    float4 mixed = x * (z * 2.0 + 31.32) + y * (y + 31.32) + z * 31.32;
+    return frac((x + y + mixed * 2.0) * (z + mixed));
+}
+
+float3 SWHash(float3 x, float y, float z)
+{
+    float3 mixed = x * (z * 2.0 + 31.32) + (y * (y + 31.32) + z * 31.32);
+    return frac((x + y + mixed * 2.0) * (z + mixed));
 }
 
 float SWValueNoise(float3 p)
@@ -68,16 +77,12 @@ float SWValueNoise(float3 p)
     float3 i = floor(p);
     float3 f = frac(p);
     float3 u = f * f * (3.0 - 2.0 * f);
-    float n000 = SWHash13(i);
-    float n100 = SWHash13(i + float3(1, 0, 0));
-    float n010 = SWHash13(i + float3(0, 1, 0));
-    float n110 = SWHash13(i + float3(1, 1, 0));
-    float n001 = SWHash13(i + float3(0, 0, 1));
-    float n101 = SWHash13(i + float3(1, 0, 1));
-    float n011 = SWHash13(i + float3(0, 1, 1));
-    float n111 = SWHash13(i + float3(1, 1, 1));
-    return lerp(lerp(lerp(n000, n100, u.x), lerp(n010, n110, u.x), u.y),
-                lerp(lerp(n001, n101, u.x), lerp(n011, n111, u.x), u.y), u.z);
+    float4 x = SW_FOLD(i.x + float4(0, 1, 0, 1));
+    float4 y = SW_FOLD(i.y + float4(0, 0, 1, 1));
+    float2 z = SW_FOLD(i.z + float2(0, 1));
+    float4 corners = lerp(SWHash(x, y, z.x), SWHash(x, y, z.y), u.z);
+    float2 edge = lerp(corners.xy, corners.zw, u.y);
+    return lerp(edge.x, edge.y, u.x);
 }
 
 float SWFbm(float3 p, int octaves)
@@ -93,20 +98,30 @@ float SWFbm(float3 p, int octaves)
     return sum;
 }
 
-// Cellular distance (F1) for grains and facets.
+// Cellular distance (F1) for grains and facets: how far the nearest point is when each cell of a lattice holds one.
+// Three cells in a row are worked out together, and the nine rows around are a loop: written out they were most of the
+// code of every surface, and a browser took a second over each pipeline made of it.
 float SWCells(float3 p)
 {
     float3 i = floor(p);
     float3 f = frac(p);
+    const float3 apart = float3(0.0, 7.1, 13.7);
+    const float3 row = float3(-1.0, 0.0, 1.0);
+    float3 forX = SW_FOLD(i.x + row + apart.x);
+    float3 forY = SW_FOLD(i.x + row + apart.y);
+    float3 forZ = SW_FOLD(i.x + row + apart.z);
     float best = 8.0;
-    [unroll] for (int z = -1; z <= 1; z++)
-    [unroll] for (int y = -1; y <= 1; y++)
-    [unroll] for (int x = -1; x <= 1; x++)
+    float2 g = -1.0;
+    [loop] for (int n = 0; n < 9; n++)
     {
-        float3 g = float3(x, y, z);
-        float3 o = float3(SWHash13(i + g), SWHash13(i + g + 7.1), SWHash13(i + g + 13.7));
-        float3 d = g + o - f;
-        best = min(best, dot(d, d));
+        float3 y = SW_FOLD(i.y + g.x + apart);
+        float3 z = SW_FOLD(i.z + g.y + apart);
+        float3 dx = row - f.x + SWHash(forX, y.x, z.x);
+        float3 dy = g.x - f.y + SWHash(forY, y.y, z.y);
+        float3 dz = g.y - f.z + SWHash(forZ, y.z, z.z);
+        float3 d = dx * dx + dy * dy + dz * dz;
+        best = min(best, min(d.x, min(d.y, d.z)));
+        g = g.x > 0.5 ? float2(-1.0, g.y + 1.0) : float2(g.x + 1.0, g.y);
     }
     return sqrt(best);
 }
@@ -129,11 +144,14 @@ float3 SWBumpNormal(float3 positionWS, float3 normalWS, float height, float stre
 // Moving light caustics on submerged surfaces.
 float SWCaustics(float3 positionWS)
 {
-    float2 p = positionWS.xz * 0.35;
-    float t = _Time.y * 0.6;
-    float a = SWCells(float3(p, t));
-    float b = SWCells(float3(p * 1.37 + 3.1, t * 1.2 + 5.0));
-    return pow(saturate(1.0 - min(a, b) * 1.6), 3.0);
+    float3 at = float3(positionWS.xz * 0.35, _Time.y * 0.6);
+    float nearest = 8.0;
+    [loop] for (int layer = 0; layer < 2; layer++)
+    {
+        nearest = min(nearest, SWCells(at));
+        at = float3(at.xy * 1.37 + 3.1, at.z * 1.2 + 5.0);
+    }
+    return pow(saturate(1.0 - nearest * 1.6), 3.0);
 }
 
 float SWUnderwater(float3 positionWS)

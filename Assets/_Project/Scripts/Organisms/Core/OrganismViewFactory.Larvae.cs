@@ -48,7 +48,7 @@ namespace SynapseWorld.Organisms.Core
             Part(body, "Otolith", Shared("ciona-otolith", () => MeshKit.Ellipsoid(Vector3.one * 0.0085f, 16, 12)), _materials.Pigment, new Vector3(-0.004f, 0.042f, 0.222f), Quaternion.identity);
 
             var trunk = Shared("ciona-trunk", () => Interior(MeshKit.Loft(MeshKit.Smooth(CionaTrunk, 40), 32), 0.35f));
-            Part(body, "Trunk", trunk, _materials.Larva, Vector3.zero, Quaternion.identity, true);
+            var front = Part(body, "Trunk", trunk, _materials.Larva, Vector3.zero, Quaternion.identity, true).GetComponent<Renderer>();
             var papilla = Shared("ciona-papilla", () => MeshKit.Loft(MeshKit.Smooth(new[]
             {
                 new LoftSection(-0.012f, 0.010f, 0.010f, 0.010f), new LoftSection(0.008f, 0.0075f, 0.0075f, 0.0075f), new LoftSection(0.022f, 0.0085f, 0.0085f, 0.0085f),
@@ -59,25 +59,47 @@ namespace SynapseWorld.Organisms.Core
                 Part(body, "Papilla", papilla, _materials.Larva, p, Quaternion.LookRotation(new Vector3(p.x * 14f, p.y * 14f, 1f)), false);
             }
 
-            var core = BuildCionaTailCore();
-            var skin = MeshKit.Loft(MeshKit.Smooth(new[]
+            var core = Shared("ciona-tail-core", () => OfTail(BuildCionaTailCore()));
+            var skin = Shared("ciona-tail", () => OfTail(MeshKit.Loft(MeshKit.Smooth(new[]
             {
                 new LoftSection(-0.795f, 0.002f, 0.002f, 0.002f), new LoftSection(-0.76f, 0.007f, 0.008f, 0.008f), new LoftSection(-0.55f, 0.014f, 0.016f, 0.016f),
                 new LoftSection(-0.3f, 0.019f, 0.022f, 0.022f), new LoftSection(-0.08f, 0.023f, 0.028f, 0.028f), new LoftSection(0.03f, 0.024f, 0.030f, 0.030f), new LoftSection(0.06f, 0.016f, 0.020f, 0.020f),
-            }, 46), 16);
-            var fin = BuildCionaFin();
-            Part(body, "Tail core", core, _materials.Notochord, Vector3.zero, Quaternion.identity, false);
-            Part(body, "Tail", skin, _materials.Larva, Vector3.zero, Quaternion.identity, true);
+            }, 46), 16)));
+            var fin = Shared("ciona-fin", () => OfTail(BuildCionaFin()));
+            var tail = new[]
+            {
+                Part(body, "Tail core", core, _materials.Notochord, Vector3.zero, Quaternion.identity, false).GetComponent<Renderer>(),
+                Part(body, "Tail", skin, _materials.Larva, Vector3.zero, Quaternion.identity, true).GetComponent<Renderer>(),
+                Part(body, "Fin", fin, _materials.Tunic, Vector3.zero, Quaternion.identity, false).GetComponent<Renderer>(),
+            };
             Part(body, "Trunk tunic", Shared("ciona-tunic", () => MeshKit.Loft(MeshKit.Smooth(CionaTrunkTunic, 34), 32)), _materials.Tunic, Vector3.zero, Quaternion.identity, false);
-            Part(body, "Fin", fin, _materials.Tunic, Vector3.zero, Quaternion.identity, false);
 
             var hitbox = go.AddComponent<SphereCollider>();
             hitbox.radius = 0.5f;
             hitbox.center = new Vector3(0f, 0f, -0.15f);
             hitbox.isTrigger = true;
             var view = go.AddComponent<CionaView>();
-            view.Bind(pose, new[] { core, skin, fin }, hitbox);
+            view.Bind(pose, tail, hitbox);
+            DrawOutlineFromAfar(go, new Vector3(0f, 0f, -0.2f), 1.16f, 0.05f, front, tail[1]);
             return view;
+        }
+
+        // From across the tank a larva is a few pixels long, and what is inside it or on it is less than one: there only
+        // its outline is drawn. Whole is the share of the height of the picture it has to cover to be drawn in full.
+        private static void DrawOutlineFromAfar(GameObject animal, Vector3 middle, float length, float whole, params Renderer[] outline)
+        {
+            var group = animal.AddComponent<LODGroup>();
+            // The quality level multiplies the size that is compared; the share meant here is of the picture itself.
+            group.SetLODs(new[] { new LOD(whole * QualitySettings.lodBias, animal.GetComponentsInChildren<Renderer>()), new LOD(0f, outline) });
+            group.localReferencePoint = middle;
+            group.size = length;
+        }
+
+        // The shader bends the tail; wherever that puts it, it is within its own length of the root.
+        private static Mesh OfTail(Mesh mesh)
+        {
+            mesh.bounds = new Bounds(Vector3.zero, new Vector3(2f, 0.2f, 2f));
+            return mesh;
         }
 
         // The notochord, a file of disc-shaped cells, with the muscle of the two flanks beside it.
@@ -207,6 +229,7 @@ namespace SynapseWorld.Organisms.Core
             var view = go.AddComponent<PlatynereisView>();
             view.Bind(pose, cilia.GetComponent<MeshRenderer>(), chaetae.ToArray(), hitbox);
             skin.SetAsLastSibling();
+            DrawOutlineFromAfar(go, Vector3.zero, 0.3f, 0.02f, skin.GetComponent<Renderer>());
             return view;
         }
 

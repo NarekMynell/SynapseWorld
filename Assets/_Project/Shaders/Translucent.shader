@@ -19,6 +19,7 @@ Shader "SynapseWorld/Translucent"
         _Eggs ("Nematode: eggs in the uterus", Float) = 8
         _DetailMap ("Wing: veins in red, membrane thickness in green", 2D) = "black" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        [HideInInspector] _Tail ("Bend of the tail", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -43,7 +44,10 @@ Shader "SynapseWorld/Translucent"
             float _Mirror;
             float _Eggs;
             float _Cull;
+            float4 _Tail;
         CBUFFER_END
+
+        #include "Include/SWTail.hlsl"
 
         TEXTURE2D(_DetailMap);
         SAMPLER(sampler_DetailMap);
@@ -82,9 +86,13 @@ Shader "SynapseWorld/Translucent"
         {
             Varyings o;
             if (_Pattern > 2.5 && _Pattern < 3.5) input.positionOS.xyz = Beat(input.positionOS.xyz, input.normalOS, input.color.r, input.color.g);
-            o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            // The grain of the tissue is worked out from the place on the body, so it goes with the bend.
+            float3 positionOS = input.positionOS.xyz;
+            float3 normalOS = input.normalOS;
+            SWBendTail(positionOS, normalOS);
+            o.positionWS = TransformObjectToWorld(positionOS);
             o.positionCS = TransformWorldToHClip(o.positionWS);
-            o.normalWS = TransformObjectToWorldNormal(input.normalOS);
+            o.normalWS = TransformObjectToWorldNormal(normalOS);
             o.uv = input.uv;
             o.color = input.color;
             o.positionOS = input.positionOS.xyz;
@@ -291,6 +299,15 @@ Shader "SynapseWorld/Translucent"
                 int pattern = (int)_Pattern;
                 float3 col;
                 float alpha;
+                // The grain of the skin of a larva, or of a film of bacteria.
+                bool bacteria = pattern == 5;
+                float cells = 0.0;
+                float grain = 0.0;
+                [branch] if (bacteria || pattern == 1)
+                {
+                    cells = SWCells(bacteria ? i.positionWS * 3.4 : i.positionOS * 210.0);
+                    grain = SWFbm(bacteria ? i.positionWS * 1.1 : i.positionOS * 160.0, bacteria ? 4 : 3);
+                }
 
                 if (pattern == 0)
                 {
@@ -342,8 +359,7 @@ Shader "SynapseWorld/Translucent"
                     // sight runs along it. Green marks the belts of ciliated cells, blue what lies close under the skin.
                     float band = saturate(i.color.g);
                     float close = saturate(i.color.b);
-                    float cells = SWCells(i.positionOS * 210.0);
-                    float speckle = SWFbm(i.positionOS * 160.0, 3);
+                    float speckle = grain;
                     col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate(close * (0.5 + speckle * 0.7) + band * 0.35));
                     col *= 0.9 + 0.2 * smoothstep(0.1, 0.6, cells);
                     float gloss = pow(saturate(dot(reflect(-light.direction, n), v)), 60.0) * light.shadowAttenuation;
@@ -369,8 +385,8 @@ Shader "SynapseWorld/Translucent"
                 else if (pattern == 5)
                 {
                     // A film of bacteria: milky, thicker in heaps, thinning out to nothing at its edge (uv.x = 1).
-                    float heaps = SWFbm(i.positionWS * 1.1, 4);
-                    float colonies = 1.0 - smoothstep(0.05, 0.5, SWCells(i.positionWS * 3.4));
+                    float heaps = grain;
+                    float colonies = 1.0 - smoothstep(0.05, 0.5, cells);
                     float gloss = pow(saturate(dot(reflect(-light.direction, n), v)), 40.0) * light.shadowAttenuation;
                     col = _BaseColor.rgb * lit * (0.9 + 0.35 * heaps) + gloss * 0.12;
                     float rim = 1.0 - smoothstep(0.72, 1.0, i.uv.x + (heaps - 0.5) * 0.3);

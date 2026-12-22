@@ -20,13 +20,19 @@ Shader "SynapseWorld/Outline"
         #pragma target 4.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+        float4 _Tail;
+        #include "Include/SWTail.hlsl"
+
         struct FlatInput { float4 positionOS : POSITION; };
         struct FlatOutput { float4 positionCS : SV_POSITION; };
 
         FlatOutput Flat(FlatInput input)
         {
             FlatOutput o;
-            o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            float3 positionOS = input.positionOS.xyz;
+            float3 normalOS = 0.0;
+            SWBendTail(positionOS, normalOS);
+            o.positionCS = TransformObjectToHClip(positionOS);
             return o;
         }
 

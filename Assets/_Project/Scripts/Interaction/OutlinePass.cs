@@ -15,8 +15,10 @@ namespace SynapseWorld.Interaction
         private const int SelectedPass = 0;
         private const int HoveredPass = 1;
         private const int LinePass = 2;
+        private static readonly int TailId = Shader.PropertyToID("_Tail");
 
         private readonly Material _material;
+        private readonly MaterialPropertyBlock _bend = new MaterialPropertyBlock();
 
         public OutlinePass(Material material)
         {
@@ -34,6 +36,7 @@ namespace SynapseWorld.Interaction
             public List<DrawnShape> Selected;
             public List<DrawnShape> Hovered;
             public Material Material;
+            public MaterialPropertyBlock Bend;
         }
 
         private sealed class LineData
@@ -62,12 +65,13 @@ namespace SynapseWorld.Interaction
                 data.Selected = Selected;
                 data.Hovered = Hovered;
                 data.Material = _material;
+                data.Bend = _bend;
                 builder.SetRenderAttachment(mask, 0);
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (MaskData d, RasterGraphContext context) =>
                 {
-                    foreach (var shape in d.Selected) context.cmd.DrawMesh(shape.Mesh, shape.Matrix, d.Material, 0, SelectedPass);
-                    foreach (var shape in d.Hovered) context.cmd.DrawMesh(shape.Mesh, shape.Matrix, d.Material, 0, HoveredPass);
+                    foreach (var shape in d.Selected) Draw(context.cmd, shape, d, SelectedPass);
+                    foreach (var shape in d.Hovered) Draw(context.cmd, shape, d, HoveredPass);
                 });
             }
 
@@ -80,6 +84,12 @@ namespace SynapseWorld.Interaction
                 builder.SetRenderFunc(static (LineData d, RasterGraphContext context) =>
                     Blitter.BlitTexture(context.cmd, d.Mask, new Vector4(1f, 1f, 0f, 0f), d.Material, LinePass));
             }
+        }
+
+        private static void Draw(RasterCommandBuffer commands, in DrawnShape shape, MaskData data, int pass)
+        {
+            data.Bend.SetVector(TailId, shape.Tail);
+            commands.DrawMesh(shape.Mesh, shape.Matrix, data.Material, 0, pass, data.Bend);
         }
     }
 }

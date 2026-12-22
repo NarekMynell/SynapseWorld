@@ -13,6 +13,7 @@ Shader "SynapseWorld/Creature"
         _FacetDensity ("Facets across", Float) = 30
         _Smoothness ("Smoothness", Range(0, 1)) = 0.45
         _BumpStrength ("Bump", Float) = 0.4
+        [HideInInspector] _Tail ("Bend of the tail", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -34,6 +35,7 @@ Shader "SynapseWorld/Creature"
             float _FacetDensity;
             float _Smoothness;
             float _BumpStrength;
+            float4 _Tail;
         CBUFFER_END
 
         UNITY_INSTANCING_BUFFER_START(SWInstance)
@@ -43,8 +45,9 @@ Shader "SynapseWorld/Creature"
 
         #include "Include/SWCommon.hlsl"
         #include "Include/SWInstances.hlsl"
+        #include "Include/SWTail.hlsl"
 
-        void SWDeform(inout float3 positionOS, float3 normalOS, float4 color, float4 instanceParams) {}
+        void SWDeform(inout float3 positionOS, inout float3 normalOS, float4 color, float4 instanceParams) { SWBendTail(positionOS, normalOS); }
         ENDHLSL
 
         Pass
