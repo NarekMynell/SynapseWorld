@@ -49,6 +49,9 @@ Shader "SynapseWorld/Translucent"
 
         #include "Include/SWTail.hlsl"
 
+        // Drops and films lie on the ground.
+        #define SW_IS_ANIMAL (_Pattern < 3.5)
+
         TEXTURE2D(_DetailMap);
         SAMPLER(sampler_DetailMap);
 
@@ -286,11 +289,13 @@ Shader "SynapseWorld/Translucent"
 
             half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
+                SWNearFade(i.positionWS, i.positionCS, SW_IS_ANIMAL);
                 float3 n = SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float ndv = saturate(dot(n, v));
                 float fresnel = pow(1.0 - ndv, 3.0);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                light.color += SWBeam(i.positionWS, light.direction);
                 float wrap = saturate((dot(n, light.direction) + 0.6) / 1.6);
                 float3 ambient = SampleSH(n);
                 float3 lit = light.color * wrap * lerp(0.4, 1.0, light.shadowAttenuation) + ambient;
@@ -440,7 +445,11 @@ Shader "SynapseWorld/Translucent"
             HLSLPROGRAM
             #pragma vertex Vertex
             #pragma fragment Fragment
-            half4 Fragment(Varyings i) : SV_Target { return i.positionCS.z; }
+            half4 Fragment(Varyings i) : SV_Target
+            {
+                SWNearFade(i.positionWS, i.positionCS, SW_IS_ANIMAL);
+                return i.positionCS.z;
+            }
             ENDHLSL
         }
 
@@ -454,7 +463,11 @@ Shader "SynapseWorld/Translucent"
             HLSLPROGRAM
             #pragma vertex Vertex
             #pragma fragment Fragment
-            half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target { return half4(SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0), 0); }
+            half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
+            {
+                SWNearFade(i.positionWS, i.positionCS, SW_IS_ANIMAL);
+                return half4(SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0), 0);
+            }
             ENDHLSL
         }
     }

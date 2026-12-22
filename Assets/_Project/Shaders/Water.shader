@@ -88,6 +88,7 @@ Shader "SynapseWorld/Water"
                 float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(n, v)), 5.0);
                 float3 reflected = GlossyEnvironmentReflection(reflect(-v, n), 0.05, 1.0);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                light.color += SWBeam(i.positionWS, light.direction);
                 // Glints are for the far view. Close up, one ripple fills the picture and its glint would be a white disc.
                 float range = distance(GetCameraPositionWS(), i.positionWS);
                 float glint = smoothstep(25.0, 140.0, range);

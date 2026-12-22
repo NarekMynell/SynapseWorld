@@ -13,6 +13,7 @@ namespace SynapseWorld.Organisms.Core
         private static readonly int SecondId = Shader.PropertyToID("_SecondColor");
         private static readonly int ThirdId = Shader.PropertyToID("_ThirdColor");
         private static readonly int InPartsId = Shader.PropertyToID("_InParts");
+        private static readonly int LaidId = Shader.PropertyToID("_Laid");
         private static readonly int RimId = Shader.PropertyToID("_RimColor");
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
@@ -59,6 +60,7 @@ namespace SynapseWorld.Organisms.Core
             Eyecup = Creature(config, "Eye cup", 2, new Color(0.20f, 0.035f, 0.02f), Color.black, 0f, 0.5f);
             Chaeta = Creature(config, "Chaeta", 2, new Color(0.62f, 0.50f, 0.26f), Color.black, 0f, 0.75f);
             Egg = Creature(config, "Worm egg", 2, new Color(0.80f, 0.76f, 0.62f), Color.black, 0f, 0.8f);
+            Egg.SetFloat(LaidId, 1f);
         }
 
         public Material Worm { get; }

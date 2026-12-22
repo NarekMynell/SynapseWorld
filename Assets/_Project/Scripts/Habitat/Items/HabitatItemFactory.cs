@@ -5,6 +5,7 @@ using SynapseWorld.Habitat.Building;
 using SynapseWorld.Habitat.Configs;
 using SynapseWorld.Habitat.Views;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace SynapseWorld.Habitat.Items
 {
@@ -57,7 +58,8 @@ namespace SynapseWorld.Habitat.Items
                     break;
                 case SubstanceShape.Lawn:
                     var film = Film(go.transform, r, normal);
-                    AddPart(view, film, _materials.ForSubstance(substance, false));
+                    // Thinner than a hair and clear, it would lay the ground right under it in the dark.
+                    AddPart(view, film, _materials.ForSubstance(substance, false)).shadowCastingMode = ShadowCastingMode.Off;
                     go.AddComponent<MeshCollider>().sharedMesh = film;
                     break;
                 case SubstanceShape.Paste:
@@ -74,14 +76,16 @@ namespace SynapseWorld.Habitat.Items
             return new HabitatItem(id, substance, normal, view, loose, _physics);
         }
 
-        private static void AddPart(HabitatItemView view, Mesh mesh, Material material)
+        private static Renderer AddPart(HabitatItemView view, Mesh mesh, Material material)
         {
             var part = new GameObject(mesh.name) { layer = view.gameObject.layer };
             part.transform.SetParent(view.Root, false);
             var filter = part.AddComponent<MeshFilter>();
             filter.sharedMesh = mesh;
-            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
             view.AddPart(filter);
+            return renderer;
         }
 
         private void Slice(GameObject go, HabitatItemView view, SubstanceDefinition substance)

@@ -17,5 +17,9 @@ namespace SynapseWorld.Habitat
         float HeatProbeTemperature { get; }
 
         bool LightBeamActive { get; }
+
+        Vector3 LightBeamTarget { get; }
+
+        float LightBeamIrradiance { get; }
     }
 }

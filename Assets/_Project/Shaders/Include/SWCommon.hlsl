@@ -10,6 +10,31 @@ float _SW_Caustics;       // caustic intensity under water
 float _SW_XRay;           // 0..1: world fades while the nervous-system view is on
 float4 _SW_Subject;       // xyz the pinned animal, w the radius kept clear of foliage in front of it (0: off)
 float4 _SW_NearFade;      // x, y: distances from the lens between which a surface dissolves as it comes closer
+float4 _SW_Beam;          // xyz a point the experimenter's light beam goes through, w one over its radius squared
+float4 _SW_BeamColour;    // in the units of the lamp's colour; black while there is no beam
+
+// Light of the experimenter's beam at a place. It runs parallel to the lamp's, so what shades a place from the lamp
+// shades it from the beam as well.
+float3 SWBeam(float3 positionWS, float3 toLamp)
+{
+    float3 aside = cross(positionWS - _SW_Beam.xyz, toLamp);
+    return _SW_BeamColour.rgb * smoothstep(0.0, 0.5, 1.0 - dot(aside, aside) * _SW_Beam.w);
+}
+
+float SWDither(float4 positionCS)
+{
+    return frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+}
+
+// What comes right up to the lens is gone before it can fill the picture or be cut open by it. An animal goes with the
+// grain it stands on instead of staying behind in the air, but never the one that is watched.
+void SWNearFade(float3 positionWS, float4 positionCS, bool animal)
+{
+    float3 toSubject = positionWS - _SW_Subject.xyz;
+    if (animal && dot(toSubject, toSubject) < _SW_Subject.w * _SW_Subject.w) return;
+    float range = distance(positionWS, _WorldSpaceCameraPos);
+    clip(smoothstep(_SW_NearFade.x, max(_SW_NearFade.y, _SW_NearFade.x + 1e-4), range) - SWDither(positionCS) * 0.99 - 0.005);
+}
 
 // Whatever stands between the camera and the pinned animal dissolves where it hides the animal, so a leaf, a frond
 // or a bank never covers the animal being watched. The hole follows the cone the animal fills as seen from the lens:
@@ -17,10 +42,9 @@ float4 _SW_NearFade;      // x, y: distances from the lens between which a surfa
 // partial dither reads as a screen-door pattern. A dither rather than a fade, so it costs no blending.
 void SWCutaway(float3 positionWS, float3 normalWS, float4 positionCS, bool ground)
 {
-    float noise = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+    SWNearFade(positionWS, positionCS, false);
+    float noise = SWDither(positionCS);
     float3 toFragment = positionWS - _WorldSpaceCameraPos;
-    // What comes right up to the lens is gone before it can fill the picture or be cut open by it.
-    clip(smoothstep(_SW_NearFade.x, max(_SW_NearFade.y, _SW_NearFade.x + 1e-4), length(toFragment)) - noise * 0.99 - 0.005);
     if (_SW_Subject.w <= 0.0) return;
     // What an animal stands on is never cut, or the hole would open onto the void beneath it: the soil only where it
     // rises well above the animal, as a bank does, and anything else, such as a stone in front of it, only above the
@@ -58,7 +82,9 @@ float3 SWNormalizeOr(float3 v, float3 fallback)
 
 // A value between 0 and 1 for each of several points, from their coordinates folded by SW_FOLD (Hoskins, "Hash without
 // Sine"). Points of a lattice share most of their coordinates, so those are folded once.
-#define SW_FOLD(coordinate) frac((coordinate) * 0.1031)
+// The factor is a whole number of 4096ths, so the product is exact as far as a surface reaches. A compiler is free to work
+// out (n + 1) * k as n * k + k, and any rounding would give one point two values, one from either side: a crack in the relief.
+#define SW_FOLD(v) frac((v) * (421.0 / 4096.0))
 
 float4 SWHash(float4 x, float4 y, float z)
 {
@@ -105,7 +131,7 @@ float SWCells(float3 p)
 {
     float3 i = floor(p);
     float3 f = frac(p);
-    const float3 apart = float3(0.0, 7.1, 13.7);
+    const float3 apart = float3(0.0, 57.0, 113.0);
     const float3 row = float3(-1.0, 0.0, 1.0);
     float3 forX = SW_FOLD(i.x + row + apart.x);
     float3 forY = SW_FOLD(i.x + row + apart.y);

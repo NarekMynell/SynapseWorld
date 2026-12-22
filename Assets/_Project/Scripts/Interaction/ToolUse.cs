@@ -9,7 +9,6 @@ namespace SynapseWorld.Interaction
     internal sealed class ToolUse : IToolUse, IRemoval
     {
         private const float ProbeGap = 1.5f;
-        private const float BeamLength = 120f;
 
         private readonly IToolbox _tools;
         private readonly ISelection _selection;
@@ -62,14 +61,13 @@ namespace SynapseWorld.Interaction
                 return;
             }
 
-            var origin = pick.Surface + new Vector3(-0.2f, 1f, 0.15f).normalized * BeamLength;
-            _stimuli.SetLightBeam(true, origin, (pick.Surface - origin).normalized, _tools.BeamIrradiance);
+            _stimuli.SetLightBeam(true, pick.Surface, _tools.BeamIrradiance);
         }
 
         public void Stop()
         {
             _stimuli.SetHeatProbe(false, Vector3.zero, 0f);
-            _stimuli.SetLightBeam(false, Vector3.zero, Vector3.down, 0f);
+            _stimuli.SetLightBeam(false, Vector3.zero, 0f);
         }
 
         public void PutDown() => _tools.Use(ToolKind.Select);

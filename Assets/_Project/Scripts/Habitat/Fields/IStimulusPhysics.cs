@@ -10,6 +10,7 @@ namespace SynapseWorld.Habitat.Fields
 
         Vector3 Airflow(Vector3 position);
 
-        bool BeamIrradiance(Vector3 position, out float irradiance, out Vector3 toSource);
+        // Of the light beam where nothing is in its way, W/m².
+        float BeamIrradiance(Vector3 position);
     }
 }

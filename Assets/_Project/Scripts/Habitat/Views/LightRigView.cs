@@ -7,6 +7,9 @@ namespace SynapseWorld.Habitat.Views
     [DisallowMultipleComponent]
     public sealed class LightRigView : MonoBehaviour, ILightRig
     {
+        private static readonly int BeamId = Shader.PropertyToID("_SW_Beam");
+        private static readonly int BeamColourId = Shader.PropertyToID("_SW_BeamColour");
+
         [SerializeField] private Light _lamp;
 
         private Color _sky = Color.clear;
@@ -16,6 +19,12 @@ namespace SynapseWorld.Habitat.Views
             _lamp.transform.rotation = Quaternion.LookRotation(direction, Vector3.forward);
             _lamp.color = color;
             _lamp.intensity = intensity;
+        }
+
+        public void SetBeam(Vector3 target, float radius, Color color, float intensity)
+        {
+            Shader.SetGlobalVector(BeamId, new Vector4(target.x, target.y, target.z, 1f / (radius * radius)));
+            Shader.SetGlobalVector(BeamColourId, color.linear * intensity);
         }
 
         public void SetAmbient(Color sky, Color equator, Color ground)
@@ -28,6 +37,5 @@ namespace SynapseWorld.Habitat.Views
             RenderSettings.ambientGroundColor = ground;
             DynamicGI.UpdateEnvironment();
         }
-
     }
 }

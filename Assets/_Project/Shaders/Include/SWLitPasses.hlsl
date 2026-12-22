@@ -17,6 +17,18 @@
     #define SW_IS_GROUND false
 #endif
 
+// Where the picture is left open for the animal being watched, and at the lens.
+void SWClear(float3 positionWS, float3 normalWS, float4 positionCS)
+{
+    #if defined(SW_ORGANISM)
+        // What an animal has laid goes with the grain it lies on.
+        if (SW_IS_ANIMAL) SWNearFade(positionWS, positionCS, true);
+        else SWCutaway(positionWS, normalWS, positionCS, false);
+    #else
+        SWCutaway(positionWS, normalWS, positionCS, SW_IS_GROUND);
+    #endif
+}
+
 struct Attributes
 {
     float4 positionOS : POSITION;
@@ -82,12 +94,26 @@ Varyings SWForwardVertex(Attributes input)
     return SWBuildVaryings(input);
 }
 
+// All the light there is: the room's, the lamp's with the experimenter's beam beside it, and what of these comes
+// through a leaf or thin skin from behind.
+half3 SWShade(InputData inputData, SurfaceData surface, half translucency)
+{
+    BRDFData brdf = InitializeBRDFData(surface, false, false);
+    AmbientOcclusionFactor occlusion = CreateAmbientOcclusionFactor(inputData, surface, false);
+    Light light = GetMainLight(inputData, inputData.shadowMask, occlusion, true, false);
+    light.color += SWBeam(inputData.positionWS, light.direction) * occlusion.directAmbientOcclusion;
+
+    half3 color = GlobalIllumination(brdf, CreateEmptyBRDFData(), 0.0, inputData.bakedGI, occlusion.indirectAmbientOcclusion, inputData.positionWS,
+        inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV, false, true);
+    color += LightingPhysicallyBased(brdf, light, inputData.normalWS, inputData.viewDirectionWS, true, false);
+    color += surface.albedo * translucency * saturate(-dot(inputData.normalWS, light.direction)) * light.color * light.shadowAttenuation;
+    return color + surface.emission;
+}
+
 half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
-    #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
-    #endif
+    SWClear(input.positionWS, input.normalWS, input.positionCS);
     float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
 
     SWSurfaceOutput o;
@@ -120,25 +146,18 @@ half4 SWForwardFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_
     surface.emission = o.emission;
     surface.normalTS = half3(0, 0, 1);
 
-    half4 color = UniversalFragmentPBR(inputData, surface);
-    if (o.translucency > 0.0)
-    {
-        Light light = GetMainLight(inputData.shadowCoord);
-        half back = saturate(dot(-o.normalWS, light.direction));
-        color.rgb += o.albedo * o.translucency * back * light.color * light.shadowAttenuation;
-    }
+    half3 color = SWShade(inputData, surface, o.translucency);
 
     #if defined(SW_ORGANISM)
         // In the nervous-system view an animal is a ghost: a dim, half-dissolved body with a bright rim, so the cells
         // and fibres inside it read against it.
         float rim = pow(1.0 - saturate(dot(o.normalWS, inputData.viewDirectionWS)), 3.0);
-        float dither = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715))));
-        clip(dither - 0.5 * _SW_XRay);
-        color.rgb = lerp(color.rgb, color.rgb * 0.18 + float3(0.16, 0.2, 0.26) * rim, _SW_XRay);
+        clip(SWDither(input.positionCS) - 0.5 * _SW_XRay);
+        color = lerp(color, color * 0.18 + float3(0.16, 0.2, 0.26) * rim, _SW_XRay);
     #else
-        color.rgb = lerp(color.rgb, color.rgb * 0.08, _SW_XRay);
+        color = lerp(color, color * 0.08, _SW_XRay);
     #endif
-    return half4(SWFinite(color.rgb), o.alpha);
+    return half4(SWFinite(color), o.alpha);
 }
 
 float3 _LightDirection;
@@ -169,17 +188,13 @@ half4 SWShadowFragment(Varyings input) : SV_Target
 
 half SWDepthFragment(Varyings input) : SV_Target
 {
-    #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
-    #endif
+    SWClear(input.positionWS, input.normalWS, input.positionCS);
     return input.positionCS.z;
 }
 
 half4 SWDepthNormalsFragment(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
 {
-    #if !defined(SW_ORGANISM)
-        SWCutaway(input.positionWS, input.normalWS, input.positionCS, SW_IS_GROUND);
-    #endif
+    SWClear(input.positionWS, input.normalWS, input.positionCS);
     float3 normalWS = SWNormalizeOr(input.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0);
     return half4(PackNormalWSToTexture(normalWS), 0.0);
 }

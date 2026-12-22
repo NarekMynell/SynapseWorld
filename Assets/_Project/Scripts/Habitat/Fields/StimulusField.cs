@@ -1,6 +1,7 @@
 using SynapseWorld.Core.Mathematics;
 using System.Collections.Generic;
 using MessagePipe;
+using SynapseWorld.Habitat.Configs;
 using SynapseWorld.Habitat.Messages;
 using SynapseWorld.Simulation;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace SynapseWorld.Habitat.Fields
         private const float AirImpedance = 415f;
         private const float ReferencePressure = 20e-6f;
 
+        private readonly HabitatConfig _config;
         private readonly IPublisher<HabitatTapped> _tapped;
         private readonly IHabitatLayout _layout;
         private readonly Vector4[] _taps = new Vector4[MaxTaps];
@@ -31,12 +33,10 @@ namespace SynapseWorld.Habitat.Fields
         private readonly Queue<(Odorant Odorant, Vector3 Position, float Amount)> _releases = new Queue<(Odorant, Vector3, float)>();
         private int _nextTap;
         private int _nextPuff;
-        private Vector3 _beamOrigin;
-        private Vector3 _beamDirection;
-        private float _beamIrradiance;
 
-        public StimulusField(IPublisher<HabitatTapped> tapped, IHabitatLayout layout)
+        public StimulusField(HabitatConfig config, IPublisher<HabitatTapped> tapped, IHabitatLayout layout)
         {
+            _config = config;
             _tapped = tapped;
             _layout = layout;
             for (var i = 0; i < MaxTaps; i++) _tapAge[i] = float.MaxValue;
@@ -58,6 +58,10 @@ namespace SynapseWorld.Habitat.Fields
         public float HeatProbeTemperature { get; private set; } = 35f;
 
         public bool LightBeamActive { get; private set; }
+
+        public Vector3 LightBeamTarget { get; private set; }
+
+        public float LightBeamIrradiance { get; private set; }
 
         public void Advance(float seconds)
         {
@@ -89,12 +93,11 @@ namespace SynapseWorld.Habitat.Fields
             HeatProbeTemperature = Mathf.Clamp(temperature, -5f, 60f);
         }
 
-        public void SetLightBeam(bool active, Vector3 origin, Vector3 direction, float irradiance)
+        public void SetLightBeam(bool active, Vector3 target, float irradiance)
         {
             LightBeamActive = active;
-            _beamOrigin = origin;
-            _beamDirection = direction.normalized;
-            _beamIrradiance = irradiance;
+            LightBeamTarget = target;
+            LightBeamIrradiance = irradiance;
         }
 
         public void AirPuff(Vector3 origin, Vector3 direction, float speed)
@@ -163,19 +166,12 @@ namespace SynapseWorld.Habitat.Fields
             return flow;
         }
 
-        public bool BeamIrradiance(Vector3 position, out float irradiance, out Vector3 toSource)
+        // The shaders draw the same profile (SWBeam in SWCommon.hlsl): even over the inner seven tenths of the radius.
+        public float BeamIrradiance(Vector3 position)
         {
-            irradiance = 0f;
-            toSource = Vector3.up;
-            if (!LightBeamActive) return false;
-            var offset = position - _beamOrigin;
-            var along = Vector3.Dot(offset, _beamDirection);
-            if (along <= 0f) return false;
-            var cosine = along / Mathf.Max(offset.magnitude, 1e-4f);
-            var cone = Curves.Smoothstep(0.955f, 0.985f, cosine);
-            irradiance = _beamIrradiance * cone;
-            toSource = -offset.normalized;
-            return irradiance > 0f;
+            if (!LightBeamActive) return 0f;
+            var aside = Vector3.Cross(position - LightBeamTarget, _config.LampDirection).sqrMagnitude;
+            return LightBeamIrradiance * Curves.Smoothstep(0f, 0.5f, 1f - aside / (_config.BeamRadius * _config.BeamRadius));
         }
     }
 }

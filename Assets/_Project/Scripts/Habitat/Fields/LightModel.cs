@@ -5,7 +5,8 @@ using UnityEngine;
 namespace SynapseWorld.Habitat.Fields
 {
     // Irradiance reaching a point: the overhead lamp (shadowed by leaves, rocks and items, found by a ray toward the
-    // lamp), diffuse skylight, the experimenter's light beam, and attenuation with depth under water.
+    // lamp), diffuse skylight, the experimenter's light beam, which the same things shade, and attenuation with depth
+    // under water.
     internal sealed class LightModel : ILightModel
     {
         private const float DiffuseFraction = 0.14f;
@@ -53,17 +54,13 @@ namespace SynapseWorld.Habitat.Fields
             var blue = (direct + diffuse) * state.Blue * norm;
             var green = (direct + diffuse) * state.Green * norm;
             var red = (direct + diffuse) * state.Red * norm;
-            var direction = toLamp;
 
-            if (_stimuli.BeamIrradiance(position, out var beam, out var toBeam) &&
-                !Physics.Raycast(position + toBeam * 0.2f, toBeam, RayLength, _occluders, QueryTriggerInteraction.Ignore))
-            {
-                uv += beam * 0.02f;
-                blue += beam * 0.34f;
-                green += beam * 0.42f;
-                red += beam * 0.22f;
-                direction = Vector3.Slerp(direction, toBeam, beam / (beam + direct + 1e-3f)).normalized;
-            }
+            var beam = _stimuli.BeamIrradiance(position) * lit;
+            var shares = _config.BeamSpectrum;
+            uv += beam * shares.x;
+            blue += beam * shares.y;
+            green += beam * shares.z;
+            red += beam * shares.w;
 
             if (_layout.IsSubmerged(position))
             {
@@ -75,7 +72,7 @@ namespace SynapseWorld.Habitat.Fields
                 red *= Mathf.Exp(-depth * 0.006f);
             }
 
-            return new LightSample(uv, blue, green, red, direction);
+            return new LightSample(uv, blue, green, red, toLamp);
         }
     }
 }

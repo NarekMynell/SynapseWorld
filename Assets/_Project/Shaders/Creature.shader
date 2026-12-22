@@ -15,6 +15,7 @@ Shader "SynapseWorld/Creature"
         _BumpStrength ("Bump", Float) = 0.4
         [HideInInspector] _Tail ("Bend of the tail", Vector) = (0, 0, 0, 0)
         [HideInInspector] _InParts ("Made of parts", Float) = 0
+        [HideInInspector] _Laid ("Laid on the ground, no part of an animal", Float) = 0
     }
 
     SubShader
@@ -24,6 +25,7 @@ Shader "SynapseWorld/Creature"
         HLSLINCLUDE
         // Every pass of an animal: it is the subject of the cutaway and the ghost, never what is cut.
         #define SW_ORGANISM 1
+        #define SW_IS_ANIMAL (_Laid < 0.5)
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
@@ -38,6 +40,7 @@ Shader "SynapseWorld/Creature"
             float _BumpStrength;
             float4 _Tail;
             float _InParts;
+            float _Laid;
         CBUFFER_END
 
         UNITY_INSTANCING_BUFFER_START(SWInstance)
@@ -67,10 +70,8 @@ Shader "SynapseWorld/Creature"
             #pragma vertex SWForwardVertex
             #pragma fragment SWForwardFragment
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
             #include "Include/SWLitPasses.hlsl"
 

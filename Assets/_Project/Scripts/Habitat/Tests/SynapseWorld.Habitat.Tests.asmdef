@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "SynapseWorld.Habitat",
-        "SynapseWorld.Simulation"
+        "SynapseWorld.Simulation",
+        "MessagePipe"
     ],
     "includePlatforms": [
         "Editor"

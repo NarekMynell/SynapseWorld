@@ -34,6 +34,10 @@ namespace SynapseWorld.Habitat.Configs
         [SerializeField] private Vector3 _lampDirection = new Vector3(-0.35f, -1f, 0.25f);
         [Tooltip("Irradiance at full lamp level, W/m^2.")]
         [SerializeField, Min(1f)] private float _lampIrradiance = 180f;
+        [Tooltip("Shares of ultraviolet, blue, green and red in the experimenter's light beam, a cool white diode.")]
+        [SerializeField] private Vector4 _beamSpectrum = new Vector4(0.01f, 0.37f, 0.36f, 0.26f);
+        [Tooltip("From the middle of the light beam to where it ends, mm.")]
+        [SerializeField, Min(0.5f)] private float _beamRadius = 14f;
 
         [Header("Rendering")]
         [SerializeField] private Shader _natureShader;
@@ -94,6 +98,10 @@ namespace SynapseWorld.Habitat.Configs
         public Vector3 LampDirection => _lampDirection.normalized;
 
         public float LampIrradiance => _lampIrradiance;
+
+        public Vector4 BeamSpectrum => _beamSpectrum;
+
+        public float BeamRadius => _beamRadius;
 
         public Shader NatureShader => _natureShader;
 

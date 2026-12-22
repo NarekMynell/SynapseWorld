@@ -11,7 +11,8 @@ namespace SynapseWorld.Habitat
 
         void SetHeatProbe(bool active, Vector3 position, float temperature);
 
-        void SetLightBeam(bool active, Vector3 origin, Vector3 direction, float irradiance);
+        // A beam beside the lamp and parallel to its light, on a place; irradiance in W/m².
+        void SetLightBeam(bool active, Vector3 target, float irradiance);
 
         void AirPuff(Vector3 origin, Vector3 direction, float speed);
 
