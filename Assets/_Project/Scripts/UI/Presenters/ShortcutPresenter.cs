@@ -31,6 +31,7 @@ namespace SynapseWorld.UI.Presenters
             if (keys.nKey.wasPressedThisFrame) _neural.Toggle();
             if (keys.mKey.wasPressedThisFrame) _sound.BioacousticMonitor = !_sound.BioacousticMonitor;
             if (keys.slashKey.wasPressedThisFrame) _help.Toggle();
+            if (keys.escapeKey.wasPressedThisFrame) _help.Close();
         }
     }
 }

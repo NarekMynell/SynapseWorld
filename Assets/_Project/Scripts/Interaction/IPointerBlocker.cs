@@ -6,5 +6,8 @@ namespace SynapseWorld.Interaction
     public interface IPointerBlocker
     {
         bool IsOverInterface(Vector2 screenPosition);
+
+        // A page lies over the whole tank: the keys move nothing there.
+        bool IsCovered { get; }
     }
 }

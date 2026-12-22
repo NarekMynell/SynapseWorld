@@ -18,6 +18,8 @@ namespace SynapseWorld.UI.Views
 
         public VisualElement Root => _document.rootVisualElement;
 
+        public bool IsCovered { get; set; }
+
         // Anything pickable other than the transparent full-screen root blocks the scene underneath.
         public bool IsOverInterface(Vector2 screenPosition)
         {
@@ -27,6 +29,5 @@ namespace SynapseWorld.UI.Views
             var picked = panel.Pick(position);
             return picked != null && picked != _document.rootVisualElement && picked.pickingMode == PickingMode.Position && !picked.ClassListContains("sw-passthrough");
         }
-
     }
 }

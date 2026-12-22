@@ -180,7 +180,7 @@ namespace SynapseWorld.Interaction
         private void ReadKeys(float dt)
         {
             var keys = Keyboard.current;
-            if (keys == null || !keys.anyKey.isPressed) return;
+            if (keys == null || !keys.anyKey.isPressed || _blocker.IsCovered) return;
             var glide = new Vector3(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.eKey.isPressed, keys.qKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
             if (glide != Vector3.zero) _motion.Glide(glide.normalized, dt);
 

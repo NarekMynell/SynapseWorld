@@ -17,9 +17,14 @@ namespace SynapseWorld.UI.Presenters
         };
 
         private readonly IUiLayout _layout;
+        private readonly IUiRoot _root;
         private VisualElement _help;
 
-        public HelpPresenter(IUiLayout layout) => _layout = layout;
+        public HelpPresenter(IUiLayout layout, IUiRoot root)
+        {
+            _layout = layout;
+            _root = root;
+        }
 
         public void Start()
         {
@@ -48,11 +53,15 @@ namespace SynapseWorld.UI.Presenters
             _layout.Root.Add(_help);
         }
 
-        public void Toggle()
+        public void Toggle() => Show(!_root.IsCovered);
+
+        public void Close() => Show(false);
+
+        private void Show(bool shown)
         {
-            var hidden = _help.ClassListContains("sw-hidden");
-            _help.EnableInClassList("sw-hidden", !hidden);
-            _help.pickingMode = hidden ? PickingMode.Position : PickingMode.Ignore;
+            _root.IsCovered = shown;
+            _help.EnableInClassList("sw-hidden", !shown);
+            _help.pickingMode = shown ? PickingMode.Position : PickingMode.Ignore;
         }
     }
 }

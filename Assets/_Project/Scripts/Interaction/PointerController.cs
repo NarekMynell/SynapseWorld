@@ -231,7 +231,7 @@ namespace SynapseWorld.Interaction
         private void ReadKeys()
         {
             var keys = Keyboard.current;
-            if (keys == null) return;
+            if (keys == null || _blocker.IsCovered) return;
             if (keys.escapeKey.wasPressedThisFrame)
             {
                 // One step back at a time: what is in the hand first, then the pin, then the selection.
