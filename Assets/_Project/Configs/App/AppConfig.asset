@@ -30,3 +30,4 @@ MonoBehaviour:
     _radius: 30
     _count: 1
   _targetFrameRate: 60
+  _pipelines: {fileID: -6766982352335285333, guid: 63cdf6770edb8e24fb7c5e29ab9f5ee4, type: 3}
