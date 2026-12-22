@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using SynapseWorld.Neuro.Logic;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -11,6 +12,10 @@ namespace SynapseWorld.Neuro
 {
     internal sealed class ConnectomeLibrary : IConnectomeLibrary
     {
+        // A file is read this long in a frame, in steps of so many connections.
+        private const double SecondsAtOnce = 0.006;
+        private const int ConnectionsAtOnce = 100000;
+
         private readonly IConnectomeFactory _factory;
         // A completion source, because several animals may wait for the same file at once.
         private readonly Dictionary<string, UniTaskCompletionSource<IConnectome>> _loads = new Dictionary<string, UniTaskCompletionSource<IConnectome>>();
@@ -52,8 +57,21 @@ namespace SynapseWorld.Neuro
             using var request = UnityWebRequest.Get(url);
             await request.SendWebRequest().ToUniTask(progress, cancellationToken: cancellationToken);
             if (request.result != UnityWebRequest.Result.Success) throw new IOException($"Could not load connectome '{file}': {request.error}");
-            var connectome = _factory.Create(request.downloadHandler.data);
+            // Read where it was downloaded to, without a copy: the memory of a browser's page grows for it and never shrinks.
+            var data = request.downloadHandler.nativeData;
+            var reading = _factory.Begin();
+            IConnectome connectome;
+            while ((connectome = ReadOn(reading, data)) == null) await UniTask.Yield(cancellationToken);
             progress?.Report(1f);
+            return connectome;
+        }
+
+        private static IConnectome ReadOn(IConnectomeReading reading, NativeArray<byte>.ReadOnly data)
+        {
+            var enough = Time.realtimeSinceStartupAsDouble + SecondsAtOnce;
+            IConnectome connectome;
+            do connectome = reading.Advance(data.AsReadOnlySpan(), ConnectionsAtOnce);
+            while (connectome == null && Time.realtimeSinceStartupAsDouble < enough);
             return connectome;
         }
     }

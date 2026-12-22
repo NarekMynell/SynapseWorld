@@ -90,7 +90,8 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Habitat | The rigid body of a loose thing and its solid shape | `ILooseBody` | `LooseBody` | physics, hand, props |
 | Habitat | Giving a loose thing a rigid body | `ILooseBodyFactory` | `LooseBodyFactory` | terrarium builder, item factory |
 | Habitat | Gravity and buoyancy for the bodies that are awake | `IHabitatPhysics` | `HabitatPhysics` | hand, items |
-| Habitat | Letting everything come to rest before the start | `ISettling` | `HabitatPhysics` | terrarium builder |
+| Habitat | Bringing everything to rest before the start | `ISettling` | `HabitatPhysics` | terrarium builder |
+| Habitat | How the loose things are known to come to rest | `IKnownRest` | `KnownRest` | habitat physics |
 | Habitat | Which things are in motion, and how fast | `IMovingThings` | `HabitatPhysics` | organism contact |
 | Habitat | Moving one instance of a scattered draw | `IScatterInstances` | `ScatterBatch` | `BodyProp` |
 | Habitat | One placed substance | `IHabitatItem` | `HabitatItem` | organisms, fields |
@@ -101,6 +102,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Habitat | Runtime materials | `IHabitatMaterials` | `HabitatMaterials` | factories |
 | Habitat | Instanced vegetation and grains | `IInstancedScatter` | `ScatterRenderer` | `TerrariumFactory` |
 | Neuro | Making a connectome from its file | `IConnectomeFactory` | `ConnectomeFactory` | `ConnectomeLibrary`, tests |
+| Neuro | Reading a connectome a part at a time, while a browser goes on drawing | `IConnectomeReading` | `ConnectomeFactory` | `ConnectomeLibrary`, tests |
 | Neuro | A connectome: cells, synapses, named groups | `IConnectome` | `Connectome` | networks, organisms, renderer |
 | Neuro | A connectome that hands its connections to a brain on the graphics card | `ISynapseHandover` | `Connectome` | `GpuBrainCluster`, `NervousSystemRenderer` |
 | Neuro | Cell names, classes, sides, transmitters, positions | `ICellTable` | `CellTable` | organisms, renderer, UI |

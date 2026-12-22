@@ -22,11 +22,12 @@ namespace SynapseWorld.Habitat.Items
         private const float Step = 1f / 240f;
         private const int MaxStepsPerFrame = 10;
         private const float SettleSeconds = 2.5f;
-        // Of each frame while the tank is being built; only the panel that covers it is drawn beside.
-        private const float SettleFrameMilliseconds = 28f;
+        // Of each frame while the tank is being built, of which nothing is seen but how far it is.
+        private const float SettleFrameMilliseconds = 200f;
         private const float WaterDrag = 14f;
 
         private readonly IHabitatLayout _layout;
+        private readonly IKnownRest _rest;
         private readonly List<ILooseBody> _bodies = new List<ILooseBody>();
         private readonly List<ILooseBody> _moving = new List<ILooseBody>();
         private readonly List<Collider> _colliders = new List<Collider>();
@@ -34,10 +35,12 @@ namespace SynapseWorld.Habitat.Items
         private readonly Dictionary<Rigidbody, ILooseBody> _byBody = new Dictionary<Rigidbody, ILooseBody>();
         private readonly int _looseMask;
         private float _owed;
+        private bool _settling;
 
-        public HabitatPhysics(IHabitatLayout layout)
+        public HabitatPhysics(IHabitatLayout layout, IKnownRest rest)
         {
             _layout = layout;
+            _rest = rest;
             _looseMask = LayerMask.GetMask(HabitatLayers.Habitat);
             Physics.simulationMode = SimulationMode.Script;
             Physics.gravity = new Vector3(0f, -Gravity, 0f);
@@ -114,7 +117,9 @@ namespace SynapseWorld.Habitat.Items
         {
             // Animals are moved by their own models; their places have to be known before anyone looks for them.
             Physics.SyncTransforms();
-            if (_moving.Count == 0)
+            // While the tank is being built SettleAsync takes the steps. More of them from here, as many as the frames happen
+            // to ask for, would leave the things lying differently on every visit.
+            if (_moving.Count == 0 || _settling)
             {
                 _owed = 0f;
                 return;
@@ -132,19 +137,8 @@ namespace SynapseWorld.Habitat.Items
 
         public async UniTask SettleAsync(IProgress<float> progress, CancellationToken cancellationToken)
         {
-            foreach (var body in _bodies) Wake(body);
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            for (var t = 0f; t < SettleSeconds && _moving.Count > 0; t += Step * 2f)
-            {
-                StepOnce(Step * 2f);
-                Quieten(t / SettleSeconds);
-                Follow(false);
-                if (watch.Elapsed.TotalMilliseconds < SettleFrameMilliseconds) continue;
-                progress?.Report(t / SettleSeconds);
-                await UniTask.Yield(cancellationToken);
-                watch.Restart();
-            }
-
+            var known = _rest.TryLay(_bodies);
+            if (!known) await FallAsync(progress, cancellationToken);
             foreach (var body in _bodies)
             {
                 Recover(body);
@@ -156,6 +150,31 @@ namespace SynapseWorld.Habitat.Items
 
             _moving.Clear();
             _colliders.Clear();
+            if (!known) _rest.Learn(_bodies);
+        }
+
+        private async UniTask FallAsync(IProgress<float> progress, CancellationToken cancellationToken)
+        {
+            _settling = true;
+            try
+            {
+                foreach (var body in _bodies) Wake(body);
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                for (var t = 0f; t < SettleSeconds && _moving.Count > 0; t += Step * 2f)
+                {
+                    StepOnce(Step * 2f);
+                    Quieten(t / SettleSeconds);
+                    Follow(false);
+                    if (watch.Elapsed.TotalMilliseconds < SettleFrameMilliseconds) continue;
+                    progress?.Report(t / SettleSeconds);
+                    await UniTask.Yield(cancellationToken);
+                    watch.Restart();
+                }
+            }
+            finally
+            {
+                _settling = false;
+            }
         }
 
         private void StepOnce(float seconds)

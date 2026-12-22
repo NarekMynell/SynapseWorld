@@ -38,6 +38,7 @@ namespace SynapseWorld.Habitat
             builder.Register<LightModel>(Lifetime.Singleton).As<ILightModel>();
             builder.Register<EnvironmentProbe>(Lifetime.Singleton).As<IEnvironmentProbe>();
             builder.Register<HabitatMaterials>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register(r => new KnownRest(_config.RestingPlaces), Lifetime.Singleton).As<IKnownRest>();
             builder.Register<HabitatPhysics>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<LooseBodyFactory>(Lifetime.Singleton).As<ILooseBodyFactory>();
             builder.Register<PropHand>(Lifetime.Singleton).As<IPropHand>();

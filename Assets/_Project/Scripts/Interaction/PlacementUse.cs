@@ -89,8 +89,9 @@ namespace SynapseWorld.Interaction
         {
             try
             {
-                _notices.Publish(new NoticeRaised($"Loading the nervous system of {species.ScientificName}", false));
-                var organism = await add();
+                var adding = add();
+                if (!adding.Status.IsCompleted()) _notices.Publish(new NoticeRaised($"Loading the nervous system of {species.ScientificName}", false));
+                var organism = await adding;
                 if (select) _selection.Select(organism);
             }
             catch (OperationCanceledException)

@@ -20,6 +20,7 @@ MonoBehaviour:
   _poolDepth: 22
   _waterBelowGround: 4
   _seed: 20241214
+  _restingPlaces: {fileID: 11400000, guid: 5d2c305439ab5e4458514be1b3f41c11, type: 2}
   _airCell: 7
   _airUpdateHz: 10
   _ventilationPerMinute: 1.5
@@ -33,6 +34,8 @@ MonoBehaviour:
   _dayLengthMinutes: 12
   _lampDirection: {x: -0.35, y: -1, z: 0.25}
   _lampIrradiance: 180
+  _beamSpectrum: {x: 0.01, y: 0.37, z: 0.36, w: 0.26}
+  _beamRadius: 14
   _natureShader: {fileID: 4800000, guid: 2f3c69998154ef943a207bad4954235c, type: 3}
   _waterShader: {fileID: 4800000, guid: 2ecc4bab08308714284317caee8aba8a, type: 3}
   _glassShader: {fileID: 4800000, guid: f6571d026f8b4df408fe1460477923c5, type: 3}

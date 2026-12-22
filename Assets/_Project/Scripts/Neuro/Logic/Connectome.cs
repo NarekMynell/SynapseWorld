@@ -6,15 +6,14 @@ namespace SynapseWorld.Neuro.Logic
     // Immutable wiring diagram of one species as published, in the shared body frame (mm, +Z anterior, +Y dorsal, +X right).
     internal sealed class Connectome : IConnectome, ISynapseHandover
     {
-        private int[] _strongest;
-
         public Connectome(
-            ConnectomeMetadata metadata, ICellTable cells, ISynapseMatrix chemical, ISynapseMatrix gapJunctions,
+            ConnectomeMetadata metadata, ICellTable cells, ISynapseMatrix chemical, int[] strongestPartner, ISynapseMatrix gapJunctions,
             IReadOnlyDictionary<string, int[]> groups, ulong[] externalIds, CellMorphology morphology)
         {
             Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
             Cells = cells ?? throw new ArgumentNullException(nameof(cells));
             Chemical = chemical ?? throw new ArgumentNullException(nameof(chemical));
+            StrongestPartner = strongestPartner ?? throw new ArgumentNullException(nameof(strongestPartner));
             GapJunctions = gapJunctions ?? throw new ArgumentNullException(nameof(gapJunctions));
             Groups = groups ?? throw new ArgumentNullException(nameof(groups));
             ExternalIds = externalIds;
@@ -39,36 +38,13 @@ namespace SynapseWorld.Neuro.Logic
 
         public int CellCount => Cells.Count;
 
-        public int[] StrongestPartner => _strongest ??= Strongest(Chemical);
+        public int[] StrongestPartner { get; }
 
-        public void TakeChemical(out int[] rowStart, out int[] targets, out int[] weights)
+        public void TakeChemical(out int[] rowStart, out int[] packed)
         {
-            _strongest ??= Strongest(Chemical);
             rowStart = Chemical.RowStart;
-            targets = Chemical.Targets;
-            weights = Chemical.Weights;
-            Chemical = new SynapseMatrix(new int[CellCount + 1], Array.Empty<int>(), Array.Empty<int>());
-        }
-
-        private static int[] Strongest(ISynapseMatrix chemical)
-        {
-            var strongest = new int[chemical.RowCount];
-            for (var pre = 0; pre < strongest.Length; pre++)
-            {
-                var best = -1;
-                var most = 0;
-                for (var k = chemical.RowStart[pre]; k < chemical.RowStart[pre + 1]; k++)
-                {
-                    var weight = Math.Abs(chemical.Weights[k]);
-                    if (weight <= most) continue;
-                    most = weight;
-                    best = chemical.Targets[k];
-                }
-
-                strongest[pre] = best;
-            }
-
-            return strongest;
+            packed = Chemical.Packed;
+            Chemical = new SynapseMatrix(new int[CellCount + 1], Array.Empty<int>());
         }
 
         public int[] Group(string name)

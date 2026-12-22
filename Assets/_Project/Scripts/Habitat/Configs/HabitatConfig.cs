@@ -14,6 +14,8 @@ namespace SynapseWorld.Habitat.Configs
         [SerializeField, Min(1f)] private float _poolDepth = 22f;
         [SerializeField, Min(0f)] private float _waterBelowGround = 4f;
         [SerializeField] private int _seed = 20241214;
+        [Tooltip("How the loose things lie once they have fallen. The editor writes it anew when the tank has changed.")]
+        [SerializeField] private RestingPlaces _restingPlaces;
 
         [Header("Air field")]
         [SerializeField, Min(2f)] private float _airCell = 7f;
@@ -72,6 +74,8 @@ namespace SynapseWorld.Habitat.Configs
         public float WaterBelowGround => _waterBelowGround;
 
         public int Seed => _seed;
+
+        public RestingPlaces RestingPlaces => _restingPlaces;
 
         public float AirCell => _airCell;
 

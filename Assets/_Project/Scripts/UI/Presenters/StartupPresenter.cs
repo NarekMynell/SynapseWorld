@@ -15,6 +15,7 @@ namespace SynapseWorld.UI.Presenters
         private VisualElement _overlay, _fill;
         private Label _stage;
         private IDisposable _subscription;
+        private bool _done;
 
         public StartupPresenter(IUiLayout layout, ISubscriber<StartupProgressed> progress)
         {
@@ -49,9 +50,12 @@ namespace SynapseWorld.UI.Presenters
 
         private void OnProgress(StartupProgressed message)
         {
+            // The rest of the animals come in while the panel is on its way out.
+            if (_done) return;
             _fill.style.width = Length.Percent(Mathf.Clamp01(message.Progress) * 100f);
             _stage.text = message.Stage;
-            if (message.Progress < 1f || _overlay.panel == null) return;
+            if (message.Progress < 1f) return;
+            _done = true;
             _overlay.style.opacity = 0f;
             _overlay.pickingMode = PickingMode.Ignore;
             _overlay.schedule.Execute(() => _overlay.RemoveFromHierarchy()).StartingIn(700);

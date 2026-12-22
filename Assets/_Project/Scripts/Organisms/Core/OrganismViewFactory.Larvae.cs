@@ -273,7 +273,8 @@ namespace SynapseWorld.Organisms.Core
         private static Mesh BuildPlatynereisCilia()
         {
             var cilia = new MeshAssembly();
-            var skin = MeshKit.Loft(MeshKit.Smooth(PlatynereisBody, 84), 48);
+            var body = MeshKit.Loft(MeshKit.Smooth(PlatynereisBody, 84), 48);
+            var skin = new RayTarget(body);
             var random = new System.Random(5);
             foreach (var (lift, length, fringe, cells) in PlatynereisBands)
             {
@@ -285,13 +286,13 @@ namespace SynapseWorld.Organisms.Core
                         var angle = (cell.x + (k / (rows - 1f) - 0.5f) * fringe) * Mathf.Deg2Rad;
                         var outward = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
                         var z = cell.y + ((float)random.NextDouble() - 0.5f) * 0.004f;
-                        if (!Surface(skin, new Vector3(0f, lift, z) + outward * 0.2f, -outward, out var root)) continue;
+                        if (!skin.TryHit(new Vector3(0f, lift, z) + outward * 0.2f, -outward, out var root)) continue;
                         cilia.AddHair(root - outward * 0.001f, (outward + Vector3.back * 0.5f).normalized, Vector3.back, length, 0.00055f, new Color(0f, Mathf.Repeat(angle / (Mathf.PI * 2f), 1f), 0f, 1f));
                     }
                 }
             }
 
-            skin.SafeDestroy();
+            body.SafeDestroy();
             var mesh = cilia.Build("Cilia");
             // Seven vertices to a hair: three at the root, three half-way, one at the tip.
             var colours = mesh.colors;

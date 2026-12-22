@@ -105,9 +105,10 @@ namespace SynapseWorld.Organisms.Core
             var skin = trunk.Build("Skin");
             var down = new HairCoat(520, 0.055f, 0.1f, 0.0042f, 41);
             down.Grow(trunk, skin, (p, n) => p.y > -0.28f || p.z < -0.5f, (p, n) => n * 0.55f + Vector3.back + Vector3.up * 0.1f);
+            var thorax = new RayTarget(skin);
             foreach (var (x, z, length) in ThoraxBristles)
             {
-                foreach (var side in new[] { -1f, 1f }) Bristle(trunk, skin, new Vector3(x * side, 2f, z), length, new Vector3(0.12f * side, 0.75f, -0.65f), Vector3.back + Vector3.down * 0.3f);
+                foreach (var side in new[] { -1f, 1f }) Bristle(trunk, thorax, new Vector3(x * side, 2f, z), length, new Vector3(0.12f * side, 0.75f, -0.65f), Vector3.back + Vector3.down * 0.3f);
             }
 
             skin.SafeDestroy();
@@ -139,9 +140,10 @@ namespace SynapseWorld.Organisms.Core
                 (p, n) => new Color(0.35f * Mathf.Clamp01(n.y) * Mathf.InverseLerp(0.25f, 0.05f, p.z), Mathf.InverseLerp(0.3f, 0.48f, p.z) * 0.5f, 0f, 1f));
             var skin = head.Build("Skin");
             new HairCoat(110, 0.035f, 0.07f, 0.0036f, 17).Grow(head, skin, (p, n) => true, (p, n) => n + Vector3.forward * 0.2f);
+            var scalp = new RayTarget(skin);
             foreach (var (x, z, length) in HeadBristles)
             {
-                foreach (var side in new[] { -1f, 1f }) Bristle(head, skin, new Vector3(x * side, 2f, z), length, new Vector3(0.2f * side, 1f, 0.15f), Vector3.back);
+                foreach (var side in new[] { -1f, 1f }) Bristle(head, scalp, new Vector3(x * side, 2f, z), length, new Vector3(0.2f * side, 1f, 0.15f), Vector3.back);
             }
 
             skin.SafeDestroy();
@@ -162,9 +164,10 @@ namespace SynapseWorld.Organisms.Core
         {
             var ocellus = MeshKit.Ellipsoid(Vector3.one * 0.022f, 10, 8);
             var ocelli = new MeshAssembly();
+            var skin = new RayTarget(head);
             foreach (var p in new[] { new Vector2(0f, 0.13f), new Vector2(-0.045f, 0.07f), new Vector2(0.045f, 0.07f) })
             {
-                if (Surface(head, new Vector3(p.x, 1f, p.y), Vector3.down, out var on)) ocelli.Add(ocellus, Matrix4x4.Translate(on));
+                if (skin.TryHit(new Vector3(p.x, 1f, p.y), Vector3.down, out var on)) ocelli.Add(ocellus, Matrix4x4.Translate(on));
             }
 
             ocellus.SafeDestroy();
@@ -226,37 +229,9 @@ namespace SynapseWorld.Organisms.Core
 
         private static Mesh Centred(Mesh part, Vector3 centre) => new MeshAssembly().Add(part, Matrix4x4.Translate(-centre), (p, n) => new Color(0f, 0f, 0f, 1f)).Build(part.name);
 
-        private static void Bristle(MeshAssembly onto, Mesh skin, Vector3 above, float length, Vector3 direction, Vector3 droop)
+        private static void Bristle(MeshAssembly onto, RayTarget skin, Vector3 above, float length, Vector3 direction, Vector3 droop)
         {
-            if (Surface(skin, above, Vector3.down, out var root)) onto.AddHair(root + Vector3.down * 0.01f, direction.normalized, droop, length, 0.0095f, Hair);
-        }
-
-        // Where a ray first meets a mesh. Only used while the bodies are built.
-        private static bool Surface(Mesh mesh, Vector3 from, Vector3 direction, out Vector3 point)
-        {
-            var vertices = mesh.vertices;
-            var triangles = mesh.triangles;
-            var nearest = float.MaxValue;
-            for (var i = 0; i < triangles.Length; i += 3)
-            {
-                var a = vertices[triangles[i]];
-                var ab = vertices[triangles[i + 1]] - a;
-                var ac = vertices[triangles[i + 2]] - a;
-                var p = Vector3.Cross(direction, ac);
-                var det = Vector3.Dot(ab, p);
-                if (Mathf.Abs(det) < 1e-12f) continue;
-                var t = from - a;
-                var u = Vector3.Dot(t, p) / det;
-                if (u < 0f || u > 1f) continue;
-                var q = Vector3.Cross(t, ab);
-                var v = Vector3.Dot(direction, q) / det;
-                if (v < 0f || u + v > 1f) continue;
-                var far = Vector3.Dot(ac, q) / det;
-                if (far > 0f && far < nearest) nearest = far;
-            }
-
-            point = nearest < float.MaxValue ? from + direction * nearest : from;
-            return nearest < float.MaxValue;
+            if (skin.TryHit(above, Vector3.down, out var root)) onto.AddHair(root + Vector3.down * 0.01f, direction.normalized, droop, length, 0.0095f, Hair);
         }
 
         private static float Band(float x, float middle, float width) => Mathf.Exp(-(x - middle) * (x - middle) / (2f * width * width));

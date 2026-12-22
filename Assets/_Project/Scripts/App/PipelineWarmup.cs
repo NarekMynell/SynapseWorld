@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -16,18 +17,21 @@ namespace SynapseWorld.App
 
         public PipelineWarmup(AppConfig config) => _pipelines = config.Pipelines;
 
-        public async UniTask MakeAsync(CancellationToken cancellation)
+        public async UniTask MakeAsync(IProgress<float> progress, CancellationToken cancellation)
         {
             // They are written down for one graphics interface, and a phone draws without multisampling: elsewhere
             // than where they were written down none of them would be used.
-            if (_pipelines == null || _pipelines.graphicsDeviceType != SystemInfo.graphicsDeviceType || Application.isMobilePlatform) return;
-            while (!_pipelines.isWarmedUp)
+            var usable = _pipelines != null && _pipelines.graphicsDeviceType == SystemInfo.graphicsDeviceType && !Application.isMobilePlatform;
+            while (usable && !_pipelines.isWarmedUp)
             {
                 var before = _pipelines.completedWarmupCount;
                 _pipelines.WarmUpProgressively(PerFrame).Complete();
-                if (_pipelines.completedWarmupCount == before) return;
+                if (_pipelines.completedWarmupCount == before) break;
+                progress?.Report((float)_pipelines.completedWarmupCount / _pipelines.totalGraphicsStateCount);
                 await UniTask.Yield(cancellation);
             }
+
+            progress?.Report(1f);
         }
     }
 }

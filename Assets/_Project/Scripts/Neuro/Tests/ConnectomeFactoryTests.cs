@@ -48,14 +48,51 @@ namespace SynapseWorld.Neuro.Tests
                 best = worm.Chemical.Targets[k];
             }
 
-            handover.TakeChemical(out var rowStart, out var targets, out var weights);
+            handover.TakeChemical(out var rowStart, out var packed);
 
-            Assert.That(targets.Length, Is.EqualTo(entries));
-            Assert.That(weights.Length, Is.EqualTo(entries));
+            Assert.That(packed.Length, Is.EqualTo(entries));
             Assert.That(rowStart[worm.CellCount], Is.EqualTo(entries));
             Assert.That(worm.Chemical.EntryCount, Is.Zero);
             Assert.That(worm.Chemical.RowCount, Is.EqualTo(worm.CellCount));
             Assert.That(handover.StrongestPartner[avbl], Is.EqualTo(best));
+        }
+
+        [Test]
+        public void ReadingInParts_GivesTheSameConnections()
+        {
+            var file = ConnectomeFiles.Read("celegans");
+            var whole = new ConnectomeFactory().Create(file);
+            var reading = new ConnectomeFactory().Begin();
+            IConnectome parts;
+            var steps = 1;
+            while ((parts = reading.Advance(file, 100)) == null) steps++;
+
+            Assert.That(steps, Is.GreaterThan(20));
+            Assert.That(parts.Chemical.RowStart, Is.EqualTo(whole.Chemical.RowStart));
+            Assert.That(parts.Chemical.Targets, Is.EqualTo(whole.Chemical.Targets));
+            Assert.That(parts.Chemical.Weights, Is.EqualTo(whole.Chemical.Weights));
+            Assert.That(parts.GapJunctions.Targets, Is.EqualTo(whole.GapJunctions.Targets));
+            Assert.That(parts.Morphology.PointCount, Is.EqualTo(whole.Morphology.PointCount));
+        }
+
+        [Test]
+        public void PackedConnections_KeepTargetsAndSigns()
+        {
+            var worm = ConnectomeFiles.Load("celegans").Chemical;
+
+            var unpacked = new SynapseMatrix(worm.RowStart, worm.Packed);
+
+            Assert.That(worm.Weights, Has.Some.Negative);
+            Assert.That(unpacked.Targets, Is.EqualTo(worm.Targets));
+            Assert.That(unpacked.Weights, Is.EqualTo(worm.Weights));
+            Assert.That(unpacked.EntryCount, Is.EqualTo(worm.EntryCount));
+        }
+
+        [Test]
+        public void AFileThatIsNoConnectome_IsRefused()
+        {
+            Assert.Throws<ConnectomeFormatException>(() => new ConnectomeFactory().Create(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
+            Assert.Throws<ConnectomeFormatException>(() => new ConnectomeFactory().Create(new byte[0]));
         }
 
         [Test]

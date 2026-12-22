@@ -6,6 +6,7 @@
         "SynapseWorld.Simulation",
         "SynapseWorld.Habitat",
         "SynapseWorld.Neuro",
+        "SynapseWorld.Neuro.Logic",
         "SynapseWorld.Organisms",
         "SynapseWorld.Interaction",
         "SynapseWorld.UI",

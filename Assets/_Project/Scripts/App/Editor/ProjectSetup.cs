@@ -128,6 +128,7 @@ namespace SynapseWorld.App.Editor
                 new Color(0.86f, 0.62f, 0.2f, 0.8f), Color.white, 1500f, 0f, 0f, 0.55f, 0f, 0f, 0f, 2.5f, new OdorEmission[0], 0f, 1f);
 
             var config = Asset<HabitatConfig>(Configs + "/Habitat/HabitatConfig.asset");
+            Set(config, "_restingPlaces", Asset<RestingPlaces>(Configs + "/Habitat/RestingPlaces.asset"));
             Set(config, "_natureShader", Shader("Nature"));
             Set(config, "_waterShader", Shader("Water"));
             Set(config, "_glassShader", Shader("Glass"));

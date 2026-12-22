@@ -10,7 +10,7 @@ namespace SynapseWorld.Neuro.Tests
             var cells = new CellTable(2, new string[0]);
             var chemical = new SynapseMatrix(new[] { 0, 1, 1 }, new[] { 1 }, new[] { weight });
             var empty = new SynapseMatrix(new[] { 0, 0, 0 }, new int[0], new int[0]);
-            return new Connectome(new ConnectomeMetadata(), cells, chemical, empty, new System.Collections.Generic.Dictionary<string, int[]>(), null, null);
+            return new Connectome(new ConnectomeMetadata(), cells, chemical, new[] { 1, -1 }, empty, new System.Collections.Generic.Dictionary<string, int[]>(), null, null);
         }
 
         [Test]

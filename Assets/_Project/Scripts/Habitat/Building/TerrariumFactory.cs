@@ -86,6 +86,7 @@ namespace SynapseWorld.Habitat.Building
             await _settling.SettleAsync(progress, cancellationToken);
             PlaceYeast();
             BakeReflections();
+            progress?.Report(1f);
         }
 
         public void Dispose()

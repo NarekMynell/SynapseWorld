@@ -19,7 +19,6 @@ namespace SynapseWorld.Neuro.Gpu
         private const int StimulusSlots = 8192;
         private const int UserMonitorSlots = 256;
         private const int GroupSize = 64;
-        private const int MaxSynapseCount = 8191;
         private const int MaxWindow = 31;
         private const int MaxAnimals = 8;
         private const int SpikeListStart = 2;
@@ -71,6 +70,7 @@ namespace SynapseWorld.Neuro.Gpu
         private readonly Queue<float> _readbackDurations = new Queue<float>();
         private readonly Vector4[] _noiseWeights = new Vector4[MaxAnimals / 4];
         private readonly float[] _backgroundLevels = new float[MaxAnimals];
+        private readonly bool[] _ratesDirty = new bool[MaxAnimals];
         private IConnectome _connectome;
         private SpikingNetworkSettings _settings;
         private IGpuBrainInstance[] _instances;
@@ -85,7 +85,6 @@ namespace SynapseWorld.Neuro.Gpu
         private long _step, _firstStep;
         private double _pending;
         private float _frameDuration;
-        private bool _ratesDirty;
         private bool _slotsDirty;
 
         // Kept, so that asking for the counts every frame makes no new delegate.
@@ -135,7 +134,7 @@ namespace SynapseWorld.Neuro.Gpu
             if (!(network is IGpuBrainInstance instance) || _instances == null) return;
             if (!ReferenceEquals(_instances[instance.Animal], instance)) return;
             Array.Clear(_rateStaging, instance.Animal * _drives, _drives);
-            _ratesDirty = true;
+            _ratesDirty[instance.Animal] = true;
             _instances[instance.Animal] = null;
         }
 
@@ -161,10 +160,11 @@ namespace SynapseWorld.Neuro.Gpu
                 _slotsDirty = false;
             }
 
-            if (_ratesDirty)
+            for (var animal = 0; animal < _instances.Length; animal++)
             {
-                _rates.SetData(_rateStaging);
-                _ratesDirty = false;
+                if (!_ratesDirty[animal]) continue;
+                _rates.SetData(_rateStaging, animal * _drives, animal * _drives, _drives);
+                _ratesDirty[animal] = false;
             }
 
             Record(steps);
@@ -182,7 +182,7 @@ namespace SynapseWorld.Neuro.Gpu
             var index = animal * _drives + slot;
             if (Mathf.Approximately(_rateStaging[index], hertz)) return;
             _rateStaging[index] = hertz;
-            _ratesDirty = true;
+            _ratesDirty[animal] = true;
         }
 
         // Gives a non-sensory cell a drive slot so it can be stimulated; returns -1 when the reserve is used up.
@@ -254,23 +254,17 @@ namespace SynapseWorld.Neuro.Gpu
             for (var i = 0; i < monitored.Count; i++) _monitorCells[i] = monitored[i];
             _rateStaging = new float[animals * _drives];
 
-            // The connections go to the graphics card and stay only there: a connectome that can hand them over does,
-            // and they are packed where they lie instead of in a second copy.
-            int[] rowStart, edges, weights;
+            // The connections go to the graphics card and stay only there: a connectome that can hand them over does.
+            int[] rowStart, edges;
             if (connectome is ISynapseHandover wiring)
             {
-                wiring.TakeChemical(out rowStart, out edges, out weights);
+                wiring.TakeChemical(out rowStart, out edges);
             }
             else
             {
                 rowStart = connectome.Chemical.RowStart;
-                edges = (int[])connectome.Chemical.Targets.Clone();
-                weights = connectome.Chemical.Weights;
+                edges = connectome.Chemical.Packed;
             }
-
-            // Each connection as the shader reads it: its signed count of synapses above the cell it ends on.
-            for (var k = 0; k < edges.Length; k++)
-                edges[k] = (int)(((uint)Mathf.Clamp(weights[k], -MaxSynapseCount, MaxSynapseCount) << 18) | (uint)edges[k]);
 
             _rowStart = Buffer(rowStart.Length, sizeof(uint));
             _rowStart.SetData(rowStart);
@@ -280,14 +274,13 @@ namespace SynapseWorld.Neuro.Gpu
             _cellSlots.SetData(_slots);
             _rates = Buffer(_rateStaging.Length, sizeof(float));
             _rates.SetData(_rateStaging);
+            // Emptied for each animal that comes, not here for all there may be: a hundred megabytes of zeros.
             _state = Buffer(animals * _cells, sizeof(float) * 4);
             _inputRing = Buffer(animals * _ring * _cells, sizeof(int));
             _spikes = Buffer(SpikeListStart + 2 * _config.SpikeCapacity, sizeof(uint));
             _monitorCounts = Buffer(animals * _monitors, sizeof(uint));
             _spikes.SetData(new uint[SpikeListStart]);
             _monitorCounts.SetData(new uint[animals * _monitors]);
-            ClearBuffer(_state, animals * _cells * 4);
-            ClearBuffer(_inputRing, animals * _ring * _cells);
 
             var shader = _config.SpikingBrain;
             _integrate = shader.FindKernel("Integrate");
@@ -402,14 +395,7 @@ namespace SynapseWorld.Neuro.Gpu
             _inputRing.SetData(ring, 0, animal * _ring * _cells, _ring * _cells);
             ring.Dispose();
             Array.Clear(_rateStaging, animal * _drives, _drives);
-            _ratesDirty = true;
-        }
-
-        private static void ClearBuffer(GraphicsBuffer buffer, int words)
-        {
-            var zeros = new NativeArray<int>(words, Allocator.Persistent);
-            buffer.SetData(zeros);
-            zeros.Dispose();
+            _ratesDirty[animal] = true;
         }
 
         private static GraphicsBuffer Buffer(int count, int stride) => new GraphicsBuffer(GraphicsBuffer.Target.Structured, Mathf.Max(1, count), stride);

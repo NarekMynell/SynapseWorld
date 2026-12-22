@@ -8,6 +8,9 @@ namespace SynapseWorld.Neuro.Logic
 
         int[] Weights { get; }
 
+        // Target and weight of each entry in one word (PackedSynapse).
+        int[] Packed { get; }
+
         int EntryCount { get; }
 
         int RowCount { get; }
