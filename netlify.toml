@@ -12,9 +12,15 @@
 [[headers]]
   for = "/Build/*"
   [headers.values]
-    Cache-Control = "public, max-age=600, must-revalidate"
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Packed by the build: a browser told so unpacks them itself, three times as fast as the loader does.
+[[headers]]
+  for = "/Build/*.unityweb"
+  [headers.values]
+    Content-Encoding = "br"
 
 [[headers]]
   for = "/StreamingAssets/*"
   [headers.values]
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "public, max-age=0, must-revalidate"

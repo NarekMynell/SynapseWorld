@@ -55,6 +55,8 @@ namespace SynapseWorld.Neuro
             var url = Path.Combine(Application.streamingAssetsPath, "Connectomes", file + ".cnx").Replace('\\', '/');
             if (!url.Contains("://")) url = "file://" + url;
             using var request = UnityWebRequest.Get(url);
+            // A browser that keeps the file is to ask whether it is still the same: no animal runs on an older wiring.
+            request.SetRequestHeader("Cache-Control", "max-age=0");
             await request.SendWebRequest().ToUniTask(progress, cancellationToken: cancellationToken);
             if (request.result != UnityWebRequest.Result.Success) throw new IOException($"Could not load connectome '{file}': {request.error}");
             // Read where it was downloaded to, without a copy: the memory of a browser's page grows for it and never shrinks.

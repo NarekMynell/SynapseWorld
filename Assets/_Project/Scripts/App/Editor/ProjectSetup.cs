@@ -282,7 +282,10 @@ namespace SynapseWorld.App.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.WebGPU });
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
-            PlayerSettings.WebGL.dataCaching = true;
+            // Named by their content, the files of one build never meet those of another in a browser that keeps them. The
+            // player keeps none itself: it would wait for the browser's storage before it starts.
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            PlayerSettings.WebGL.dataCaching = false;
             // Null and bounds checks stay in the player, so a fault is an error in the console and not a corrupted heap;
             // the loops that are proven carry Il2CppSetOption instead.
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
