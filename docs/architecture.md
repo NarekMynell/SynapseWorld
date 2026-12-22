@@ -64,6 +64,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Simulation | Pause and speed | `ISimulationControl` | `SimulationClock` | UI |
 | Simulation | A system advanced every frame | `ISimulationStep` | habitat fields, organism phases, GPU brains | `SimulationClock` |
 | Simulation | Work reporting that it lags | `ISimulationLoad` | `GpuBrainCluster` | `SimulationClock` |
+| Simulation | How much simulated time a frame can pay for | `ISimulationPace` | `SimulationPace` | `SimulationClock` |
 | Habitat | Tank geometry, ground and pool | `IHabitatLayout` | `HabitatLayout` | organisms, interaction, audio, fields |
 | Habitat | The solid world a body meets: colliders, small relief, the water surface | `ISurface` | `Surface` | organisms |
 | Habitat | Small solid relief drawn without colliders | `IReliefMap` | `ReliefMap` | `Surface`, terrarium builder |
@@ -119,6 +120,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Neuro | One animal on the GPU brain | `IGpuBrainInstance` | `GpuBrainInstance` | `GpuBrainCluster` |
 | Neuro | GPU brain services for an animal | `IGpuBrainHost` | `GpuBrainCluster` | `GpuBrainInstance` |
 | Neuro | Drawing the cell bodies and nerve fibres of a nervous system | `INervousSystemRenderer` | `NervousSystemRenderer` | UI |
+| Neuro | Where the cells and fibres of a connectome lie, on the graphics card for all its animals | `INerveAtlas` | `NervousSystemRenderer.Atlas` | `NervousSystemRenderer` |
 | Neuro | Something whose nervous system can be drawn | `INeuralDisplaySubject` | `Organism` | `NervousSystemRenderer` |
 | Organisms | An animal | `IOrganism` | `Organism` | interaction, UI, audio |
 | Organisms | An animal with its brain, body and view | `ILivingOrganism` | `Organism` | spawner, organism phases |
@@ -161,6 +163,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Interaction | Selection and hover | `ISelection` | `Selection` | UI, overlay |
 | Interaction | Turning, moving and zooming the view | `ICameraMotion` | `CameraRig` | camera input |
 | Interaction | Focus, depth of field, clipping and how far ambient occlusion is asked for | `ICameraLens` | `CameraLens` | camera rig |
+| Interaction | How finely the picture is drawn | `IPictureResolution` | `PictureResolution` | `PictureFitting` |
 | Interaction | Whether a press belongs to a thing, a tool or the view | `IPointerClaim` | `PointerController` | camera input |
 | Interaction | What is under the pointer | `IScenePicker` | `ScenePicker` | pointer controller |
 | Interaction | Using the armed tool on it | `IToolUse` | `ToolUse` | pointer controller |
@@ -173,6 +176,7 @@ from the drawn ground (21 um on average). It costs 21 ms to cook, once, against 
 | Interaction | Pointer over the interface | `IPointerBlocker` | `UiRoot` | camera, pointer |
 | Audio | Sound settings | `ISoundscape` | `Soundscape` | UI |
 | Audio | Audio sources | `IAudioSourceFactory` | `AudioSourceFactory` | `Soundscape` |
+| App | Making the pipelines of the picture while the tank is built | `IPipelineWarmup` | `PipelineWarmup` | `AppEntryPoint` |
 | UI | Document root | `IUiRoot` | `UiRoot` | `UiLayout` |
 | UI | Screen regions | `IUiLayout` | `UiLayout` | presenters |
 | UI | Nervous-system view switch | `INeuralView` | `NeuralViewPresenter` | presenters |

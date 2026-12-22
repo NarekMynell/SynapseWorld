@@ -61,10 +61,10 @@ float3 InWorld(float3 p)
     return lerp(here.xyz, next.xyz, part) + right * across.x + float3(0, across.y, 0);
 }
 
-// Size of a pixel at a place, mm.
+// Size of a pixel at a place, mm: one of those drawn, of which the screen can have more.
 float PixelAt(float3 world)
 {
-    return abs(TransformWorldToView(world).z) * 2.0 / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y);
+    return abs(TransformWorldToView(world).z) * 2.0 / (abs(UNITY_MATRIX_P._m11) * _ScaledScreenParams.y);
 }
 
 struct Varyings

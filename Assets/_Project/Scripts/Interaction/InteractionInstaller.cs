@@ -28,6 +28,8 @@ namespace SynapseWorld.Interaction
             builder.Register<PlacementUse>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<ICameraLens>(_ => new CameraLens(_camera, _volume), Lifetime.Singleton);
             builder.Register(r => new CameraRig(_config, _camera, r.Resolve<IOrganismRegistry>(), r.Resolve<IHabitatLayout>(), r.Resolve<ICameraLens>()), Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<PictureResolution>(Lifetime.Singleton).As<IPictureResolution>();
+            builder.RegisterEntryPoint<PictureFitting>();
             // The pointer decides whose the button is before the camera looks at it.
             builder.Register<PointerController>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<CameraInput>(Lifetime.Singleton).AsImplementedInterfaces();
