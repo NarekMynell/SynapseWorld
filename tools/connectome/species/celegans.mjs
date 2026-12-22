@@ -1,6 +1,9 @@
 // Caenorhabditis elegans hermaphrodite: 302 neurons and 95 body-wall muscles.
 // Wiring: Cook et al. 2019. Synaptic signs: Fenyves et al. 2020 (NT + receptor expression, then NT-only),
-// except the touch receptors' chemical output inside the tap withdrawal circuit, which follows Wicks et al. 1996.
+// except the touch receptors' chemical output inside the tap withdrawal circuit, which follows Wicks et al. 1996,
+// AWA, whose transmitter was found later (Wang C et al. 2024), glutamate onto AIA (Dobosiewicz et al. 2019) and the
+// synapses of ASEL onto its first interneurons (Wang L et al. 2017), which were measured, and dopamine between
+// dopaminergic cells, which meets their autoreceptor (Suo et al. 2003).
 // Positions and neurite morphology: OpenWorm c302 / CElegansNeuroML.
 import { readFileSync, readdirSync } from 'node:fs';
 import * as XLSX from 'xlsx';
@@ -25,6 +28,30 @@ export function canonicalName(name) {
 // chemical synapses of ALM, AVM and PLM inhibitory within this circuit. Only those synapses are overridden.
 const TOUCH_RECEPTORS = /^(ALM[LR]|AVM|PLM[LR])$/;
 const TAP_CIRCUIT_TARGETS = /^(AVA[LR]|AVB[LR]|AVD[LR]|PVC[LR]|DVA|PVD[LR])$/;
+
+// Transmitters found after the table of Fenyves et al. was compiled: AWA carries the vesicular acetylcholine
+// transporter (reporter allele of unc-17; Wang C et al. 2024). Its synapses take their sign by the rule of Fenyves et
+// al. from the receptors of the cell they end on, which makes them inhibitory onto AIZ: AIZ carries only
+// acetylcholine-gated chloride channels, the ones through which AIY inhibits it (Li et al. 2014).
+const LATER_TRANSMITTERS = { AWAL: 'ACh', AWAR: 'ACh' };
+
+// Glutamate hyperpolarises AIA, and the glutamatergic sensory neurons hold it down (Dobosiewicz, Liu & Bargmann
+// 2019). AIA carries glutamate receptors of both polarities, which leaves the prediction undecided.
+const GLUTAMATE_INHIBITS = /^AIA[LR]$/;
+
+// The salt neuron that answers a rise, ASEL, excites AIY and AIA and inhibits AIB when it is lit (Wang L et al. 2017);
+// onto AIB its glutamate opens chloride channels, while that of ASER, the one that answers a fall, excites it (Kuramochi
+// & Doi 2019). Receptor expression cannot tell the two neurons apart: it predicts the opposite onto AIY and AIB, with
+// which a worm turns back from every rise of salt.
+const ASEL_ONTO = [[/^AI[AY][LR]$/, 1], [/^AIB[LR]$/, -1]];
+
+// The eight dopaminergic cells (Sulston, Dew & Brenner 1975), which the table of Fenyves et al., made for glutamate,
+// acetylcholine and GABA, leaves without a transmitter.
+const DOPAMINERGIC = ['CEPDL', 'CEPDR', 'CEPVL', 'CEPVR', 'ADEL', 'ADER', 'PDEL', 'PDER'];
+
+// Every dopaminergic cell carries the D2-like receptor DOP-2, which inhibits (Suo, Sasagawa & Ishiura 2003): dopamine
+// from one of them holds another down. No fast receptor for dopamine is known, so the default would make these cells
+// excite each other, and a pair with little other input then keeps itself active for good.
 
 const TRANSMITTERS = {
   ACh: Transmitter.Acetylcholine, Glu: Transmitter.Glutamate, GABA: Transmitter.GABA, DA: Transmitter.Dopamine,
@@ -85,6 +112,12 @@ export function readShared(cache) {
 
   const ntRows = sheetRows(`${cache}/celegans/fenyves/s003`, '1. NT expr');
   const dominantNt = new Map(ntRows.slice(1).filter(r => r[0]).map(r => [canonicalName(String(r[0]).trim()), String(r[1] ?? '').trim()]));
+  for (const [name, nt] of Object.entries(LATER_TRANSMITTERS)) dominantNt.set(name, nt);
+  for (const name of DOPAMINERGIC) if (!dominantNt.get(name)) dominantNt.set(name, 'DA');
+
+  // Ionotropic receptor genes of each cell by transmitter and polarity, as Fenyves et al. grouped them.
+  const receptorRows = sheetRows(`${cache}/celegans/fenyves/s003`, '4. Receptor type expression ');
+  const receptors = new Map(receptorRows.slice(2).filter(r => r[0]).map(r => [canonicalName(String(r[0]).trim()), { Glu: [r[1], r[2]], ACh: [r[3], r[4]], GABA: [r[5], r[6]] }]));
 
   // Predicted polarity per connection: NT+receptor first, NT-only second.
   const signs = new Map();
@@ -101,18 +134,35 @@ export function readShared(cache) {
     if (!signs.has(key) && (polarity === '+' || polarity === '-')) signs.set(key, polarity === '+' ? 1 : -1);
   }
 
+  // A cell whose transmitter was found later has no row in their prediction: the same rule is applied here, a sign
+  // where the target carries receptors of one polarity only for that transmitter.
+  const predict = (pre, post) => {
+    const known = signs.get(`${pre}>${post}`);
+    if (known !== undefined || !LATER_TRANSMITTERS[pre]) return known;
+    const [positive, negative] = receptors.get(post)?.[LATER_TRANSMITTERS[pre]] ?? [0, 0];
+    return positive > 0 && !negative ? 1 : negative > 0 && !positive ? -1 : undefined;
+  };
+
   const transmitterOf = name => classify(name) === NeuronClass.Muscle ? Transmitter.Unknown : TRANSMITTERS[dominantNt.get(name)] ?? Transmitter.Unknown;
   const frame = { axis: 'z', headZ: toBody([0, headY, 0]).z, tailZ: toBody([0, tailY, 0]).z };
-  return { cells, toBody, signs, transmitterOf, frame };
+  return { cells, toBody, signs: { predict }, transmitterOf, frame };
 }
 
 // The sign a connection has in the simulation: predicted where a prediction exists, else from the transmitter; the touch
-// receptors act on the opposing command pathway as inhibitors (see above).
-export function signOf(pre, post, transmitter, signs) {
-  const predicted = signs.get(`${pre}>${post}`);
+// receptors act on the opposing command pathway as inhibitors, ASEL acts on its interneurons as measured, other glutamate
+// inhibits AIA, and dopamine inhibits the cells that release it (see above).
+export function signOf(pre, post, transmitter, signs, target) {
+  const predicted = signs.predict(pre, post);
   const sign = predicted ?? (transmitter === Transmitter.GABA ? -1 : 1);
+  const lit = pre === 'ASEL' ? ASEL_ONTO.find(([cell]) => cell.test(post))?.[1] : undefined;
+  if (lit) return { sign: lit, predicted: true, turned: false, measured: false, autoreceptor: false, salt: lit !== sign };
   const opposing = TOUCH_RECEPTORS.test(pre) && TAP_CIRCUIT_TARGETS.test(post);
-  return { sign: opposing ? -1 : sign, predicted: predicted !== undefined, turned: opposing && sign > 0 };
+  const measured = transmitter === Transmitter.Glutamate && GLUTAMATE_INHIBITS.test(post);
+  const autoreceptor = transmitter === Transmitter.Dopamine && target === Transmitter.Dopamine;
+  return {
+    sign: opposing || measured || autoreceptor ? -1 : sign, predicted: predicted !== undefined || measured || autoreceptor,
+    turned: opposing && sign > 0, measured: measured && sign > 0, autoreceptor, salt: false,
+  };
 }
 
 export function describe(name) {
@@ -133,6 +183,13 @@ export function buildCelegans(cache) {
       'Fenyves BG et al. (2020) Synaptic polarity and sign-balance prediction using gene expression data in the C. elegans chemical synapse neuronal connectome network. PLoS Comput Biol 16:e1007974',
       'Wicks SR, Roehrig CJ, Rankin CH (1996) A dynamic network simulation of the nematode tap withdrawal circuit: predictions concerning synaptic function using behavioral criteria. J Neurosci 16:4017-4031',
       'Chalfie M et al. (1985) The neural circuit for touch sensitivity in Caenorhabditis elegans. J Neurosci 5:956-964',
+      'Wang C et al. (2024) A neurotransmitter atlas of C. elegans males and hermaphrodites. eLife 13:RP95402',
+      'Dobosiewicz M, Liu Q, Bargmann CI (2019) Reliability of an interneuron response depends on an integrated sensory state. eLife 8:e50566',
+      'Wang L et al. (2017) A gustatory neural circuit of Caenorhabditis elegans generates memory-dependent behaviors in Na+ chemotaxis. J Neurosci 37:2097-2111',
+      'Kuramochi M, Doi M (2019) An excitatory/inhibitory switch from asymmetric sensory neurons defines postsynaptic tuning for a rapid response to NaCl in Caenorhabditis elegans. Front Mol Neurosci 11:484',
+      'Li Z, Liu J, Zheng M, Xu XZS (2014) Encoding of both analog- and digital-like behavioral outputs by one C. elegans interneuron. Cell 159:751-765',
+      'Sulston J, Dew M, Brenner S (1975) Dopaminergic neurons in the nematode Caenorhabditis elegans. J Comp Neurol 163:215-226',
+      'Suo S, Sasagawa N, Ishiura S (2003) Cloning and characterization of a Caenorhabditis elegans D2-like dopamine receptor. J Neurochem 86:869-878',
       'Gleeson P et al. (2018) c302: a multiscale framework for modelling the nervous system of C. elegans. Phil Trans R Soc B 373:20170379',
     ],
   });
@@ -144,6 +201,9 @@ export function buildCelegans(cache) {
 
   let unsigned = 0;
   let touchCircuitEdges = 0, touchCircuitSynapses = 0;
+  let glutamateOntoAiaEdges = 0, glutamateOntoAiaSynapses = 0;
+  let autoreceptorEdges = 0, autoreceptorSynapses = 0;
+  let saltEdges = 0, saltSynapses = 0;
   const edges = readFileSync(`${cache}/celegans/herm_full_edgelist.csv`, 'utf8').split(/\r?\n/).slice(1).filter(Boolean);
   for (const line of edges) {
     const [rawPre, rawPost, rawWeight, type] = line.split(',').map(s => s.trim());
@@ -153,15 +213,23 @@ export function buildCelegans(cache) {
     const a = builder.indexOf(pre), b = builder.indexOf(post);
     if (type === 'electrical') { builder.addGap(a, b, weight); continue; }
 
-    const { sign, predicted, turned } = signOf(pre, post, builder.neurons[a].nt, signs);
+    const { sign, predicted, turned, measured, autoreceptor, salt } = signOf(pre, post, builder.neurons[a].nt, signs, builder.neurons[b].nt);
     if (!predicted) unsigned++;
     if (turned) { touchCircuitEdges++; touchCircuitSynapses += weight; }
+    if (measured) { glutamateOntoAiaEdges++; glutamateOntoAiaSynapses += weight; }
+    if (autoreceptor) { autoreceptorEdges++; autoreceptorSynapses += weight; }
+    if (salt) { saltEdges++; saltSynapses += weight; }
     builder.addChemical(a, b, sign * weight);
   }
 
   builder.morphology = cells.map(cell => readMorphology(cache, cell.name, toBody));
   addGroups(builder);
-  builder.meta.notes = { chemicalWithoutPredictedSign: unsigned, touchCircuitEdgesMadeInhibitory: touchCircuitEdges, touchCircuitSynapsesMadeInhibitory: touchCircuitSynapses };
+  builder.meta.notes = {
+    chemicalWithoutPredictedSign: unsigned, touchCircuitEdgesMadeInhibitory: touchCircuitEdges, touchCircuitSynapsesMadeInhibitory: touchCircuitSynapses,
+    glutamateOntoAiaEdgesMadeInhibitory: glutamateOntoAiaEdges, glutamateOntoAiaSynapsesMadeInhibitory: glutamateOntoAiaSynapses,
+    dopamineAutoreceptorEdges: autoreceptorEdges, dopamineAutoreceptorSynapses: autoreceptorSynapses,
+    aselEdgesTurnedAsMeasured: saltEdges, aselSynapsesTurnedAsMeasured: saltSynapses,
+  };
   return builder;
 }
 

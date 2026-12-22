@@ -80,6 +80,11 @@ export function buildCelegansMale(cache) {
       'Fenyves BG et al. (2020) Synaptic polarity and sign-balance prediction using gene expression data in the C. elegans chemical synapse neuronal connectome network. PLoS Comput Biol 16:e1007974',
       'Gendrel M, Atlas EG, Hobert O (2016) A cellular and regulatory map of the GABAergic nervous system of C. elegans. eLife 5:e17686',
       'Serrano-Saiz E et al. (2017) A neurotransmitter atlas of the Caenorhabditis elegans male nervous system reveals sexually dimorphic neurotransmitter usage. Genetics 206:1251-1269',
+      'Wang C et al. (2024) A neurotransmitter atlas of C. elegans males and hermaphrodites. eLife 13:RP95402',
+      'Dobosiewicz M, Liu Q, Bargmann CI (2019) Reliability of an interneuron response depends on an integrated sensory state. eLife 8:e50566',
+      'Wang L et al. (2017) A gustatory neural circuit of Caenorhabditis elegans generates memory-dependent behaviors in Na+ chemotaxis. J Neurosci 37:2097-2111',
+      'Kuramochi M, Doi M (2019) An excitatory/inhibitory switch from asymmetric sensory neurons defines postsynaptic tuning for a rapid response to NaCl in Caenorhabditis elegans. Front Mol Neurosci 11:484',
+      'Suo S, Sasagawa N, Ishiura S (2003) Cloning and characterization of a Caenorhabditis elegans D2-like dopamine receptor. J Neurochem 86:869-878',
     ],
   });
 
@@ -102,9 +107,10 @@ export function buildCelegansMale(cache) {
     const pre = canonicalName(rawPre), post = canonicalName(rawPost);
     if (!builder.byName.has(pre) || !builder.byName.has(post)) continue;
     const a = builder.indexOf(pre);
-    const { sign, predicted } = signOf(pre, post, builder.neurons[a].nt, signs);
+    const b = builder.indexOf(post);
+    const { sign, predicted } = signOf(pre, post, builder.neurons[a].nt, signs, builder.neurons[b].nt);
     if (!predicted) unsigned++;
-    builder.addChemical(a, builder.indexOf(post), sign * weight);
+    builder.addChemical(a, b, sign * weight);
   }
   for (const [rawPre, rawPost, weight] of electrical) {
     const pre = canonicalName(rawPre), post = canonicalName(rawPost);

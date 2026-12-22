@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-16",
+  "generated": "2026-12-22",
   "sources": [
     {
       "file": "celegans/herm_full_edgelist.csv",
@@ -90,16 +90,16 @@
   "species": {
     "celegans": {
       "file": "celegans.cnx",
-      "bytes": 213878,
-      "sha256": "d84946000b7ec1bbce8778ba20aae51bf6112566c736ac70495b97445258b6be",
+      "bytes": 215108,
+      "sha256": "1883abc8bbe911ed45c2d095241a362e0083dea7bc79253fd107e8210a193c46",
       "neurons": 397,
       "chemicalEdges": 4562,
       "gapEntries": 2358
     },
     "celegans-male": {
       "file": "celegans-male.cnx",
-      "bytes": 215587,
-      "sha256": "6fa8735dd5a9e270fb985bf8ce8729a8cf5992c4a76a973544d5d6b759124992",
+      "bytes": 216332,
+      "sha256": "2cfc5da25815be28265f4f2990759fa3eb86ccec161bf7e4b047101fb40c9c76",
       "neurons": 514,
       "chemicalEdges": 5114,
       "gapEntries": 3062
