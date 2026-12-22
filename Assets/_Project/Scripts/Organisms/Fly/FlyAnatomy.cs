@@ -12,6 +12,9 @@ namespace SynapseWorld.Organisms.Fly
         private static readonly float[] Tibiae = { 0.518f, 0.667f, 0.684f };
         private static readonly float[] Tarsi = { 0.674f, 0.715f, 0.8f };
 
+        // Coxa, femur, tibia and tarsus of each leg.
+        public const int LegSegments = 4 * 6;
+
         // Half the width of thorax and abdomen, mm.
         public const float BodyGirth = 0.5f;
 

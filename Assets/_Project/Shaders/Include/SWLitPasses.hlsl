@@ -70,7 +70,8 @@ Varyings SWBuildVaryings(Attributes input)
     output.positionCS = TransformWorldToHClip(output.positionWS);
     output.uv = input.uv;
     output.color = input.color;
-    output.positionOS = positionOS;
+    // At rest: what is drawn on a body goes with it when it bends.
+    output.positionOS = input.positionOS.xyz;
     output.instanceColor = instanceColor;
     output.instanceParams = instanceParams;
     return output;

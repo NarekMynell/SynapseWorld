@@ -5,6 +5,7 @@ using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Fly;
 using SynapseWorld.Organisms.Views;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace SynapseWorld.Organisms.Core
 {
@@ -56,14 +57,9 @@ namespace SynapseWorld.Organisms.Core
                 Part(head, "Eye", eye, _materials.FlyEye, at, Quaternion.identity).localScale = mirror;
             }
 
-            var ocellus = Shared("fly-ocellus", () => MeshKit.Ellipsoid(Vector3.one * 0.022f, 10, 8));
-            foreach (var p in new[] { new Vector2(0f, 0.13f), new Vector2(-0.045f, 0.07f), new Vector2(0.045f, 0.07f) })
-            {
-                if (Surface(headMesh, new Vector3(p.x, 1f, p.y), Vector3.down, out var on)) Part(head, "Ocellus", ocellus, _materials.FlyEye, on, Quaternion.identity, false);
-            }
-
-            var rostrum = Part(head, "Rostrum", Shared("fly-rostrum", () => Soft(parts.Part("Rostrum"))), _materials.FlyThorax, new Vector3(0f, -0.274f, 0.43f), Quaternion.identity);
-            var haustellum = Part(rostrum, "Haustellum", Shared("fly-haustellum", () => Soft(parts.Part("Haustellum"))), _materials.FlyThorax,
+            Part(head, "Ocelli", Shared("fly-ocelli", () => BuildOcelli(headMesh)), _materials.FlyEye, Vector3.zero, Quaternion.identity, false);
+            var rostrum = Part(head, "Rostrum", Shared("fly-rostrum", () => Soft(parts.Part("Rostrum"), new Vector3(0f, -0.01f, -0.185f), new Vector3(0.13f, 0.12f, 0.23f))), _materials.FlyThorax, new Vector3(0f, -0.274f, 0.43f), Quaternion.identity);
+            var haustellum = Part(rostrum, "Haustellum", Shared("fly-haustellum", () => Soft(parts.Part("Haustellum"), new Vector3(0f, -0.085f, 0.11f), new Vector3(0.085f, 0.075f, 0.18f))), _materials.FlyThorax,
                 new Vector3(0f, -0.0196f, -0.371f), Quaternion.identity);
 
             var hinge = FlyAnatomy.ScanOrigin + new Vector3(0.36f, 0.12f, -0.66f);
@@ -71,10 +67,7 @@ namespace SynapseWorld.Organisms.Core
                 Quaternion.identity, false);
             var rightWing = Part(body, "Wing R", Shared("fly-wing-r", () => FlyWing.Build(true)), _materials.Wing, hinge, Quaternion.identity, false);
 
-            var coxae = Legs(body, parts, "Coxa", 0f);
-            var femurs = Legs(body, parts, "Femur", 0.12f);
-            var tibiae = Legs(body, parts, "Tibia", 0.15f);
-            var tarsi = Legs(body, parts, "Tarsus", 0.45f);
+            var legs = Part(body, "Legs", Shared("fly-legs", () => BuildLegs(parts)), _materials.FlyLeg, Vector3.zero, Quaternion.identity).GetComponent<Renderer>();
 
             var hitbox = go.AddComponent<CapsuleCollider>();
             hitbox.radius = 0.6f;
@@ -83,22 +76,8 @@ namespace SynapseWorld.Organisms.Core
             hitbox.center = new Vector3(0f, 0f, -0.35f);
             hitbox.isTrigger = true;
             var view = go.AddComponent<FlyView>();
-            view.Bind(pose, coxae, femurs, tibiae, tarsi, leftWing, rightWing, rostrum, haustellum, hitbox);
+            view.Bind(pose, legs, leftWing, rightWing, rostrum, haustellum, hitbox);
             return view;
-        }
-
-        private Transform[] Legs(Transform body, BodyMeshes parts, string name, float darkness)
-        {
-            var legs = new Transform[6];
-            for (var leg = 0; leg < legs.Length; leg++)
-            {
-                var part = name + "FMH"[leg % 3];
-                var right = leg >= 3;
-                var mesh = Shared($"fly-{part}-{(right ? "r" : "l")}", () => BuildLegPart(parts.Part(part), right, darkness));
-                legs[leg] = Part(body, name, mesh, _materials.FlyLeg, Vector3.zero, Quaternion.identity);
-            }
-
-            return legs;
         }
 
         // Thorax, abdomen and halteres.
@@ -179,6 +158,49 @@ namespace SynapseWorld.Organisms.Core
             return head.Build("Head");
         }
 
+        private static Mesh BuildOcelli(Mesh head)
+        {
+            var ocellus = MeshKit.Ellipsoid(Vector3.one * 0.022f, 10, 8);
+            var ocelli = new MeshAssembly();
+            foreach (var p in new[] { new Vector2(0f, 0.13f), new Vector2(-0.045f, 0.07f), new Vector2(0.045f, 0.07f) })
+            {
+                if (Surface(head, new Vector3(p.x, 1f, p.y), Vector3.down, out var on)) ocelli.Add(ocellus, Matrix4x4.Translate(on));
+            }
+
+            ocellus.SafeDestroy();
+            return ocelli.Build("Ocelli");
+        }
+
+        // All six legs in one mesh, each segment in its own frame; the view says where the segments are.
+        private static Mesh BuildLegs(BodyMeshes parts)
+        {
+            var kinds = new[] { ("Coxa", 0f), ("Femur", 0.12f), ("Tibia", 0.15f), ("Tarsus", 0.45f) };
+            var segments = new CombineInstance[FlyAnatomy.LegSegments];
+            var vertices = 0;
+            for (var i = 0; i < segments.Length; i++)
+            {
+                var (name, darkness) = kinds[i / 6];
+                var leg = i % 6;
+                segments[i].mesh = BuildLegPart(parts.Part(name + "FMH"[leg % 3]), leg >= 3, darkness);
+                vertices += segments[i].mesh.vertexCount;
+            }
+
+            var legs = new Mesh { name = "Legs", indexFormat = vertices > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            legs.CombineMeshes(segments, true, false);
+            var colours = legs.colors;
+            var vertex = 0;
+            for (var i = 0; i < segments.Length; i++)
+            {
+                for (var last = vertex + segments[i].mesh.vertexCount; vertex < last; vertex++) colours[vertex].b = i / 255f;
+                segments[i].mesh.SafeDestroy();
+            }
+
+            legs.colors = colours;
+            // However the fly stands, its feet are within reach of its middle.
+            legs.bounds = new Bounds(Vector3.zero, Vector3.one * 5.6f);
+            return legs;
+        }
+
         // Darker toward the foot, with a dark ring at the lower joint.
         private static Mesh BuildLegPart(Mesh part, bool right, float darkness)
         {
@@ -191,7 +213,16 @@ namespace SynapseWorld.Organisms.Core
             return leg.Build(part.name);
         }
 
-        private static Mesh Soft(Mesh part) => new MeshAssembly().Add(part, Matrix4x4.identity, (p, n) => new Color(0f, 0.7f, 0f, 1f)).Build(part.name);
+        // A piece of the proboscis. The scan is of a dried animal with the proboscis folded away, and of the soft skin that
+        // joins its pieces only shreds are left: the flesh inside is put back, or they would hang in the air when it is out.
+        private static Mesh Soft(Mesh part, Vector3 middle, Vector3 flesh)
+        {
+            var inside = MeshKit.Ellipsoid(flesh, 18, 14);
+            Color Pale(Vector3 p, Vector3 n) => new Color(0f, 0.7f, 0f, 1f);
+            var piece = new MeshAssembly().Add(part, Matrix4x4.identity, Pale).Add(inside, Matrix4x4.Translate(middle), Pale).Build(part.name);
+            inside.SafeDestroy();
+            return piece;
+        }
 
         private static Mesh Centred(Mesh part, Vector3 centre) => new MeshAssembly().Add(part, Matrix4x4.Translate(-centre), (p, n) => new Color(0f, 0f, 0f, 1f)).Build(part.name);
 

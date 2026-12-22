@@ -14,12 +14,9 @@ namespace SynapseWorld.Organisms.Views
     public sealed class FlyView : MonoBehaviour, IOrganismView
     {
         private const float WingbeatShown = 34f;
+        private static readonly int PartsId = Shader.PropertyToID("_Parts");
 
         private IFlyPose _pose;
-        private Transform[] _coxae;
-        private Transform[] _femurs;
-        private Transform[] _tibiae;
-        private Transform[] _tarsi;
         private Transform _leftWing;
         private Transform _rightWing;
         private Transform _rostrum;
@@ -27,17 +24,18 @@ namespace SynapseWorld.Organisms.Views
         private Collider _collider;
 
         private MeshFilter[] _parts;
+        private Renderer _legs;
+        // Where each segment of the legs is in the frame of the body; see SWParts.hlsl. Coxae first, tarsi last.
+        private readonly Vector4[] _segments = new Vector4[FlyAnatomy.LegSegments * 3];
+        private MaterialPropertyBlock _look;
 
         public Collider Collider => _collider;
 
-        public void Bind(IFlyPose pose, Transform[] coxae, Transform[] femurs, Transform[] tibiae, Transform[] tarsi, Transform leftWing, Transform rightWing,
-            Transform rostrum, Transform haustellum, Collider hitbox)
+        public void Bind(IFlyPose pose, Renderer legs, Transform leftWing, Transform rightWing, Transform rostrum, Transform haustellum, Collider hitbox)
         {
             _pose = pose;
-            _coxae = coxae;
-            _femurs = femurs;
-            _tibiae = tibiae;
-            _tarsi = tarsi;
+            _legs = legs;
+            _look = new MaterialPropertyBlock();
             _leftWing = leftWing;
             _rightWing = rightWing;
             _rostrum = rostrum;
@@ -50,39 +48,39 @@ namespace SynapseWorld.Organisms.Views
         public void Present()
         {
             transform.SetPositionAndRotation(_pose.Position, _pose.Rotation);
-            var rotation = _pose.Rotation;
-            var up = rotation * Vector3.up;
+            var toBody = Quaternion.Inverse(_pose.Rotation);
             var feet = _pose.Feet;
             for (var leg = 0; leg < 6; leg++)
             {
                 var side = leg < 3 ? -1f : 1f;
-                var outward = rotation * new Vector3(side, 0f, 0f);
+                var outward = new Vector3(side, 0f, 0f);
                 var tarsus = FlyAnatomy.Tarsus(leg);
-                var hip = transform.TransformPoint(FlyAnatomy.Hip(leg));
-                var foot = feet[leg];
+                var hip = FlyAnatomy.Hip(leg);
+                var foot = toBody * (feet[leg] - _pose.Position);
                 if (_pose.Grooming > 0.01f && leg % 3 == 0)
                 {
                     // Front legs come up and rub along the antennae.
                     var rub = Mathf.Sin(_pose.Time * 22f + (leg < 3 ? 0f : 1.6f)) * 0.09f;
-                    var raised = transform.TransformPoint(new Vector3(0.12f * side + rub * side, 0.06f + rub, 1.06f));
-                    foot = Vector3.Lerp(foot, raised, _pose.Grooming);
+                    foot = Vector3.Lerp(foot, new Vector3(0.12f * side + rub * side, 0.06f + rub, 1.06f), _pose.Grooming);
                 }
 
-                var toFoot = foot - hip;
-                var along = Vector3.ProjectOnPlane(toFoot, up);
+                var along = new Vector3(foot.x - hip.x, 0f, foot.z - hip.z);
                 var reach = along.sqrMagnitude > 1e-6f ? along.normalized : outward;
 
                 // The coxa points down and a little toward the foot; the tarsus runs the last stretch along the surface.
-                var coxaEnd = hip + (reach * 0.45f - up * 0.9f).normalized * FlyAnatomy.Coxa(leg);
+                var coxaEnd = hip + (reach * 0.45f + Vector3.down * 0.9f).normalized * FlyAnatomy.Coxa(leg);
                 // Standing, the tarsus meets the surface at a low angle; with the foot close in, it stands steeper.
-                var ankle = foot + (up * 0.4f - reach * 0.92f).normalized * tarsus;
-                var knee = SolveKnee(coxaEnd, ankle, FlyAnatomy.Femur(leg), FlyAnatomy.Tibia(leg), (up * 1.6f + outward * 0.5f).normalized);
+                var ankle = foot + (Vector3.up * 0.4f - reach * 0.92f).normalized * tarsus;
+                var knee = SolveKnee(coxaEnd, ankle, FlyAnatomy.Femur(leg), FlyAnatomy.Tibia(leg), (Vector3.up * 1.6f + outward * 0.5f).normalized);
                 var heel = knee + (ankle - knee).normalized * FlyAnatomy.Tibia(leg);
-                Place(_coxae[leg], hip, coxaEnd, rotation);
-                Place(_femurs[leg], coxaEnd, knee, rotation);
-                Place(_tibiae[leg], knee, heel, rotation);
-                Place(_tarsi[leg], heel, heel + (foot - heel).normalized * tarsus, rotation);
+                Place(leg, hip, coxaEnd);
+                Place(6 + leg, coxaEnd, knee);
+                Place(12 + leg, knee, heel);
+                Place(18 + leg, heel, heel + (foot - heel).normalized * tarsus);
             }
+
+            _look.SetVectorArray(PartsId, _segments);
+            _legs.SetPropertyBlock(_look);
 
             if (_pose.Flying)
             {
@@ -106,7 +104,7 @@ namespace SynapseWorld.Organisms.Views
 
         public void AppendShapes(List<DrawnShape> shapes)
         {
-            foreach (var part in _parts) shapes.Add(new DrawnShape(part.sharedMesh, part.transform.localToWorldMatrix));
+            foreach (var part in _parts) shapes.Add(new DrawnShape(part.sharedMesh, part.transform.localToWorldMatrix, default, part.gameObject == _legs.gameObject ? _segments : null));
         }
 
         public void Dispose()
@@ -128,14 +126,19 @@ namespace SynapseWorld.Organisms.Views
         }
 
         // A segment hangs along its own -Y from its upper joint, with its front toward the front of the body.
-        private static void Place(Transform segment, Vector3 from, Vector3 to, Quaternion body)
+        private void Place(int segment, Vector3 from, Vector3 to)
         {
             var along = from - to;
             if (along.sqrMagnitude < 1e-10f) return;
             along.Normalize();
-            var front = Vector3.ProjectOnPlane(body * Vector3.forward, along);
-            if (front.sqrMagnitude < 1e-4f) front = Vector3.ProjectOnPlane(body * Vector3.up, along);
-            segment.SetPositionAndRotation(from, Quaternion.LookRotation(front.normalized, along));
+            var front = Vector3.ProjectOnPlane(Vector3.forward, along);
+            if (front.sqrMagnitude < 1e-4f) front = Vector3.ProjectOnPlane(Vector3.up, along);
+            front.Normalize();
+            var right = Vector3.Cross(along, front);
+            var row = segment * 3;
+            _segments[row] = new Vector4(right.x, along.x, front.x, from.x);
+            _segments[row + 1] = new Vector4(right.y, along.y, front.y, from.y);
+            _segments[row + 2] = new Vector4(right.z, along.z, front.z, from.z);
         }
     }
 }

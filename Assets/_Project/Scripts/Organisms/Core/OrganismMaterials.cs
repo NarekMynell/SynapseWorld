@@ -12,6 +12,7 @@ namespace SynapseWorld.Organisms.Core
         private static readonly int BaseId = Shader.PropertyToID("_BaseColor");
         private static readonly int SecondId = Shader.PropertyToID("_SecondColor");
         private static readonly int ThirdId = Shader.PropertyToID("_ThirdColor");
+        private static readonly int InPartsId = Shader.PropertyToID("_InParts");
         private static readonly int RimId = Shader.PropertyToID("_RimColor");
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
@@ -48,6 +49,7 @@ namespace SynapseWorld.Organisms.Core
             FlyThorax.SetColor(ThirdId, new Color(0.78f, 0.62f, 0.36f));
             FlyLeg = Creature(config, "Leg", 0, new Color(0.62f, 0.43f, 0.20f), new Color(0.10f, 0.06f, 0.03f), 0f, 0.5f);
             FlyLeg.SetColor(ThirdId, new Color(0.80f, 0.64f, 0.38f));
+            FlyLeg.SetFloat(InPartsId, 1f);
             FlyEye = Creature(config, "Compound eye", 1, new Color(0.50f, 0.045f, 0.025f), new Color(0.05f, 0.006f, 0.006f), 0f, 0.6f);
             FlyEye.SetFloat(FacetsId, 34f);
             Pigment = Creature(config, "Pigment", 2, new Color(0.03f, 0.022f, 0.02f), Color.black, 0f, 0.35f);

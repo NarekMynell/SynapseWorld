@@ -21,9 +21,11 @@ Shader "SynapseWorld/Outline"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         float4 _Tail;
+        float _InParts;
         #include "Include/SWTail.hlsl"
+        #include "Include/SWParts.hlsl"
 
-        struct FlatInput { float4 positionOS : POSITION; };
+        struct FlatInput { float4 positionOS : POSITION; float4 color : COLOR; };
         struct FlatOutput { float4 positionCS : SV_POSITION; };
 
         FlatOutput Flat(FlatInput input)
@@ -32,6 +34,7 @@ Shader "SynapseWorld/Outline"
             float3 positionOS = input.positionOS.xyz;
             float3 normalOS = 0.0;
             SWBendTail(positionOS, normalOS);
+            SWPlacePart(positionOS, normalOS, input.color);
             o.positionCS = TransformObjectToHClip(positionOS);
             return o;
         }

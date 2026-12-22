@@ -16,6 +16,8 @@ namespace SynapseWorld.Interaction
         private const int HoveredPass = 1;
         private const int LinePass = 2;
         private static readonly int TailId = Shader.PropertyToID("_Tail");
+        private static readonly int InPartsId = Shader.PropertyToID("_InParts");
+        private static readonly int PartsId = Shader.PropertyToID("_Parts");
 
         private readonly Material _material;
         private readonly MaterialPropertyBlock _bend = new MaterialPropertyBlock();
@@ -89,6 +91,8 @@ namespace SynapseWorld.Interaction
         private static void Draw(RasterCommandBuffer commands, in DrawnShape shape, MaskData data, int pass)
         {
             data.Bend.SetVector(TailId, shape.Tail);
+            data.Bend.SetFloat(InPartsId, shape.Parts != null ? 1f : 0f);
+            if (shape.Parts != null) data.Bend.SetVectorArray(PartsId, shape.Parts);
             commands.DrawMesh(shape.Mesh, shape.Matrix, data.Material, 0, pass, data.Bend);
         }
     }
