@@ -11,6 +11,9 @@ namespace SynapseWorld.Neuro.Logic
     internal sealed class SpikingNetwork : INeuralNetwork
     {
         private const float QuietThreshold = 1e-4f;
+        // What has decayed below this is nothing. Left to itself it would shrink on to the smallest numbers there are, and
+        // a processor takes a hundred times as long over those as over any other.
+        private const float Nothing = 1e-9f;
         private const float RateTimeConstant = 0.1f;
         private const float CalciumTimeConstant = 0.4f;
         private const float CalciumPerSpike = 0.3f;
@@ -134,52 +137,62 @@ namespace SynapseWorld.Neuro.Logic
             var reset = _settings.ResetPotential - _settings.RestingPotential;
             var poisson = _settings.PoissonEventWeight;
             var stimulusRate = _settings.StimulusRate;
+            var background = _settings.BackgroundRate * _backgroundLevel > 0f ? _settings.BackgroundWeight : 0f;
+            var leak = 1f - _membraneDecay;
+            var (deviation, input, adaptation, delayed, quiet) = (_deviation, _input, _adaptation, _delayed, _quiet);
+            var (drive, stimulus, rate, calcium, refractory, nextBackground) = (_drive, _stimulus, _rate, _calcium, _refractory, _nextBackground);
 
             for (var i = 0; i < _count; i++)
             {
-                _rate[i] *= _rateDecay;
-                _calcium[i] *= _calciumDecay;
+                // The rate falls off sooner than the calcium, so where there is no calcium there is no rate either.
+                var trace = calcium[i];
+                if (trace != 0f)
+                {
+                    calcium[i] = trace > Nothing ? trace * _calciumDecay : 0f;
+                    var hertz = rate[i];
+                    rate[i] = hertz > Nothing ? hertz * _rateDecay : 0f;
+                }
 
-                var arriving = _delayed[slot + i];
+                var arriving = delayed[slot + i];
                 if (arriving != 0f)
                 {
-                    _input[i] += arriving;
-                    _delayed[slot + i] = 0f;
-                    _quiet[i] = false;
+                    input[i] += arriving;
+                    delayed[slot + i] = 0f;
+                    quiet[i] = false;
                 }
 
-                var rate = _drive[i] + _stimulus[i] * stimulusRate;
-                if (rate > 0f && _random.NextFloat() < rate * dt)
+                var driven = drive[i] + stimulus[i] * stimulusRate;
+                if (driven > 0f && _random.NextFloat() < driven * dt)
                 {
-                    _input[i] += poisson;
-                    _quiet[i] = false;
+                    input[i] += poisson;
+                    quiet[i] = false;
                 }
 
-                if (_step >= _nextBackground[i])
+                if (_step >= nextBackground[i])
                 {
-                    if (_settings.BackgroundRate * _backgroundLevel > 0f)
+                    if (background != 0f)
                     {
-                        _input[i] += _settings.BackgroundWeight;
-                        _quiet[i] = false;
+                        input[i] += background;
+                        quiet[i] = false;
                     }
 
-                    _nextBackground[i] = NextBackgroundStep(_step);
+                    nextBackground[i] = NextBackgroundStep(_step);
                 }
 
-                if (_quiet[i]) continue;
+                if (quiet[i]) continue;
 
-                if (_refractory[i] > 0)
+                if (refractory[i] > 0)
                 {
-                    _refractory[i]--;
+                    refractory[i]--;
                     continue;
                 }
 
-                var g = _input[i];
-                var a = _adaptation[i];
+                var g = input[i];
+                var a = adaptation[i];
                 var crossed = _crossCoefficient * g;
-                var u = crossed * _synapticDecay + (_deviation[i] - crossed) * _membraneDecay - a * (1f - _membraneDecay);
-                _input[i] = g * _synapticDecay;
-                _adaptation[i] = a * _adaptationDecay;
+                var u = crossed * _synapticDecay + (deviation[i] - crossed) * _membraneDecay - a * leak;
+                input[i] = Math.Abs(g) > Nothing ? g * _synapticDecay : 0f;
+                adaptation[i] = a * _adaptationDecay;
 
                 if (u > threshold)
                 {
@@ -187,13 +200,13 @@ namespace SynapseWorld.Neuro.Logic
                     u = reset;
                 }
 
-                _deviation[i] = u;
-                if (Math.Abs(u) < QuietThreshold && Math.Abs(_input[i]) < QuietThreshold && _adaptation[i] < QuietThreshold && _refractory[i] == 0)
+                deviation[i] = u;
+                if (Math.Abs(u) < QuietThreshold && Math.Abs(input[i]) < QuietThreshold && adaptation[i] < QuietThreshold && refractory[i] == 0)
                 {
-                    _deviation[i] = 0f;
-                    _input[i] = 0f;
-                    _adaptation[i] = 0f;
-                    _quiet[i] = true;
+                    deviation[i] = 0f;
+                    input[i] = 0f;
+                    adaptation[i] = 0f;
+                    quiet[i] = true;
                 }
             }
 
