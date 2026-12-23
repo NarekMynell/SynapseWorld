@@ -149,8 +149,10 @@ namespace SynapseWorld.Organisms.Core
                 case SpeciesKind.NematodeMale:
                     return _networks.CreateGraded(connectome, new GradedNetworkSettings { TimeStep = GradedStep, NoiseCurrent = species.NeuralNoise, Seed = (uint)id });
                 case SpeciesKind.Fly:
+                case SpeciesKind.FlyMale:
                     var shiu = new SpikingNetworkSettings
                     {
+                        WeightPerUnit = species.WeightPerUnit,
                         BackgroundRate = FlyNoiseHertz,
                         BackgroundWeight = species.NeuralNoise,
                         AdaptationIncrement = species.Adaptation,

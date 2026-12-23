@@ -14,10 +14,10 @@ namespace SynapseWorld.Neuro.Gpu
     // arrive, so one dispatch integrates a whole delay period, and only living animals cost threads. Monitored spike
     // counts come back with an asynchronous readback every frame, so motor programs read rates that are one or two
     // frames old, like any biological sensorimotor delay of tens of milliseconds.
-    internal sealed class GpuBrainCluster : IGpuBrainCluster, IGpuBrainHost, ISimulationStep, ISimulationLoad, IDisposable
+    internal sealed class GpuBrainCluster : IGpuBrainCluster, IGpuBrainHost
     {
         private const int StimulusSlots = 8192;
-        private const int UserMonitorSlots = 256;
+        private const int UserMonitorSlots = 768;
         private const int GroupSize = 64;
         private const int MaxWindow = 31;
         private const int MaxAnimals = 8;
@@ -97,8 +97,6 @@ namespace SynapseWorld.Neuro.Gpu
             _instanceFactory = instanceFactory;
         }
 
-        public SimulationPhase Phase => SimulationPhase.Neural;
-
         public bool IsSupported => SystemInfo.supportsComputeShaders && _config.SpikingBrain != null;
 
         public float Lag { get; private set; } = 1f;
@@ -108,6 +106,8 @@ namespace SynapseWorld.Neuro.Gpu
         public int Cells => _cells;
 
         public GraphicsBuffer State => _state;
+
+        public bool Runs(IConnectome connectome) => ReferenceEquals(_connectome, connectome);
 
         public bool TryAcquire(IConnectome connectome, SpikingNetworkSettings settings, out INeuralNetwork network)
         {

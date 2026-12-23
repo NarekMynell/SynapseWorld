@@ -13,6 +13,8 @@ namespace SynapseWorld.Organisms.Core
 
         IOrganismView CreateFly(IFlyPose pose);
 
+        IOrganismView CreateMaleFly(IFlyPose pose);
+
         IOrganismView CreateCiona(ICionaPose pose);
 
         IOrganismView CreatePlatynereis(IPlatynereisPose pose);

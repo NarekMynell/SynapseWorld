@@ -16,15 +16,15 @@ MonoBehaviour:
   _commonName: Fruit fly
   _scientificName: Drosophila melanogaster
   _stage: adult female
-  _summary: The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU.
+  _summary: The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU. A virgin lets a male who courts her mate; afterwards she lays her eggs by the fruit.
   _connectomeFile: drosophila
   _connectomeCitation: "FlyWire v783 \xB7 Shiu et al. 2024"
   _habitat: 0
   _bodyLength: 2.5
   _maxCount: 8
   _accent: {r: 1, g: 0.6, b: 0.3, a: 1}
-  _mate: {fileID: 0}
-  _neuralNoise: 0
+  _mate: {fileID: 11400000, guid: 6a821d5fff16fec4e92d4e689efa80be, type: 2}
+  _neuralNoise: 3.5
   _weightPerUnit: 0.275
-  _adaptation: 0
+  _adaptation: 0.3
   _sensoryGain: 1

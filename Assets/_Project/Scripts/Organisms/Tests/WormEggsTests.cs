@@ -20,9 +20,7 @@ namespace SynapseWorld.Organisms.Tests
 
             public Material WormMale => null;
 
-            public Material FlyThorax => null;
-
-            public Material FlyLeg => null;
+            public Material FlyCuticle => null;
 
             public Material FlyEye => null;
 
@@ -45,6 +43,8 @@ namespace SynapseWorld.Organisms.Tests
             public Material Yolk => null;
 
             public Material Lipid => null;
+
+            public Material FlyEgg => null;
 
             public Material Egg => null;
 

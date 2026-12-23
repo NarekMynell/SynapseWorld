@@ -10,7 +10,6 @@ Shader "SynapseWorld/Creature"
         _ThirdColor ("Highlight", Color) = (0.85, 0.75, 0.55, 1)
         _BandFrequency ("Bands per mm", Float) = 0
         _BandSharpness ("Band sharpness", Float) = 6
-        _FacetDensity ("Facets across", Float) = 30
         _Smoothness ("Smoothness", Range(0, 1)) = 0.45
         _BumpStrength ("Bump", Float) = 0.4
         [HideInInspector] _Tail ("Bend of the tail", Vector) = (0, 0, 0, 0)
@@ -35,7 +34,6 @@ Shader "SynapseWorld/Creature"
             float4 _ThirdColor;
             float _BandFrequency;
             float _BandSharpness;
-            float _FacetDensity;
             float _Smoothness;
             float _BumpStrength;
             float4 _Tail;
@@ -83,28 +81,40 @@ Shader "SynapseWorld/Creature"
                 int pattern = (int)_Pattern;
                 if (pattern == 1)
                 {
-                    // Facets on a hexagonal lattice over the eye's angular coordinates.
-                    float3 dir = normalize(q);
-                    float2 a = float2(atan2(dir.x, dir.z), asin(clamp(dir.y, -1, 1))) * _FacetDensity / 3.14159;
-                    float2 h = float2(a.x + a.y * 0.57735, a.y * 1.1547);
-                    float2 cell = floor(h);
-                    float2 f = frac(h);
-                    float2 centre = (f.x + f.y > 1.0) ? cell + 0.6667 : cell + 0.3333;
-                    float edge = length(h - centre);
-                    float lens = 1.0 - smoothstep(0.32, 0.47, edge);
-                    float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                    float facing = saturate(dot(normalize(input.normalWS), viewDir));
-                    float pupil = smoothstep(0.93, 0.985, facing);
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, pupil);
-                    col *= lerp(0.55, 1.0, lens);
-                    o.albedo = col;
+                    // The mesh knows the place of every point in the lattice of facets: two whole-number axes at 60 degrees.
+                    // The nearest whole place is the middle of the facet the point is in.
+                    float2 h = input.uv;
+                    float3 cube = float3(h, -h.x - h.y);
+                    float3 near = round(cube);
+                    float3 off = abs(near - cube);
+                    if (off.x > off.y && off.x > off.z) near.x = -near.y - near.z;
+                    else if (off.y > off.z) near.y = -near.x - near.z;
+                    float2 d = h - near.xy;
+                    float2 p = float2(d.x + 0.5 * d.y, 0.8660254 * d.y);
+                    float edge = 2.0 * max(abs(p.x), max(abs(dot(p, float2(0.5, 0.8660254))), abs(dot(p, float2(-0.5, 0.8660254)))));
                     // Seen from farther off, the facets run together into an even sheen.
-                    float facets = saturate(1.6 - length(fwidth(h)) * 3.0);
-                    col = lerp(lerp(_BaseColor.rgb, _SecondColor.rgb, pupil) * 0.85, col, facets);
-                    o.albedo = col;
-                    o.smoothness = lerp(0.62, lerp(0.35, 0.82, lens), facets);
-                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, lens * 0.004 * facets, 1.0);
-                    o.emission = _BaseColor.rgb * 0.06 * lens;
+                    float2 plane = float2(h.x + 0.5 * h.y, 0.8660254 * h.y);
+                    float2 acrossX = ddx(plane);
+                    float2 acrossY = ddy(plane);
+                    float facets = saturate(1.5 - max(length(acrossX), length(acrossY)) * 2.6);
+                    // Every facet is a lens: the surface tilts away from its middle. Which way the lattice runs in the
+                    // world comes from how both change over the picture.
+                    float3 stepX = ddx(input.positionWS);
+                    float3 stepY = ddy(input.positionWS);
+                    float3 u = cross(stepY, o.normalWS);
+                    float3 v = cross(o.normalWS, stepX);
+                    float3 alongX = u * acrossX.x + v * acrossY.x;
+                    float3 alongY = u * acrossX.y + v * acrossY.y;
+                    float3 tilt = (alongX * p.x + alongY * p.y) * rsqrt(max(1e-12, max(dot(alongX, alongX), dot(alongY, alongY))));
+                    float groove = smoothstep(0.80, 1.0, edge);
+                    // The pseudopupil: where the facets look straight back, their dark insides show.
+                    float facing = saturate(dot(normalize(input.normalWS), GetWorldSpaceNormalizeViewDir(input.positionWS)));
+                    float pupil = 0.55 * smoothstep(0.955, 0.995, facing);
+                    float3 colour = lerp(_BaseColor.rgb, _SecondColor.rgb, pupil);
+                    o.albedo = colour * lerp(0.88, lerp(1.06, 0.42, groove), facets);
+                    o.smoothness = lerp(0.60, lerp(0.80, 0.30, groove), facets);
+                    o.normalWS = SWNormalizeOr(o.normalWS + tilt * (0.95 * facets), o.normalWS);
+                    o.emission = _BaseColor.rgb * 0.05;
                 }
                 else
                 {
@@ -115,11 +125,14 @@ Shader "SynapseWorld/Creature"
                         return;
                     }
 
-                    // Cuticle: red of the vertex colour is dark pigment, green is thin pale skin that light gets into. The
-                    // pattern sits in the body's own frame, so it goes with the animal.
-                    float dark = saturate(input.color.r);
-                    float pale = saturate(input.color.g);
+                    // Cuticle: red of the vertex colour is dark pigment, green is thin pale skin that light gets into; uv is
+                    // how far inside a dark band and inside pale skin the point lies, in widths of their edge. The pattern
+                    // sits in the body's own frame, so it goes with the animal.
                     float mottle = SWFbm(q * 14.0, 3);
+                    float skin = smoothstep(-1.0, 1.0, input.uv.y);
+                    float pale = max(input.color.g, skin);
+                    float band = smoothstep(-2.5, 2.5, input.uv.x + (mottle - 0.5) * 3.0);
+                    float dark = saturate(max(input.color.r, band * (1.0 - skin) * (1.0 - 0.3 * input.color.g)));
                     float down = SWCells(q * 60.0);
                     float3 col = lerp(_BaseColor.rgb * (0.82 + mottle * 0.36), _ThirdColor.rgb, pale * 0.75);
                     col = lerp(col, _SecondColor.rgb, smoothstep(0.02, 0.95, dark));
@@ -128,7 +141,7 @@ Shader "SynapseWorld/Creature"
                     o.translucency = 0.35 * pale * (1.0 - dark);
                     // The finest down of the cuticle breaks the shine up.
                     float close = saturate(1.5 - length(fwidth(q)) * 60.0);
-                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, down * 0.0016 * close + mottle * 0.0014, 1.0);
+                    o.normalWS = SWBumpNormal(input.positionWS, o.normalWS, down * 0.0004 * close + mottle * 0.0006, 1.0);
                 }
             }
             ENDHLSL

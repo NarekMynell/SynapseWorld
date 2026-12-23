@@ -18,14 +18,12 @@ namespace SynapseWorld.Organisms.Core
         private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
         private static readonly int CullId = Shader.PropertyToID("_Cull");
         private static readonly int BandsId = Shader.PropertyToID("_BandFrequency");
-        private static readonly int FacetsId = Shader.PropertyToID("_FacetDensity");
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
         private static readonly int DetailId = Shader.PropertyToID("_DetailMap");
         private static readonly int MaleId = Shader.PropertyToID("_Male");
 
         private readonly List<Material> _owned = new List<Material>();
-        private readonly Texture2D _wingMap;
 
         public OrganismMaterials(OrganismsConfig config)
         {
@@ -40,19 +38,16 @@ namespace SynapseWorld.Organisms.Core
             Cilia = Translucent(config, "Cilia", 3, new Color(0.92f, 0.94f, 0.90f, 1f), new Color(0.92f, 0.94f, 0.90f, 1f), 0.62f);
             Cilia.SetFloat(CullId, 0f);
             Cilia.renderQueue = AnnelidSkin.renderQueue + 1;
-            Wing = Translucent(config, "Wing", 2, new Color(0.62f, 0.58f, 0.52f, 1f), new Color(0.23f, 0.15f, 0.08f, 1f), 0.1f);
-            _wingMap = FlyWing.Map();
-            Wing.SetTexture(DetailId, _wingMap);
+            Wing = Translucent(config, "Wing", 2, new Color(0.66f, 0.62f, 0.55f, 1f), new Color(0.27f, 0.17f, 0.085f, 1f), 0.13f);
+            Wing.SetTexture(DetailId, config.FlyWing);
             // A wing is a single sheet, seen from both sides.
             Wing.SetFloat(CullId, 0f);
-            // Wild-type colours: honey-brown body, dark hind edges on the abdominal plates, brick-red eyes, pale legs.
-            FlyThorax = Creature(config, "Cuticle", 0, new Color(0.56f, 0.36f, 0.15f), new Color(0.055f, 0.03f, 0.018f), 0f, 0.56f);
-            FlyThorax.SetColor(ThirdId, new Color(0.78f, 0.62f, 0.36f));
-            FlyLeg = Creature(config, "Leg", 0, new Color(0.62f, 0.43f, 0.20f), new Color(0.10f, 0.06f, 0.03f), 0f, 0.5f);
-            FlyLeg.SetColor(ThirdId, new Color(0.80f, 0.64f, 0.38f));
-            FlyLeg.SetFloat(InPartsId, 1f);
-            FlyEye = Creature(config, "Compound eye", 1, new Color(0.50f, 0.045f, 0.025f), new Color(0.05f, 0.006f, 0.006f), 0f, 0.6f);
-            FlyEye.SetFloat(FacetsId, 34f);
+            // Wild-type colours: honey-brown body, near-black bands and bristles, straw-coloured belly and legs, brick-red eyes.
+            FlyCuticle = Creature(config, "Cuticle", 0, new Color(0.63f, 0.39f, 0.17f), new Color(0.085f, 0.055f, 0.036f), 0f, 0.56f);
+            FlyCuticle.SetColor(ThirdId, new Color(0.87f, 0.75f, 0.50f));
+            FlyCuticle.SetFloat(InPartsId, 1f);
+            FlyEye = Creature(config, "Compound eye", 1, new Color(0.64f, 0.12f, 0.05f), new Color(0.22f, 0.03f, 0.02f), 0f, 0.6f);
+            FlyEye.SetFloat(InPartsId, 1f);
             Pigment = Creature(config, "Pigment", 2, new Color(0.03f, 0.022f, 0.02f), Color.black, 0f, 0.35f);
             Lipid = Creature(config, "Oil droplet", 2, new Color(0.86f, 0.62f, 0.20f), Color.black, 0f, 0.86f);
             Yolk = Creature(config, "Yolk", 2, new Color(0.62f, 0.47f, 0.22f), Color.black, 0f, 0.25f);
@@ -61,6 +56,8 @@ namespace SynapseWorld.Organisms.Core
             Chaeta = Creature(config, "Chaeta", 2, new Color(0.62f, 0.50f, 0.26f), Color.black, 0f, 0.75f);
             Egg = Creature(config, "Worm egg", 2, new Color(0.80f, 0.76f, 0.62f), Color.black, 0f, 0.8f);
             Egg.SetFloat(LaidId, 1f);
+            FlyEgg = Creature(config, "Fly egg", 2, new Color(0.93f, 0.91f, 0.83f), Color.black, 0f, 0.7f);
+            FlyEgg.SetFloat(LaidId, 1f);
         }
 
         public Material Worm { get; }
@@ -85,9 +82,7 @@ namespace SynapseWorld.Organisms.Core
 
         public Material Wing { get; }
 
-        public Material FlyThorax { get; }
-
-        public Material FlyLeg { get; }
+        public Material FlyCuticle { get; }
 
         public Material FlyEye { get; }
 
@@ -97,9 +92,10 @@ namespace SynapseWorld.Organisms.Core
 
         public Material Egg { get; }
 
+        public Material FlyEgg { get; }
+
         public void Dispose()
         {
-            _wingMap.SafeDestroy();
             foreach (var m in _owned) m.SafeDestroy();
             _owned.Clear();
         }

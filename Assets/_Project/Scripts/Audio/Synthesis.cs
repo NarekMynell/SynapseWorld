@@ -69,6 +69,24 @@ namespace SynapseWorld.Audio
             return Clip("Wing beat", data, rate);
         }
 
+        // Pulse song of a courting fly: a cycle and a half of the carrier under a bell-shaped envelope, every 35 ms (Arthur et
+        // al. 2013). Eight pulses, so that the clip closes on itself.
+        public static AudioClip PulseSong(int rate, float carrier)
+        {
+            const float interval = 0.035f;
+            const int pulses = 8;
+            var length = Mathf.RoundToInt(rate * interval * pulses);
+            var data = new float[length];
+            var width = 0.75f / carrier;
+            for (var i = 0; i < length; i++)
+            {
+                var t = i / (float)rate % interval - interval * 0.5f;
+                data[i] = 0.6f * Mathf.Exp(-t * t / (2f * width * width)) * Mathf.Sin(2f * Mathf.PI * carrier * t);
+            }
+
+            return Clip("Pulse song", data, rate);
+        }
+
         public static AudioClip Knock(int rate, bool glass)
         {
             var length = rate / 3;

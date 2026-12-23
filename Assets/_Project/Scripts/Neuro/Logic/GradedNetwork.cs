@@ -83,6 +83,10 @@ namespace SynapseWorld.Neuro.Logic
 
         public float Output(int cell) => _release[cell];
 
+        public void Watch(int[] cells)
+        {
+        }
+
         public void Advance(double seconds)
         {
             if (seconds <= 0) return;

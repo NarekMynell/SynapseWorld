@@ -19,7 +19,7 @@ namespace SynapseWorld.Audio
             builder.RegisterInstance(_config);
             builder.Register<IAudioSourceFactory>(_ => new AudioSourceFactory(_root), Lifetime.Singleton);
             builder.Register(r => new Soundscape(_config, r.Resolve<IAudioSourceFactory>(), r.Resolve<SynapseWorld.Habitat.IHabitatLayout>(),
-                r.Resolve<SynapseWorld.Habitat.IStimulusReadout>(), r.Resolve<SynapseWorld.Organisms.IOrganismRegistry>(),
+                r.Resolve<SynapseWorld.Habitat.IStimulusReadout>(), r.Resolve<SynapseWorld.Organisms.IOrganismRegistry>(), r.Resolve<SynapseWorld.Organisms.Fly.IFlySongs>(),
                 r.Resolve<MessagePipe.ISubscriber<SynapseWorld.Habitat.Messages.HabitatTapped>>(), _listener), Lifetime.Singleton).AsImplementedInterfaces();
         }
     }

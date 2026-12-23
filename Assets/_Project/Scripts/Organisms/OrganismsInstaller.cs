@@ -2,6 +2,7 @@ using SynapseWorld.Core.DI;
 using SynapseWorld.Habitat;
 using SynapseWorld.Organisms.Configs;
 using SynapseWorld.Organisms.Core;
+using SynapseWorld.Organisms.Fly;
 using SynapseWorld.Organisms.Worm;
 using UnityEngine;
 using VContainer;
@@ -28,6 +29,9 @@ namespace SynapseWorld.Organisms
             builder.Register<WormHatchery>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<IWormFactory>(r => new WormFactory(new WormHabitat(r.Resolve<IEnvironmentProbe>(), r.Resolve<IPheromoneRelease>(), r.Resolve<IOdorRelease>(),
                 r.Resolve<IHabitatLayout>(), r.Resolve<IHabitatItems>(), r.Resolve<ISurface>(), r.Resolve<IMovingThings>(), r.Resolve<IEggGround>())), Lifetime.Singleton);
+            builder.Register<FlyCompany>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<FlyEggs>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<FlyFactory>(Lifetime.Singleton).As<IFlyFactory>();
             builder.Register<Ageing>(Lifetime.Singleton).As<IAgeing>();
             builder.Register<WormMechanics>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<Matchmaker>(Lifetime.Singleton).As<IMatchmaker>();

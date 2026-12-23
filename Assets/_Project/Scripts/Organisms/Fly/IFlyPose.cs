@@ -9,7 +9,11 @@ namespace SynapseWorld.Organisms.Fly
 
         Quaternion Rotation { get; }
 
+        IFlyAnatomy Anatomy { get; }
+
         IReadOnlyList<Vector3> Feet { get; }
+
+        FlyBearing Bearing { get; }
 
         bool Flying { get; }
 

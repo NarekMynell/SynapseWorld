@@ -46,7 +46,9 @@ namespace SynapseWorld.App.Editor
             Set(organisms, "_creatureShader", Shader("Creature"));
             Set(organisms, "_translucentShader", Shader("Translucent"));
             Set(organisms, "_overlayShader", Shader("Overlay"));
-            Set(organisms, "_flyBody", AssetDatabase.LoadAssetAtPath<BodyMeshes>(Root + "/Models/Drosophila.swbody"));
+            Set(organisms, "_flyFemale", AssetDatabase.LoadAssetAtPath<BodyMeshes>(Root + "/Models/DrosophilaFemale.swbody"));
+            Set(organisms, "_flyMale", AssetDatabase.LoadAssetAtPath<BodyMeshes>(Root + "/Models/DrosophilaMale.swbody"));
+            Set(organisms, "_flyWing", AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Models/DrosophilaWing.png"));
 
             var neuro = Asset<NeuroConfig>(Configs + "/Neuro/NeuroConfig.asset");
             Set(neuro, "_spikingBrain", AssetDatabase.LoadAssetAtPath<ComputeShader>(Root + "/Shaders/Compute/SpikingBrain.compute"));
@@ -157,8 +159,13 @@ namespace SynapseWorld.App.Editor
                 "celegans-male", "Cook et al. 2019", HabitatNeed.Land, 0.85f, 10, new Color(0.45f, 0.78f, 0.62f), 0.7f, 0.275f, 0f, 1f);
             var fly = Asset<SpeciesDefinition>(p + "Drosophila.asset");
             fly.Configure(SpeciesKind.Fly, "Fruit fly", "Drosophila melanogaster", "adult female",
-                "The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU.",
-                "drosophila", "FlyWire v783 · Shiu et al. 2024", HabitatNeed.Land, 2.5f, 8, new Color(1f, 0.6f, 0.3f), 0f, 0.275f, 0f, 1f);
+                "The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU. A virgin lets a male who courts her mate; afterwards she lays her eggs by the fruit.",
+                "drosophila", "FlyWire v783 · Shiu et al. 2024", HabitatNeed.Land, 2.5f, 8, new Color(1f, 0.6f, 0.3f), 3.5f, 0.275f, 0.3f, 1f);
+            // The male's reconstruction counts 1.28 synapses where FlyWire counts one: his are that much smaller.
+            var flyMale = Asset<SpeciesDefinition>(p + "DrosophilaMale.asset");
+            flyMale.Configure(SpeciesKind.FlyMale, "Fruit fly male", "Drosophila melanogaster", "adult male",
+                "His whole brain from the male nervous system connectome, 142,087 neurons and 4.1 million connections. Put next to a virgin female he follows her, taps her, sings with one wing out and mates if she opens to him.",
+                "drosophila-male", "Male CNS v1.0 · Berg et al. 2026", HabitatNeed.Land, 2.2f, 8, new Color(0.96f, 0.72f, 0.36f), 4.2f, 0.215f, 0.3f, 0.5f);
             var ciona = Asset<SpeciesDefinition>(p + "Ciona.asset");
             ciona.Configure(SpeciesKind.Ascidian, "Sea squirt larva", "Ciona intestinalis", "swimming tadpole larva",
                 "A chordate larva with the smallest known chordate CNS: 177 neurons plus peripheral sensory cells, all mapped.",
@@ -169,8 +176,10 @@ namespace SynapseWorld.App.Editor
                 "platynereis", "Verasztó et al. 2025", HabitatNeed.Seawater, 0.19f, 30, new Color(0.95f, 0.78f, 0.45f), 4f, 2.5f, 0.5f, 1f);
             worm.PairWith(male);
             male.PairWith(worm);
-            foreach (var s in new Object[] { worm, fly, ciona, larva, male }) EditorUtility.SetDirty(s);
-            return new[] { worm, fly, ciona, larva, male };
+            fly.PairWith(flyMale);
+            flyMale.PairWith(fly);
+            foreach (var s in new Object[] { worm, fly, ciona, larva, male, flyMale }) EditorUtility.SetDirty(s);
+            return new[] { worm, fly, ciona, larva, male, flyMale };
         }
 
         private static SubstanceDefinition Substance(string path, string name, string description, SubstanceShape shape, float radius, Color colour, Color secondary,

@@ -18,7 +18,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5532da153e149eb4b9ec63e2e4574966, type: 2}
   - {fileID: 11400000, guid: fc220938e7b66074d8a9518add132bc3, type: 2}
   - {fileID: 11400000, guid: 20d3f52a6279dc6489f92f16d4831411, type: 2}
+  - {fileID: 11400000, guid: 6a821d5fff16fec4e92d4e689efa80be, type: 2}
   _creatureShader: {fileID: 4800000, guid: f856b49795a896949920d1edee28d1ca, type: 3}
   _translucentShader: {fileID: 4800000, guid: d77c66e3dac40f34d9fe1225e658ec43, type: 3}
   _overlayShader: {fileID: 4800000, guid: 6d0e6422ef0648248b488a4ff9d8270f, type: 3}
-  _flyBody: {fileID: 3841892143005422957, guid: f21a752865246d941b4b5ab0682f1f9a, type: 3}
+  _flyFemale: {fileID: 3841892143005422957, guid: 6b8ffb2c5c5ca264ebd668c3cd81e1d0, type: 3}
+  _flyMale: {fileID: 3841892143005422957, guid: 79fec33a487bc514fa04b18a27dece60, type: 3}
+  _flyWing: {fileID: 2800000, guid: a0ac70f843ae43145a411c36a7255e46, type: 3}

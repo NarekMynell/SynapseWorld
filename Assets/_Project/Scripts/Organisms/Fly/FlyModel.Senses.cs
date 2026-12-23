@@ -69,7 +69,7 @@ namespace SynapseWorld.Organisms.Fly
 
         private void SenseVision(float dt)
         {
-            var eyePosition = _position + _rotation * FlyAnatomy.BrainOffset;
+            var eyePosition = _position + _rotation * _anatomy.BrainOffset;
             _eye.Look(eyePosition, _rotation, Time, dt, out var left, out var right);
             _network.SetDrive(_loomLeft, 180f * left * _species.SensoryGain);
             _network.SetDrive(_loomRight, 180f * right * _species.SensoryGain);
@@ -83,8 +83,8 @@ namespace SynapseWorld.Organisms.Fly
 
         private void SenseChemistry(float dt)
         {
-            var leftAntenna = _position + _rotation * FlyAnatomy.Antenna(-1f);
-            var rightAntenna = _position + _rotation * FlyAnatomy.Antenna(1f);
+            var leftAntenna = _position + _rotation * _anatomy.Antenna(-1f);
+            var rightAntenna = _position + _rotation * _anatomy.Antenna(1f);
             _smell.Sense(_probe, _network, leftAntenna, rightAntenna, dt, _species.SensoryGain, out var strongest, out var strongestName);
 
             // Taste on contact: the tarsi of the front legs as long as they stand, and the labellum once it is down too.
@@ -105,8 +105,9 @@ namespace SynapseWorld.Organisms.Fly
             _network.SetDrive(_salt, taste.Salt);
             // Some of the sugar cells answer weak salt as well; they follow whichever is stronger.
             _network.SetDrive(_lowSalt, Mathf.Max(taste.Sugar, taste.LowSalt));
-            // Taste pegs inside the labellum respond to soft, wet food being taken up, not to a bare surface.
-            _network.SetDrive(_tastePegs, extended && mouth.Hardness < 0.5f ? 60f * Mathf.Clamp01(Mathf.Max(mouth.Water, mouth.Sugar / 100f)) : 0f);
+            // Taste pegs inside the labellum respond to soft, wet food being taken up, not to a bare surface: a fly that has had
+            // enough takes up little, whatever its mouth rests on.
+            _network.SetDrive(_tastePegs, extended && mouth.Hardness < 0.5f ? 60f * appetite * Mathf.Clamp01(Mathf.Max(mouth.Water, mouth.Sugar / 100f)) : 0f);
             _mouthSugar = mouth.Sugar;
             var sugar = grounded ? Mathf.Max(mouth.Sugar, Mathf.Max(left.Sugar, right.Sugar)) : 0f;
             var bitter = grounded ? Mathf.Max(mouth.Bitter, Mathf.Max(left.Bitter, right.Bitter)) : 0f;
@@ -118,14 +119,26 @@ namespace SynapseWorld.Organisms.Fly
 
         private void SenseMechanics(float dt)
         {
-            var head = _position + _rotation * FlyAnatomy.BrainOffset;
+            var head = _position + _rotation * _anatomy.BrainOffset;
             var env = _probe.Sample(head);
 
             // Johnston's organ: antennal sound receivers tuned near the 150-300 Hz courtship song band.
             var octaves = env.SoundFrequency > 0f ? Mathf.Log(env.SoundFrequency / 250f, 2f) : 10f;
             var band = Mathf.Exp(-octaves * octaves / (2f * 0.9f * 0.9f));
-            var sound = Mathf.Clamp01(Mathf.Log10(Mathf.Max(env.SoundVelocity, 1e-4f) / 0.01f) / 2.5f) * band;
-            _network.SetDrive(_auditory, 160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f));
+            var loudness = env.SoundVelocity;
+            // The song of a fly close by moves the antennae like any sound; the louder of the two is what is heard.
+            var song = _courtship.Hears(head, out var carrier);
+            if (song > loudness * band)
+            {
+                loudness = song;
+                octaves = Mathf.Log(carrier / 250f, 2f);
+                band = Mathf.Exp(-octaves * octaves / (2f * 0.9f * 0.9f));
+            }
+
+            var sound = Mathf.Clamp01(Mathf.Log10(Mathf.Max(loudness, 1e-4f) / 0.01f) / 2.5f) * band;
+            // How strongly the receptors of the antennae and the bristles are driven goes by the species, as for eyes and smell.
+            var gain = _species.SensoryGain;
+            _network.SetDrive(_auditory, gain * (160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f)));
 
             // Wind-sensitive JO neurons follow steady antennal deflection; each side reports air arriving from its own side.
             // The air the antennae feel is the air relative to the fly, so its own flight and its fall count too.
@@ -136,11 +149,11 @@ namespace SynapseWorld.Organisms.Fly
             // The same neurons carry gravity: the antennae sag under their own weight, and the weight is what the neurons
             // read (Kamikouchi et al. 2009). It is gone in free fall, and grows as the body leans away from upright.
             var weight = _falling ? 0f : 1f - Vector3.Dot(_rotation * Vector3.up, Vector3.up);
-            _network.SetDrive(_windLeft, 120f * Mathf.Clamp01((Mathf.Max(0f, flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
-            _network.SetDrive(_windRight, 120f * Mathf.Clamp01((Mathf.Max(0f, -flow.x) + head_on) / 400f) + 20f * weight * 0.5f);
+            _network.SetDrive(_windLeft, gain * (120f * Mathf.Clamp01((Mathf.Max(0f, flow.x) + head_on) / 400f) + 20f * weight * 0.5f));
+            _network.SetDrive(_windRight, gain * (120f * Mathf.Clamp01((Mathf.Max(0f, -flow.x) + head_on) / 400f) + 20f * weight * 0.5f));
 
             // Bristles: touch, substrate vibration felt through the legs, strong gusts.
-            _network.SetDrive(_bristles, 150f * _bristleTouch + 25f * Mathf.Clamp01(env.Vibration / 10f) + 20f * Mathf.Clamp01((flow.magnitude - 150f) / 300f));
+            _network.SetDrive(_bristles, gain * (150f * _bristleTouch + 25f * Mathf.Clamp01(env.Vibration / 10f) + 20f * Mathf.Clamp01((flow.magnitude - 150f) / 300f)));
             _bristleTouch *= Mathf.Exp(-dt / 0.25f);
 
             // Arista thermoreceptors: hot cells above ~25 C, cold cells below ~20 C (Gallio et al. 2011).
@@ -152,7 +165,7 @@ namespace SynapseWorld.Organisms.Fly
 
             _readings[5] = new SensorReading("Temperature", env.Temperature, "°C", Mathf.InverseLerp(10f, 35f, env.Temperature));
             _readings[6] = new SensorReading("Humidity", env.Humidity * 100f, "% RH", env.Humidity);
-            _readings[7] = new SensorReading("Sound (antennae)", env.SoundVelocity, "mm/s", sound);
+            _readings[7] = new SensorReading("Sound (antennae)", loudness, "mm/s", sound);
             _readings[8] = new SensorReading("Air flow", flow.magnitude, "mm/s", Mathf.Clamp01(flow.magnitude / 300f));
         }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SynapseWorld.Habitat;
+using SynapseWorld.Organisms.Fly;
 using SynapseWorld.Organisms.Worm;
 using SynapseWorld.Simulation;
 using UnityEngine;
@@ -67,6 +68,8 @@ namespace SynapseWorld.Organisms.Core
                     if (!Near(_bounds[i], _bounds[j], reach)) continue;
                     // Worms settle what they touch of each other in their own mechanics, and feel it there.
                     if (a is IWormBody && b is IWormBody) continue;
+                    // Two flies in copulation hold on to each other.
+                    if (a is IFlyBody mounted && ReferenceEquals(mounted.Partner, b)) continue;
                     if (!Closest(_outlines[i], _counts[i], _outlines[j], _counts[j], out var onA, out var onB, out var distance)) continue;
                     if (distance > reach) continue;
                     // Touch receptors answer a contact when it begins and fall silent under steady pressure (O'Hagan et al.

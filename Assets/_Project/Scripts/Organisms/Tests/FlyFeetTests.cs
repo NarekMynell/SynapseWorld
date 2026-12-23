@@ -12,6 +12,8 @@ namespace SynapseWorld.Organisms.Tests
     {
         private const float Step = 1f / 60f;
 
+        private static FlyAnatomy Anatomy => new FlyAnatomy(1f);
+
         // A flat strip through the origin, along the world's z.
         private sealed class Strip : ISurface
         {
@@ -49,7 +51,7 @@ namespace SynapseWorld.Organisms.Tests
             }
         }
 
-        private static Pose Body(float x, float heading) => new Pose(new Vector3(x, FlyAnatomy.StandHeight, 0f), Quaternion.Euler(0f, heading, 0f));
+        private static Pose Body(float x, float heading) => new Pose(new Vector3(x, Anatomy.StandHeight, 0f), Quaternion.Euler(0f, heading, 0f));
 
         private static Pose Stand(IFlyFeet feet, Pose body, float seconds)
         {
@@ -61,7 +63,7 @@ namespace SynapseWorld.Organisms.Tests
         public void AFlyThatStopsInTheMiddleOfAStep_PutsAllItsFeetDown()
         {
             var ground = new Strip(100f);
-            var feet = new FlyFeet(ground);
+            var feet = new FlyFeet(ground, Anatomy);
             var body = Body(0f, 30f);
             feet.SetDown(body);
             for (var i = 0; i < 40; i++)
@@ -79,7 +81,7 @@ namespace SynapseWorld.Organisms.Tests
         public void AFlyThatStandsStill_LooksForNothing()
         {
             var ground = new Strip(100f);
-            var feet = new FlyFeet(ground);
+            var feet = new FlyFeet(ground, Anatomy);
             var body = Body(3f, 75f);
             feet.SetDown(body);
             var stood = Stand(feet, body, 0.5f);
@@ -96,7 +98,7 @@ namespace SynapseWorld.Organisms.Tests
         public void OnABladeNarrowerThanItsStance_AFlyComesToLieAlongIt(float half, float x, float heading)
         {
             var blade = new Strip(half);
-            var feet = new FlyFeet(blade);
+            var feet = new FlyFeet(blade, Anatomy);
             var body = Body(x, heading);
             feet.SetDown(body);
             body = Stand(feet, body, 4f);

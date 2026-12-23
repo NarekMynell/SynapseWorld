@@ -6,6 +6,7 @@ using SynapseWorld.Core.Extensions;
 using SynapseWorld.Habitat;
 using SynapseWorld.Habitat.Messages;
 using SynapseWorld.Organisms;
+using SynapseWorld.Organisms.Fly;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -15,6 +16,8 @@ namespace SynapseWorld.Audio
     // and substrate, the calibrated tone generator, and optionally the animals' own substrate vibrations.
     internal sealed class Soundscape : ISoundscape, IStartable, ILateTickable, IDisposable
     {
+        // The carrier the song clips are made at, Hz; a song at another carrier is played at another pitch.
+        private const float SongCarrier = 200f;
         private readonly float[] _toneBases = { 55f, 220f, 880f, 3520f, 14080f };
 
         private readonly AudioConfig _config;
@@ -27,17 +30,21 @@ namespace SynapseWorld.Audio
         private readonly List<AudioClip> _clips = new List<AudioClip>();
         private readonly Dictionary<int, AudioSource> _wings = new Dictionary<int, AudioSource>();
         private readonly Stack<AudioSource> _idleWings = new Stack<AudioSource>();
+        private readonly IFlySongs _flySongs;
+        private readonly Dictionary<int, AudioSource> _songs = new Dictionary<int, AudioSource>();
+        private readonly Stack<AudioSource> _idleSongs = new Stack<AudioSource>();
         private readonly List<int> _stale = new List<int>();
         private readonly AudioSource[] _oneShots = new AudioSource[4];
         private readonly AudioClip[] _tones = new AudioClip[5];
         private AudioSource _room, _water, _tone, _monitor;
-        private AudioClip _wingClip, _glass, _substrate;
+        private AudioClip _wingClip, _pulseSong, _sineSong, _glass, _substrate;
         private IDisposable _subscription;
         private int _nextShot;
 
         public Soundscape(AudioConfig config, IAudioSourceFactory sources, IHabitatLayout layout, IStimulusReadout stimuli,
-            IOrganismRegistry organisms, ISubscriber<HabitatTapped> taps, Camera listener)
+            IOrganismRegistry organisms, IFlySongs flySongs, ISubscriber<HabitatTapped> taps, Camera listener)
         {
+            _flySongs = flySongs;
             _config = config;
             _sources = sources;
             _layout = layout;
@@ -67,6 +74,8 @@ namespace SynapseWorld.Audio
             _tone.loop = true;
             for (var i = 0; i < _toneBases.Length; i++) _tones[i] = Own(Synthesis.Sine(rate, _toneBases[i], $"Tone {_toneBases[i]} Hz"));
             _wingClip = Own(Synthesis.Wingbeat(rate, 220f));
+            _pulseSong = Own(Synthesis.PulseSong(rate, SongCarrier));
+            _sineSong = Own(Synthesis.Sine(rate, SongCarrier, "Sine song"));
             _glass = Own(Synthesis.Knock(rate, true));
             _substrate = Own(Synthesis.Knock(rate, false));
             for (var i = 0; i < _oneShots.Length; i++) _oneShots[i] = _sources.Create("Tap", true, _config.NearDistance, _config.FarDistance);
@@ -78,6 +87,7 @@ namespace SynapseWorld.Audio
             if (_tone == null) return;
             UpdateTone();
             UpdateWings();
+            UpdateSongs();
             UpdateMonitor();
         }
 
@@ -116,6 +126,44 @@ namespace SynapseWorld.Audio
             if (!_tone.isPlaying) _tone.Play();
             _tone.pitch = frequency / _toneBases[index];
             _tone.volume = Mathf.InverseLerp(30f, 110f, _stimuli.ToneDecibels) * 0.6f;
+        }
+
+        // Each singing fly has a voice of its own where it stands: pulses or hum, at the pitch of its carrier.
+        private void UpdateSongs()
+        {
+            _stale.Clear();
+            foreach (var id in _songs.Keys) _stale.Add(id);
+            var sung = _flySongs.Sung;
+            for (var i = 0; i < sung.Count; i++)
+            {
+                var song = sung[i];
+                _stale.Remove(song.Singer);
+                if (!_songs.TryGetValue(song.Singer, out var source))
+                {
+                    source = _idleSongs.Count > 0 ? _idleSongs.Pop() : _sources.Create("Song", true, _config.NearDistance * 0.5f, _config.FarDistance);
+                    source.loop = true;
+                    source.volume = _config.Song;
+                    _songs[song.Singer] = source;
+                }
+
+                var clip = song.Pulsed ? _pulseSong : _sineSong;
+                if (source.clip != clip || !source.isPlaying)
+                {
+                    source.clip = clip;
+                    source.Play();
+                }
+
+                source.transform.position = song.Position;
+                source.pitch = song.Carrier / SongCarrier;
+            }
+
+            foreach (var id in _stale)
+            {
+                var source = _songs[id];
+                source.Stop();
+                _idleSongs.Push(source);
+                _songs.Remove(id);
+            }
         }
 
         private void UpdateWings()

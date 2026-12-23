@@ -14,19 +14,19 @@ namespace SynapseWorld.Organisms.Core
     {
         private readonly IEnvironmentProbe _probe;
         private readonly IHabitatLayout _layout;
-        private readonly IHabitatItems _items;
         private readonly IOrganismViewFactory _views;
         private readonly ISurface _surface;
         private readonly IWormFactory _worms;
+        private readonly IFlyFactory _flies;
 
-        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IHabitatItems items, IOrganismViewFactory views, ISurface surface, IWormFactory worms)
+        public OrganismFactory(IEnvironmentProbe probe, IHabitatLayout layout, IOrganismViewFactory views, ISurface surface, IWormFactory worms, IFlyFactory flies)
         {
             _probe = probe;
             _layout = layout;
-            _items = items;
             _views = views;
             _surface = surface;
             _worms = worms;
+            _flies = flies;
         }
 
         public ILivingOrganism Create(int id, int ordinal, SpeciesDefinition species, INeuralNetwork network, Vector3 position, Vector3? heading, bool newborn,
@@ -46,9 +46,12 @@ namespace SynapseWorld.Organisms.Core
                     view = _views.CreateMaleWorm(male);
                     break;
                 case SpeciesKind.Fly:
-                    var fly = new FlyModel(network, _probe, _layout, _items, _surface, new FlyFeet(_surface), species, position, heading, seed);
-                    model = fly;
+                    model = _flies.Create(FlySex.Female, network, species, position, heading, seed, out var fly);
                     view = _views.CreateFly(fly);
+                    break;
+                case SpeciesKind.FlyMale:
+                    model = _flies.Create(FlySex.Male, network, species, position, heading, seed, out var maleFly);
+                    view = _views.CreateMaleFly(maleFly);
                     break;
                 case SpeciesKind.Ascidian:
                     var ciona = new CionaModel(network, _probe, _layout, _surface, species, position, seed);

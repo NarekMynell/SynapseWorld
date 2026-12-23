@@ -15,6 +15,7 @@ namespace SynapseWorld.Neuro.Gpu
         private readonly float[] _sensory;
         private readonly float[] _stimulus;
         private readonly float[] _rate;
+        private readonly bool[] _counted;
 
         public GpuBrainInstance(IGpuBrainHost cluster, int animal, IConnectome connectome)
         {
@@ -24,6 +25,7 @@ namespace SynapseWorld.Neuro.Gpu
             _sensory = new float[connectome.CellCount];
             _stimulus = new float[connectome.CellCount];
             _rate = new float[connectome.CellCount];
+            _counted = new bool[connectome.CellCount];
         }
 
         public int Animal { get; }
@@ -84,12 +86,15 @@ namespace SynapseWorld.Neuro.Gpu
 
         public void SetBackgroundLevel(float level) => _cluster.SetBackgroundLevel(Animal, level);
 
-        public float Activity(int cell) => Mathf.Clamp01(_rate[cell] / 80f);
+        public float Activity(int cell) => Mathf.Clamp01(Output(cell) / 80f);
 
-        public float Output(int cell) => _rate[cell];
+        // A cell whose spikes are not counted fires at least as often as it is driven; a receptor fires just so often.
+        public float Output(int cell) => _counted[cell] ? _rate[cell] : _sensory[cell] + _stimulus[cell];
 
-        // Asks the cluster to count this cell's spikes from now on, for plots and readouts.
-        public bool Monitor(int cell) => _cluster.EnsureMonitorSlot(cell) >= 0;
+        public void Watch(int[] cells)
+        {
+            foreach (var cell in cells) _cluster.EnsureMonitorSlot(cell);
+        }
 
         public void ReceiveCounts(NativeArray<uint> counts, int offset, int[] cells, int used, float duration)
         {
@@ -98,6 +103,7 @@ namespace SynapseWorld.Neuro.Gpu
             for (var slot = 0; slot < used; slot++)
             {
                 var cell = cells[slot];
+                _counted[cell] = true;
                 var observed = counts[offset + slot] / duration;
                 _rate[cell] = _rate[cell] * keep + observed * (1f - keep);
             }

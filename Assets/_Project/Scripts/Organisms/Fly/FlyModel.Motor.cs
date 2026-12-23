@@ -36,6 +36,8 @@ namespace SynapseWorld.Organisms.Fly
         // How far below the reach of its proboscis a fly can bring its mouth by bowing, mm, and how fast it bows.
         private const float DeepestReach = 0.3f;
         private const float BowSpeed = 60f;
+        private const float LickExtension = 0.75f;
+        private const float ClimbSeconds = 0.25f;
         // Legs slip on a water film: a fly on water moves at a fraction of its walking speed.
         private const float WaterTraction = 0.3f;
         // A footing that turns this many degrees within a couple of millimetres of walking is a stem or a blade
@@ -93,7 +95,8 @@ namespace SynapseWorld.Organisms.Fly
 
         private void Walk(float dt)
         {
-            if (_escape > EscapeHz)
+            // With a male on her back and between her wings a female does not get into the air.
+            if (_escape > EscapeHz && Partner == null)
             {
                 TakeOff(true);
                 return;
@@ -105,7 +108,7 @@ namespace SynapseWorld.Organisms.Fly
             Grooming = Mathf.MoveTowards(Grooming, _grooming ? 1f : 0f, dt * 5f);
 
             // A fly with its proboscis on the food or its front legs at its antennae is not walking.
-            var held = Proboscis > 0.4f || Grooming > 0.4f;
+            var held = _feeding && Proboscis > 0.4f || Grooming > 0.4f || _courtship.Still;
             var speed = 0f;
             if (held)
             {
@@ -138,10 +141,11 @@ namespace SynapseWorld.Organisms.Fly
             {
                 _state = FlyState.Feeding;
                 Behaviour = _mouthSugar > 5f ? "Feeding" : "Proboscis extended";
-                if (_mouthSugar > 5f && _items.TryFind(Mouth, 0.8f, out var food))
+                // Sugar taken up stills the hunger wherever it lies: in a thing that is eaten away, or spread on the ground.
+                if (_mouthSugar > 5f)
                 {
-                    food.Consume(dt * 0.0005f);
                     _hunger = Mathf.Max(0f, _hunger - dt / MealSeconds);
+                    if (_items.TryFind(Mouth, 0.8f, out var food)) food.Consume(dt * 0.0005f);
                 }
             }
             else if (_grooming)
@@ -162,8 +166,46 @@ namespace SynapseWorld.Organisms.Fly
             }
         }
 
+        // On the back of a female the body is where she carries it, and its feet hold on to her.
+        private void BeHeld(Pose body, float dt)
+        {
+            // Climbing on takes a moment: what is left of the way is the swing of the body.
+            if (!_held)
+            {
+                _lagging = Position - body.position;
+                _turning = Rotation * Quaternion.Inverse(body.rotation);
+            }
+
+            _held = true;
+            _falling = false;
+            _state = FlyState.Standing;
+            _position = body.position;
+            _rotation = body.rotation;
+            var keep = Mathf.Exp(-dt / ClimbSeconds);
+            _lagging *= keep;
+            _turning = Quaternion.Slerp(Quaternion.identity, _turning, keep);
+            _velocity = Vector3.zero;
+            _walkSpeed = _turn = _speed = _bow = 0f;
+            _stepping = _feeding = _grooming = false;
+            Proboscis = Mathf.MoveTowards(Proboscis, 0f, 0.1f);
+            Grooming = 0f;
+            _feet.Grip(_grips);
+        }
+
+        // He comes down behind her and stands on his own feet again.
+        private void LetGo()
+        {
+            _held = false;
+            var heading = Vector3.ProjectOnPlane(_rotation * Vector3.forward, Vector3.up);
+            _rotation = Quaternion.LookRotation(heading.sqrMagnitude > 1e-4f ? heading.normalized : Vector3.forward, Vector3.up);
+            _position -= _rotation * Vector3.forward * (0.6f * _anatomy.Size);
+            ForgetView();
+            Settle();
+            Behaviour = "Standing";
+        }
+
         // Where the labellum is.
-        private Vector3 Mouth => _position + _rotation * Quaternion.Euler(_bow, 0f, 0f) * FlyAnatomy.Labellum(Proboscis);
+        private Vector3 Mouth => _position + _rotation * Quaternion.Euler(_bow, 0f, 0f) * _anatomy.Labellum(Proboscis);
 
         // The proboscis goes down until the labellum touches; to food that lies lower than it reaches, the fly bows.
         private void ReachForFood(float dt)
@@ -172,20 +214,35 @@ namespace SynapseWorld.Organisms.Fly
             var bow = 0f;
             if (_feeding)
             {
-                var from = _position + _rotation * FlyAnatomy.Labellum(0f);
-                var way = _position + _rotation * FlyAnatomy.Labellum(1f) - from;
-                var length = way.magnitude;
+                var farthest = _anatomy.Labellum(1f);
+                var up = _rotation * Vector3.up;
+                var above = _position + _rotation * new Vector3(0f, _anatomy.Labellum(0f).y, farthest.z);
                 extension = 1f;
-                if (_surface.Cast(from, way / length, length + DeepestReach, true, out var food))
+                if (_surface.Cast(above, -up, _anatomy.Labellum(0f).y - farthest.y + DeepestReach, true, out var food))
                 {
-                    var depth = Vector3.Distance(from, food.Point);
-                    extension = Mathf.Clamp(depth / length, 0.55f, 1f);
-                    bow = Mathf.Asin(Mathf.Clamp01((depth - length) / FlyAnatomy.Labellum(1f).z)) * Mathf.Rad2Deg;
+                    var level = Vector3.Dot(food.Point - _position, up);
+                    extension = ExtensionDownTo(level);
+                    bow = Mathf.Asin(Mathf.Clamp01((farthest.y - level) / farthest.z)) * Mathf.Rad2Deg;
                 }
             }
 
-            Proboscis = Mathf.MoveTowards(Proboscis, extension, dt * 6f);
+            // Licking another fly brings it out most of the way, with nothing to reach down to.
+            Proboscis = Mathf.MoveTowards(Proboscis, Mathf.Max(extension, LickExtension * _bearing.Lick), dt * 6f);
             _bow = Mathf.MoveTowards(_bow, bow, dt * BowSpeed);
+        }
+
+        // The labellum comes down in an arc: how far out the proboscis is when it touches something at this level.
+        private float ExtensionDownTo(float level)
+        {
+            float low = 0.4f, high = 1f;
+            for (var i = 0; i < 7; i++)
+            {
+                var middle = 0.5f * (low + high);
+                if (_anatomy.Labellum(middle).y > level) low = middle;
+                else high = middle;
+            }
+
+            return high;
         }
 
         // Moves the body over whatever it stands on, at any orientation. False when the fly lost its footing.
@@ -211,7 +268,7 @@ namespace SynapseWorld.Organisms.Fly
         private void StayAfloat()
         {
             var up = _rotation * Vector3.up;
-            var feet = _position - up * FlyAnatomy.StandHeight;
+            var feet = _position - up * _anatomy.StandHeight;
             // Hanging under a leaf or a stone the body is lower than the feet, so both are looked at.
             if (_layout.IsSubmerged(_position)) feet = _position;
             else if (!_layout.IsSubmerged(feet)) return;
@@ -219,7 +276,7 @@ namespace SynapseWorld.Organisms.Fly
             if (heading.sqrMagnitude < 1e-4f) heading = Vector3.ProjectOnPlane(up, Vector3.up);
             if (heading.sqrMagnitude < 1e-4f) heading = Vector3.forward;
             _rotation = Quaternion.LookRotation(heading.normalized, Vector3.up);
-            _position = new Vector3(feet.x, _layout.WaterLevel + FlyAnatomy.StandHeight, feet.z);
+            _position = new Vector3(feet.x, _layout.WaterLevel + _anatomy.StandHeight, feet.z);
             _underfoot = SurfaceMedium.Water;
         }
 
@@ -244,7 +301,7 @@ namespace SynapseWorld.Organisms.Fly
             }
 
             _rotation = Quaternion.LookRotation(heading.normalized, Vector3.up);
-            _position = at + Vector3.up * FlyAnatomy.StandHeight;
+            _position = at + Vector3.up * _anatomy.StandHeight;
             NewFooting(Vector3.up);
         }
 
@@ -262,7 +319,7 @@ namespace SynapseWorld.Organisms.Fly
             _rotation = Quaternion.AngleAxis(_turn * dt, up) * _rotation;
             var forward = _rotation * Vector3.forward;
             var step = forward * (_walkSpeed * dt);
-            var reach = FlyAnatomy.StandHeight;
+            var reach = _anatomy.StandHeight;
 
             // Something upright ahead (a stone, a stem, the glass): step onto it.
             if (_walkSpeed > 0f && _surface.Cast(_position - up * (reach * 0.4f), forward, 1.4f + step.magnitude, false, out var wall)
@@ -363,7 +420,7 @@ namespace SynapseWorld.Organisms.Fly
             if (_surface.Cast(_position + Vector3.up * 2f, Vector3.down, 40f, true, out var ground))
             {
                 _rotation = Quaternion.FromToRotation(Vector3.up, ground.Normal) * _rotation;
-                _position = ground.Point + ground.Normal * FlyAnatomy.StandHeight;
+                _position = ground.Point + ground.Normal * _anatomy.StandHeight;
                 _underfoot = ground.Medium;
             }
 
@@ -444,7 +501,7 @@ namespace SynapseWorld.Organisms.Fly
                 return;
             }
 
-            if (next.y - FlyAnatomy.StandHeight < _layout.WaterLevel && _layout.IsInPool(next.x, next.z))
+            if (next.y - _anatomy.StandHeight < _layout.WaterLevel && _layout.IsInPool(next.x, next.z))
             {
                 Land(new Vector3(next.x, _layout.WaterLevel, next.z), Vector3.up, forward, SurfaceMedium.Water);
                 return;
@@ -479,7 +536,7 @@ namespace SynapseWorld.Organisms.Fly
             var along = Vector3.ProjectOnPlane(forward, normal);
             if (along.sqrMagnitude < 1e-4f) along = Vector3.ProjectOnPlane(Vector3.up, normal);
             _rotation = Quaternion.LookRotation(along.normalized, normal);
-            _position = point + normal * FlyAnatomy.StandHeight;
+            _position = point + normal * _anatomy.StandHeight;
             _velocity = Vector3.zero;
             _underfoot = medium;
             NewFooting(normal);

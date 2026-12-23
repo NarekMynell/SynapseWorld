@@ -18,6 +18,19 @@ namespace SynapseWorld.Organisms.Core
             return cells.ToArray();
         }
 
+        // The cells of the named types.
+        public static int[] OfType(IConnectome connectome, params string[] types)
+        {
+            var cells = new List<int>();
+            var table = connectome.Cells;
+            for (var cell = 0; cell < table.Count; cell++)
+            {
+                if (System.Array.IndexOf(types, table.TypeOf(cell)) >= 0) cells.Add(cell);
+            }
+
+            return cells.ToArray();
+        }
+
         public static int[] OrEmpty(IConnectome connectome, string group) => connectome.TryGroup(group, out var cells) ? cells : System.Array.Empty<int>();
 
         public static float MeanOutput(INeuralReadout readout, int[] cells)

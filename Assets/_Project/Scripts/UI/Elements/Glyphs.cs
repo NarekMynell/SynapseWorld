@@ -10,6 +10,7 @@ namespace SynapseWorld.UI.Elements
             SpeciesKind.Nematode => Glyph.Nematode,
             SpeciesKind.NematodeMale => Glyph.Nematode,
             SpeciesKind.Fly => Glyph.Fly,
+            SpeciesKind.FlyMale => Glyph.Fly,
             SpeciesKind.Ascidian => Glyph.Ascidian,
             _ => Glyph.Annelid,
         }, true);

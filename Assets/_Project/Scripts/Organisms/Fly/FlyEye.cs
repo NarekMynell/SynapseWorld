@@ -14,6 +14,9 @@ namespace SynapseWorld.Organisms.Fly
         // Approach rates (speed over distance, 1/s) at which looming cells begin to respond and saturate.
         private const float LoomOnset = 12f;
         private const float LoomFull = 60f;
+        // What closes in no faster than two flies walk toward each other is another fly coming up, or the fly's own step
+        // toward a stem: looming cells answer fast expansion (von Reyn et al. 2017), mm/s.
+        private const float WalkingPace = 50f;
         private const float NeverSampled = -1f;
         // How often each facet is looked through, 1/s.
         private const float LookRate = 30f;
@@ -70,7 +73,7 @@ namespace SynapseWorld.Organisms.Fly
                 // when the fly turns or walks past a stem, and looming cells answer expansion, not passing edges.
                 var seen = ReferenceEquals(seenObject, _object[i]) && _sampled[i] > NeverSampled && elapsed > 1e-4f && elapsed < 0.2f;
                 var closing = seen ? (_distance[i] - distance) / elapsed : 0f;
-                _approach[i] = Mathf.Max(0f, closing) / Mathf.Max(distance, 0.5f);
+                _approach[i] = closing < WalkingPace ? 0f : closing / Mathf.Max(distance, 0.5f);
                 _distance[i] = distance;
                 _object[i] = seenObject;
                 _sampled[i] = time;

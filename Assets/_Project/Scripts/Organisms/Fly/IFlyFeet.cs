@@ -23,6 +23,9 @@ namespace SynapseWorld.Organisms.Fly
         // The legs of a body in the air.
         void Hang(Pose body);
 
+        // The feet where something else holds them: on another fly.
+        void Grip(Vector3[] holds);
+
         // The way a body turns its back on this footing.
         Vector3 Facing(Vector3 footing, Vector3 up);
     }

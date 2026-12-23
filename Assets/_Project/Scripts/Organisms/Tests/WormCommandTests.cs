@@ -31,6 +31,10 @@ namespace SynapseWorld.Organisms.Tests
             public float Activity(int cell) => _activity[cell];
 
             public float Output(int cell) => 0f;
+
+            public void Watch(int[] cells)
+            {
+            }
         }
 
         private WormNeurons _cells;

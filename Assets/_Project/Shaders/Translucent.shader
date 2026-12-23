@@ -17,7 +17,7 @@ Shader "SynapseWorld/Translucent"
         _Male ("Nematode: male", Range(0, 1)) = 0
         _Mirror ("Nematode: which flank the belly is on", Float) = 1
         _Eggs ("Nematode: eggs in the uterus", Float) = 8
-        _DetailMap ("Wing: veins in red, membrane thickness in green", 2D) = "black" {}
+        _DetailMap ("Wing: depth in a vein, membrane thickness, share of vein or hair, share of wing", 2D) = "black" {}
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [HideInInspector] _Tail ("Bend of the tail", Vector) = (0, 0, 0, 0)
     }
@@ -54,6 +54,22 @@ Shader "SynapseWorld/Translucent"
 
         TEXTURE2D(_DetailMap);
         SAMPLER(sampler_DetailMap);
+        float4 _DetailMap_TexelSize;
+
+        // The map of the wing (tools/bodies/drosophila.py). Red tells how far inside a vein a place lies, up to twelve dots
+        // either way, so that the edge of a vein is sharp from as near as one looks; from afar, where a vein is thinner than a
+        // pixel, blue tells how much of the place is vein. Outside the wing blue is the hairs of its edge. There is nothing
+        // where there is neither.
+        float4 SWWing(float2 uv, out float vein)
+        {
+            float4 map = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, uv);
+            float2 dots = fwidth(uv * _DetailMap_TexelSize.zw);
+            float size = max(dots.x, dots.y);
+            float sharp = saturate((map.r - 0.5) * 24.0 / max(size, 0.3) + 0.5);
+            vein = max(lerp(sharp, map.b, saturate(size * 1.6 - 0.8)), map.b * (1.0 - map.a));
+            clip(max(map.a, map.b) - 0.08);
+            return map;
+        }
 
         struct Attributes
         {
@@ -399,16 +415,21 @@ Shader "SynapseWorld/Translucent"
                 }
                 else
                 {
-                    // A clear membrane with brown veins. Only where it mirrors the light does the thin film show its
-                    // colours, which shift with the thickness of the membrane and the angle of view.
-                    float4 map = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv);
+                    // A clear membrane with brown veins, set with hairs finer than a hundredth of a millimetre. Only where it
+                    // mirrors the light does the thin film show its colours, which shift with the thickness of the membrane
+                    // and the angle of view.
+                    float vein;
+                    float4 map = SWWing(i.uv, vein);
+                    float2 h = i.uv * _DetailMap_TexelSize.zw * 0.26;
+                    h.x += 0.5 * fmod(floor(h.y), 2.0);
+                    float hair = (1.0 - smoothstep(0.12, 0.3, length(frac(h) - 0.5))) * saturate(1.4 - 2.4 * fwidth(h.y));
                     float phase = (0.7 + map.g * 1.1) * (1.15 + ndv * 0.85) * 6.2831;
                     float3 film = 0.5 + 0.5 * cos(phase + float3(0.0, 2.1, 4.2));
                     float spec = pow(saturate(dot(reflect(-light.direction, n), v)), 26.0);
-                    float mirror = saturate(fresnel * 0.55 + spec * 0.8) * (1.0 - map.r);
-                    col = lerp(_BaseColor.rgb, _SecondColor.rgb, map.r) * lit;
-                    col = lerp(col, lerp(float3(1.0, 1.0, 1.0), film * 1.5, 0.55) * (light.color * 0.5 + ambient * 0.5), mirror);
-                    alpha = saturate(_Opacity + map.r * 0.8 + mirror * 0.55);
+                    float mirror = saturate(fresnel * 0.42 + spec * 0.8) * (1.0 - vein);
+                    col = lerp(_BaseColor.rgb, _SecondColor.rgb, max(vein, hair * 0.6)) * lit;
+                    col = lerp(col, lerp(float3(1.0, 1.0, 1.0), film * 1.5, 0.32) * (light.color * 0.5 + ambient * 0.5), mirror);
+                    alpha = lerp(map.a * saturate(_Opacity + hair * 0.16 + mirror * 0.5), 0.92, vein);
                 }
 
                 col = lerp(col, col * 0.2, _SW_XRay * 0.7);
@@ -448,6 +469,8 @@ Shader "SynapseWorld/Translucent"
             half4 Fragment(Varyings i) : SV_Target
             {
                 SWNearFade(i.positionWS, i.positionCS, SW_IS_ANIMAL);
+                float vein;
+                if (_Pattern > 1.5 && _Pattern < 2.5) SWWing(i.uv, vein);
                 return i.positionCS.z;
             }
             ENDHLSL
@@ -466,6 +489,8 @@ Shader "SynapseWorld/Translucent"
             half4 Fragment(Varyings i, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
                 SWNearFade(i.positionWS, i.positionCS, SW_IS_ANIMAL);
+                float vein;
+                if (_Pattern > 1.5 && _Pattern < 2.5) SWWing(i.uv, vein);
                 return half4(SWNormalizeOr(i.normalWS, float3(0.0, 1.0, 0.0)) * (isFrontFace ? 1.0 : -1.0), 0);
             }
             ENDHLSL

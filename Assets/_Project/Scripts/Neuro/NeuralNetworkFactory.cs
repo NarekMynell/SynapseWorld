@@ -6,10 +6,10 @@ namespace SynapseWorld.Neuro
 {
     internal sealed class NeuralNetworkFactory : INeuralNetworkFactory
     {
-        private readonly IGpuBrainCluster _gpu;
+        private readonly IGpuBrains _gpu;
         private readonly List<IGradedWiring> _wirings = new List<IGradedWiring>();
 
-        public NeuralNetworkFactory(IGpuBrainCluster gpu) => _gpu = gpu;
+        public NeuralNetworkFactory(IGpuBrains gpu) => _gpu = gpu;
 
         public INeuralNetwork CreateGraded(IConnectome connectome, GradedNetworkSettings settings) =>
             new GradedNetwork(WiringOf(connectome, settings), settings);

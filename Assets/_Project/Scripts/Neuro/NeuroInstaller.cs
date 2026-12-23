@@ -22,7 +22,8 @@ namespace SynapseWorld.Neuro
             builder.Register<IConnectomeFactory>(_ => new ConnectomeFactory(), Lifetime.Singleton);
             builder.Register<GpuBrainInstanceFactory>(Lifetime.Singleton).As<IGpuBrainInstanceFactory>();
             builder.Register<ConnectomeLibrary>(Lifetime.Singleton).As<IConnectomeLibrary>();
-            builder.Register<GpuBrainCluster>(Lifetime.Singleton).AsImplementedInterfaces();
+            builder.Register<GpuBrainClusterFactory>(Lifetime.Singleton).As<IGpuBrainClusterFactory>();
+            builder.Register<GpuBrains>(Lifetime.Singleton).AsImplementedInterfaces();
             builder.Register<NeuralNetworkFactory>(Lifetime.Singleton).As<INeuralNetworkFactory>();
             builder.Register(_ => new NervousSystemRenderer(_config, _camera), Lifetime.Singleton).AsImplementedInterfaces();
         }

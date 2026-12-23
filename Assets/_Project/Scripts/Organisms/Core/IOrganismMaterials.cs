@@ -8,9 +8,7 @@ namespace SynapseWorld.Organisms.Core
 
         Material WormMale { get; }
 
-        Material FlyThorax { get; }
-
-        Material FlyLeg { get; }
+        Material FlyCuticle { get; }
 
         Material FlyEye { get; }
 
@@ -39,6 +37,8 @@ namespace SynapseWorld.Organisms.Core
 
         // The shell of a worm's egg.
         Material Egg { get; }
+
+        Material FlyEgg { get; }
 
         // Melanin.
         Material Pigment { get; }
