@@ -9,7 +9,8 @@ Units: millimetres, seconds, millivolts.
 |---|---|---|---|
 | *Caenorhabditis elegans*, adult hermaphrodite | 302 neurons, 95 body-wall muscles | 4,562 chemical pairs, 1,179 gap-junction pairs | Cook et al. 2019 |
 | *Caenorhabditis elegans*, adult male | 514 cells: the neurons he shares with her, 93 of his own, body-wall and tail muscles | 5,114 chemical pairs, 1,531 gap-junction pairs | Cook et al. 2019 |
-| *Drosophila melanogaster*, adult female brain | 138,639 neurons | 15,091,983 signed pairs | FlyWire v783 (Dorkenwald et al. 2024) as used by Shiu et al. 2024 |
+| *Drosophila melanogaster*, adult female brain | 138,639 neurons | 15,091,983 signed pairs, down to a single synapse | FlyWire v783 (Dorkenwald et al. 2024) as used by Shiu et al. 2024 |
+| *Drosophila melanogaster*, adult male brain | 142,087 neurons: the brain with its optic lobes, and of the nerve cord the 331 taste cells of the legs that answer a fly's cuticle and the 103 ascending neurons they reach | 4,063,971 signed pairs of 6 synapses or more | Male CNS v1.0 (Berg et al. 2026) |
 | *Ciona intestinalis*, swimming larva | 223 neurons (CNS and peripheral) | 3,526 pairs | Ryan, Lu & Meinertzhagen 2016 |
 | *Platynereis dumerilii*, 3-day larva | 1,626 cells incl. muscles, ciliary bands, glands | 7,578 pairs, 18,409 synapses | Verasztó et al. 2025 |
 
@@ -44,6 +45,38 @@ with two corrections from the curated annotations of Schlegel et al. 2024: cells
 (10,591 photoreceptor-class cells; Hardie 1989) and antennal-lobe local neurons not curated as cholinergic or
 octopaminergic (383 cells; Wilson & Laurent 2005) are inhibitory. 93,611 connections, 532,350 synapses, change sign.
 Before the correction any odour drove about 9,000 cells into saturated firing that outlasted the stimulus.
+The male's brain is taken from the male CNS connectome (Berg et al. 2026) and signed the same way: a cell's transmitter
+is the consensus prediction for it, else that for its type, else what four fifths of its hemilineage use (Lacin et al.
+2019), else acetylcholine; GABA, glutamate and histamine inhibit. That reconstruction counts more synapses for the same
+connection than FlyWire does: 1.28 times as the median over 3,770 connections between cell types that have as many
+cells in both (1.44 weighted by synapses). So a synapse of his is worth 0.275 / 1.28 = 0.215 mV. Only pairs of 6
+synapses or more are in, 4.1 of the 21.6 million pairs between these cells, with two thirds of their synapses; the
+female's table has every pair. With his weaker pairs in (tried from two synapses on) the neurons of walking were no more
+active, and the file would be five times the size. The nerve cord is left out, as for the female, whose connectome ends
+at the neck: with it, loops between descending and ascending neurons (DNg33 and serotonergic ascending cells;
+interneurons and motor neurons of the abdomen) fired at 200 to 300 Hz for good once anything lit them. Kept of the cord
+is the one path courtship cannot do without: the taste cells of the legs that answer the cuticle of a female (ppk25) or
+of a male (ppk23), and the ascending neurons they reach, which are given nothing else. Further departures from the
+table, each because with fast synapses of one size, which neither fail nor tire, a group of cells kept itself firing
+without end:
+
+- Antennal-lobe local neurons inhibit, as in the female (152 cells change sign). The cholinergic types (lLN1_bc,
+  lLN2T_b, lLN2T_c, lLN2X03) excite the inhibitory local neurons through chemical synapses and the projection neurons
+  through gap junctions, which the reconstruction does not show (Huang et al. 2010; Yaksi & Wilson 2010): only what
+  they give other local neurons is kept (168,000 synapses left out). Each makes 2,900 synapses on its like here, 1,350
+  in FlyWire, and as fast excitation of full size these kept the lobe firing at 370 Hz by itself.
+- The 14 ascending vAB3 cells (AN09B017a–g) are predicted glutamatergic; stimulated, they excite P1 and mAL (Clowney et
+  al. 2015). They and the taste cells of the legs excite what they reach (Kallman et al. 2015).
+- No cell connects to itself (25 connections).
+- Descending neurons meet again in the nerve cord, and the table does not say where a synapse lies. What one type of
+  them gives another is kept up to what FlyWire counts between the same two types, times 1.28 (219,000 synapses left
+  out): the pair DNg33 has 770 synapses each way here and 55 in FlyWire, and held itself at 170 Hz.
+- The cells of a type that give one another more than 84 synapses a cell, more than the adaptation of the model takes
+  away, are cut down to what FlyWire counts within the type, times 1.28 (45 types, 84,000 synapses): FR1 has 480 a cell
+  here and 80 in FlyWire, and held itself and what it drives at 100 to 140 Hz.
+- Two cells that each fire the other with a single spike, which takes 208 synapses, are both cut to half of that (3
+  pairs): the two GNG117 cells, with 940 each way, held the motor neuron of the proboscis at 65 Hz for good.
+
 *Ciona*: by cell type (PR-I glutamatergic, PR-II GABAergic, prRN GABAergic, ACIN glycinergic, MGIN and MN cholinergic;
 Kourakis et al. 2019, Bostwick et al. 2020, Nishino et al. 2010); types without a published identity are treated as
 excitatory and reported as unknown. *Platynereis*: excitatory (the published phenotypes are cholinergic, glutamatergic,
@@ -53,7 +86,9 @@ aminergic or peptidergic; no fast inhibitory transmitter is reported); transmitt
 schematic (region and side from Ryan et al.); *Platynereis* somata come from the public CATMAID reconstruction (1,422 of
 1,626 cells; the rest are placed with their cell class); *C. elegans* positions and neurite arbours from OpenWorm (the
 male's own neurons, which have no published coordinates, stand where their ganglion is and are marked as schematic);
-*Drosophila* from the FlyWire annotation release.
+*Drosophila* from the FlyWire annotation release, the male's from the cell bodies of the male CNS annotations, turned
+into the same frame by landmarks; his sensory cells, which have no cell body in the brain, stand where their nerve
+enters, and other cells without one among their type.
 
 ## Neural models
 
@@ -82,6 +117,15 @@ which was only run for a second from rest:
 - *Spike-frequency adaptation.* Each spike adds 0.3 mV of after-hyperpolarisation that decays over 0.3 s. Without it
   an excited circuit could keep itself firing: see the measurements below.
 
+The male's brain is a network of its own with the same model, and all flies of a sex are one pass of the graphics card
+over one copy of their connectome. His background events are 4.2 mV: at 3.5 to 3.8 mV his brain is silent without
+stimuli, at 4.2 mV it holds some 5,000 active cells, and at 4.5 mV loops lit by the background alone kept firing. What
+his bristles and Johnston's organs feel reaches their receptor cells at half the rate of hers. At the same rate his
+bristle cells drive him harder than hers do her (at 100 Hz: his grooming neuron 63 Hz and his moonwalker neurons 29 Hz;
+her grooming neuron 24 Hz in the reference model), and his hearing cells at 100 Hz bring his giant fibre to 35 Hz,
+close under the rate of take-off: a male who touched the female he courted flew off. These three numbers are set by
+what he then does, not measured.
+
 *Ciona* and *Platynereis* run on the CPU at 1 ms, with background synaptic noise (6 and 4 Hz, 3 mV) and adaptation
 (1.5 and 0.5 mV, 0.3 s).
 
@@ -106,9 +150,13 @@ which was only run for a second from rest:
 | | Antennae | 14 odorants, glomerular tuning (DoOR 2.0, Münch & Galizia 2016; Hallem & Carlson 2006), adapting | ORNs of 54 glomeruli, left and right antenna separately |
 | | Tarsi, labellum | Sugar, bitter, water, low and high salt on contact | sugar, bitter, water, salt GRNs |
 | | Labellum | Soft wet food being taken up | taste-peg mechanoreceptors |
-| | Johnston's organ | Sound 150–300 Hz; wind | JO-A/B; JO-C/E left and right |
+| | Johnston's organ | Sound 150–300 Hz, the song of a male among it; wind | JO-A/B; JO-C/E left and right |
 | | Bristles | Touch, another animal, a step into a seam | bristle mechanoreceptors |
 | | Arista, sacculus | Heat above 25 °C, cold below 20 °C; dry and moist air | hot and cold cells; dry and moist cells |
+| | Eyes of the male | Another fly: how large it is to the eye, on which side, whether it moves | LC10a left and right; LC9 left and right for a fly ahead |
+| | Forelegs of the male | The cuticle of a fly they touch: a female's, a male's | ppk25 cells and ppk23 cells of that leg |
+| | Uterus of the female | Virgin or mated | SAG, the ascending neurons AN_SMP_2 |
+| | Ovary of the female | An egg ready to be laid | oviEN (SMP550) |
 | Ciona | Ocellus | Directional light; ciliary photoreceptors hyperpolarise, so dimming excites | PR-I, PR-II, PR-III |
 | | Otolith | Gravity relative to the body | Ant1, Ant2 |
 | | Papillae, epidermis | Touch, contact with solids, water vibration | papilla neurons, ATENs, DCENs |
@@ -156,14 +204,47 @@ carry (Shiu et al. exclude them), so photoreceptors are not driven. Each eye is 
 facet's approach rate is closing speed over distance, counted only while it stays on the same object, because an edge
 passing through the view when the fly turns is not expansion. Looming cells respond from 12 s⁻¹ and saturate at
 60 s⁻¹; a quarter of an eye expanding fast drives LPLC2 and LC4 of that side at 180 Hz (Klapoetke et al. 2017; von
-Reyn et al. 2017).
+Reyn et al. 2017). What closes in at less than 50 mm/s, as fast as two flies walk toward each other, is not looming:
+without that a fly took off from every fly that walked up to it.
 
 **Fly taste and hunger.** The front tarsi taste wherever they stand; the labellum tastes once the proboscis is out and
 touches (the proboscis reaches down until it does, and the fly bows its body for food that lies lower). The taste hairs
 of the tarsi weigh 0.6 of the labellum's. Sugar cells fire up to 160 Hz (half at 50 mM); bitter cells also answer salt
 above 150 mM (Zhang, Ni & Montell 2013). Hunger rises over 15 minutes and falls while the fly feeds (45 s for a full
-meal); it scales the sweet receptors themselves between 0.05 and 1 (Inagaki et al. 2012), which is what ends a meal.
-Hunger and daylight also set the arousal level above.
+meal); it scales the sweet receptors themselves between 0.05 and 1 (Inagaki et al. 2012), which is what ends a meal. The
+taste pegs are scaled the same way: at full strength they alone kept MN9 at 47 Hz and a fed fly feeding. Sugar taken up
+stills hunger wherever it lies, on a thing or spread on the ground. Hunger and daylight also set the arousal level
+above.
+
+**Fly courtship: what is written into the brain.** A male sees another fly within 40 mm. How well: by the angle its body
+covers, not at all under 2.5° and in full from 8° (the eye has a facet every 5° or so: a fly's length covers one at 30
+mm and two at 15 mm), by as much of the way to it as lies in the plane he turns and walks in when it stands above or
+below him, and by its movement across his eye, in full from 15° a second and for 1.5 s after, at 0.8 of that for a fly
+that stands. Each eye has its own side up to 150° and 15° across the middle. That drives the small-object cells LC10a of
+the eye at up to 160 Hz (Ribeiro et al. 2018) and, for a fly within 40 to 80° of straight ahead and not nearer than 1 to
+2 mm, LC9 at up to 100 Hz: LC9 is the main visual input of DNp09, the descending neuron without which a male does not
+pursue a female (Bidaye et al. 2020). What LC9 answers is not established; it is given the same as LC10a. He looks at
+the abdomen of the other fly, 0.6 of the way from its middle to its tip. A foreleg touches a body that comes within 0.75
+mm of the underside of his head, and the taste cells of that leg that answer a female's cuticle (ppk25) or a male's
+(ppk23) fire at 100 Hz (Thistle et al. 2012; Kallman et al. 2015).
+
+One link is not left to the network. In the animal tapping a female activates P1 and tapping a male does not (Clowney
+et al. 2015; Kallman et al. 2015), and P1, once active, keeps him courting for a time (Hoopfer et al. 2015; Jung et al.
+2020). In this network the taste path gives the inhibitory mAL neurons 11,000 to 12,800 synapses and P1 1,070, and P1
+stays silent. So the state P1 stands for is kept outside the network, as courtship arousal: it rises over 3 s while a
+foreleg tastes a female, falls in 0.5 s at the taste of a male, and fades over 30 s. Times his drive to mate (1; 0.6
+of what it was after a copulation, back over two days; Zhang et al. 2016) it is written into the 148 cells of P1 at up
+to 25 Hz. Song, turning to her and the rest follow from P1 through the network.
+
+A singing male moves the air at the antennae of the flies around him: the near field of a dipole, 0.3 mm/s within 2 mm
+of him and falling with the cube of the distance (Bennet-Clark 1971), at 220 Hz in pulse song and 150 Hz in sine song
+(Arthur et al. 2013; Clemens et al. 2018). It reaches the hearing cells of Johnston's organ like any sound. At ten
+times that speed a female's giant fibre fired at 30 Hz and she took off from the singer.
+
+In the female the SAG neurons fire at 40 Hz while she is a virgin and are silent for a week after she has been
+inseminated (the sex peptide; Feng et al. 2014; Liu & Kubli 2003). An egg ready to be laid drives oviEN at 60 Hz (Wang
+F et al. 2020a); what tells her brain of an egg is not known. Eggs become ready at a set pace: one every 20 minutes
+once she is mated, the first ten minutes after, and one every 8 hours in a virgin.
 
 ## Bodies and motor programs
 
@@ -324,19 +405,24 @@ inverse-kinematic legs, driven only by descending and motor neurons read from th
 | Take-off | giant fibre DNp01 | 40 Hz |
 | Antennal grooming | aDN (Hampel et al. 2015) | on at 12 Hz, off at 5 Hz |
 | Proboscis | motor neuron MN9 (the read-out validated by Shiu et al.) | out at 20 Hz, back at 8 Hz |
+| Song, male | pIP10; pMP2 (von Philipsborn et al. 2011; Shiozaki et al. 2024) | sings while pIP10 is above 30 Hz, and on down to 18 Hz; in pulses while pMP2 is above 10 Hz, else sine song; the wing of the side DNa02 turns him to is out |
+| Licking, bending the abdomen under, reaching with the forelegs, male | aSP22 (McKellar et al. 2019) | from 3, 4.5 and 6 Hz taken over 1 s, at a fly within twice the reach of his forelegs |
+| Opening the vaginal plates, female | vpoDN (Wang K et al. 2021) | open while above 14.2 Hz, taken over 2 s: half of the time in a virgin |
+| Pushing the ovipositor out, female | DNp13 (Wang F et al. 2020b) | from 10 Hz |
+| Laying an egg, female | oviDN (Wang F et al. 2020a) | from 3 Hz, with an egg ready and soft sweet ground under the abdomen |
 
 The role of DNg100 as a forward-walking cell follows Sapkal et al. 2024 and is provisional. Flies walk on any surface,
 glass included; a footing that turns more than 100° within 2 mm of walking is thinner than the fly's stance, and the
 fly walks along it (upward if it was heading across). The water film carries a fly at 0.3 of its traction. A flight is
 a hop of 110 mm/s that sinks at 50 mm/s and ends on whatever the body meets. There is no flight steering.
 
-The edge of a blade or the rim of a leaf that passes up to 0.6 mm beside the middle of the body is still held by the feet.
-A foot comes down at its own place or, where that lies past the edge, at the nearest hold further in, so on a blade
-narrower than its stance a fly clasps the blade: its feet draw the body over the middle of what they hold (time constant
-0.15 s) and, while it stands, turn it lengthwise (0.3 s). A foot of a standing fly that its body has left 0.45 mm behind
-makes a step of 80 ms, three feet at a time at most. At the tip of a blade the fly goes on round it, onto the other
-side. These are the mechanics of its legs, with times set by hand; whether it walks and where it turns stays with the
-brain.
+The edge of a blade or the rim of a leaf that passes up to 0.6 mm beside the middle of the body is still held by the
+feet. A foot comes down at its own place or, where that lies past the edge, at the nearest hold further in, so on a
+blade narrower than its stance a fly clasps the blade: its feet draw the body over the middle of what they hold (time
+constant 0.15 s) and, while it stands, turn it lengthwise (0.3 s). A foot of a standing fly that its body has left 0.45
+mm behind makes a step of 80 ms, three feet at a time at most. At the tip of a blade the fly goes on round it, onto the
+other side. These are the mechanics of its legs, with times set by hand; whether it walks and where it turns stays with
+the brain.
 
 A fly whose footing goes (the thing it stood on is carried away, or ends) falls: 9.81 m/s², no drag, carrying the
 velocity it was walking with, righting itself with a time constant of 0.3 s, landing on whatever it meets. Nothing tells
@@ -351,6 +437,22 @@ rhythm while its output is high; left-right imbalance steers; the larva rolls wh
 
 **Platynereis.** Prototroch cells beat unless the network depolarises them (ciliary arrest); left-right differences in
 beating steer the helical swimming path; chaetal muscles spread the bristles (startle; Bezares-Calderón et al. 2018).
+
+**Fly courtship and mating.** Both bodies are built from the anatomical model of flybody (Vaxenburg et al. 2025), which
+was made from a female; the male's abdomen, genital arch and sex combs are added, and he is 0.9 of her length, give or
+take 3 %. Following, turning and tapping are his walk, driven by DNp09 and steered by DNa02 as ever. He mounts when his
+abdomen is bent under, his head is within 1.2 mm of the end of her abdomen and behind her middle, and her vaginal
+plates are open; he is on her in a quarter of a second. Mounted, the pair is a posture, not a motor programme: he sits
+on her back behind her wings with his head 46° up and his abdomen bent 112° under to hers, front and middle feet on her
+abdomen and hind feet on the ground; she holds her wings apart, walks as her brain says, and does not take to the air.
+His eyes and his song are off until he lets go. Copulation lasts 23 minutes, a tenth more or less (Crickmore &
+Vosshall 2013); sperm has gone over after 7 (Thornquist et al. 2020), and a pair that parts sooner, because she lost
+her footing or one of them was taken away, leaves her a virgin. Her eggs are 0.51 by 0.18 mm with two filaments at the
+head end. She lays where the ground under the end of her abdomen is soft and sweet, fruit and the soil its juice has
+soaked, and stands for the 6 s it takes to bend her abdomen, push the ovipositor in and leave the egg (Cury & Axel
+2023: burrowing takes up to 9 s); it sticks in the ground at 35° with two fifths of its length under the surface. A
+fertilised egg is an empty shell after 22 hours at 25 °C, twice as fast for every 10 °C more; the maggot has a nervous
+system and a body of its own and is not in the simulator.
 
 **Contact between animals.** Bodies are chains of spheres (worm 0.04 mm, fly 0.5 mm, larvae 0.09 and 0.2 mm). Where two
 meet, each feels a gentle touch (0.3 of the tool's force) at that place on its own body. Flies give way to each other;
@@ -502,6 +604,28 @@ something, the rest on the ground and the things on it; walking 37 % of the time
 earlier run on soil, stones and plants the median walking speed was 15 mm/s and a standing foot was on average 23 µm
 from the surface under it.
 
+**Fly courtship.** In a copy of the brain step outside the simulator, the one that gives the reference figures above,
+at 3.5 to 3.8 mV of background: the male's P1 at 20 Hz gives pIP10 65 to 100 Hz and pMP2 18 to 35 Hz; LC10a of one eye
+gives DNa02 of that side 16 to 30 Hz, more with P1 active; aSP22 follows P1 at 6 to 9 Hz; the taste of a female on the
+forelegs reaches vAB3 and mAL, and P1 stays silent; sugar, looming (giant fibre 317 Hz), bristles, song and odour are
+answered, and each time his brain is back at rest within 1.5 s. In the female, SAG at 40 Hz gives pC1 10 to 24 Hz and
+vpoDN 12 to 30 Hz, and both fall silent with SAG; oviEN at 40 to 80 Hz gives oviDN 4 to 7 Hz.
+
+In the simulator, four virgins: vpoDN taken over 2 s fires at 14.2 Hz on average, between 12.8 and 15.6 Hz for four
+fifths of the time (180 samples); with a male singing beside her a virgin's fired at 13.0 Hz and without at 13.5. A
+male set down 3 mm behind a virgin, eight times, for up to 220 s each: he taps her within a second or two and sings.
+Five pairs copulated, after 19, 21, 39, 41 and 78 s, in which he sang 52 to 86 % of the time, pulse and sine song
+about alike, and tried to copulate 5 to 44 % of it. In three she walked or flew off before she opened; he lost her
+beyond 40 mm and stood. With a female that cannot open, over 100 s: pulse song 62 % of the time, sine song 26 %,
+attempts 11 %, within 6 mm of her 38 %; she took off once, her giant fibre at 46 Hz with nothing looming. With her on
+his left his DNa02 neurons differed by 37 Hz toward her (57 samples), on his right by 10 Hz (11 samples). After a
+copulation, cut short in the test to its last seconds past the seventh minute, she was mated, her SAG, pC1 and vpoDN
+silent, his drive to mate 60 %, and he courted her again without being let in. Made due in the test, her first egg was
+laid a minute later, when she had walked to the fruit. Four females and four males together for 50 s: the females
+walked 34 % of the time, fed 24 % and stood 16 %; the males stood 30 %, courted 26 %, walked 17 % and fed 11 %; one
+pair copulated. Four males alone for 90 s: standing 47 %, feeding 22 %, on the water 25 %, walking 2 %; their walking
+read-out had a median of 1 Hz and a ninth decile of 13 Hz, where the females' has 9 and 18 Hz.
+
 **Mating.** Pairs set down as *Add a mate* does it, on the bench: off food 51 of 64 had mated within 150 s, on the lawn
 38, and 49 within 300 s; the spicules were in after 13 s (off food) and 4 s (on the lawn) at the median, and sperm
 followed 17 s later, as set. What decides is the side he starts on: of the males that began at her belly all but one
@@ -532,8 +656,8 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
 
 ## Limits
 
-- Neural parameters are uniform across cells, as in the source models; neuromodulation and plasticity are not
-  modelled, nor gap junctions in the fly.
+- Neural parameters are uniform across cells, as in the source models; neuromodulation and plasticity are not modelled,
+  nor gap junctions in the fly.
 - The fly's nerve cord, the direction margin of the worm and the larval effector mechanics are models, not connectome.
   The worm's undulation comes of stretch receptors, muscles and load, but the two-state switch of the head, the running
   average that balances the two sides of its muscles and the gain from muscle cell to bend are set, not measured. Body
@@ -542,12 +666,28 @@ below the soil or the pool floor (lowest 0.01 mm above it, a worm), none outside
   with deeper bends males lost their mates. They swim at nearly the animal's pace but in waves as short as those of
   crawling (0.6 – 0.7 body lengths against 1.5), which carry a hermaphrodite no faster than on land. A male reverses 4.6
   times a minute on the lawn and 0.6 times off it, which was not compared with the animal.
-- Smell reaches each antenna separately and raises the fly's drive to walk, but turning toward the stronger side did
-  not come out of the brain model: odour on either antenna biased turning the same way (−73 and −49 °/s; one trial
-  each). Flies find food by walking onto it and tasting it, not by tracking its smell.
-- A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming. Gravity
-  reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on where flies walk was not
-  measured separately.
+- Smell reaches each antenna separately and raises the fly's drive to walk, but turning toward the stronger side did not
+  come out of the brain model: odour on either antenna biased turning the same way (−73 and −49 °/s; one trial each).
+  Flies find food by walking onto it and tasting it, not by tracking its smell.
+- A fly standing on seawater tastes its salt on its feet and does not leave. Flies see nothing but looming, and males
+  other flies. Gravity reaches the brain only through the Johnston's-organ neurons, as a small drive whose effect on
+  where flies walk was not measured separately.
+- The male fly's brain differs from the female's in how it is made and run: pairs under 6 synapses are left out, the
+  background is stronger and touch and sound are felt at half strength, all three set by what he then does. Alone he
+  stands, feeds or grooms and walks about 2 % of the time, where she walks a third of it: his walking neurons get little
+  from this network unless he sees a fly ahead. How active his brain should be by itself is not known.
+- Courtship arousal is kept outside the network (see "Fly courtship: what is written into the brain"). aSP22 fires with
+  P1 wherever the female is, so licking, bending and reaching are allowed only at a fly within reach. What LC9 answers
+  is assumed. cVA, the pheromone a male leaves on a female, is smelt but does not hold a male back as in the animal: in
+  this network the cells that answer it (DA1) excite the song neurons and DNp13.
+- The male's song reaches the female's hearing cells but neither moves her vpoDN nor slows her down. So a virgin is open
+  half of the time whatever the male does, a copulation begins after 20 to 80 s of courtship where animals take minutes,
+  and a female walks or flies off from a singing male as from nothing (3 of 8 pairs). A male follows a fly he sees
+  within about 20 mm; one that is further off he loses.
+- Between two males the taste of the other ends arousal; they do not fight. A mated female lets no male in but is
+  courted like a virgin.
+- Mounting and copulation are postures, not motor programmes. Flies' eggs do not become larvae, and the pace at which
+  eggs become ready is set; her brain only decides where and when one is laid.
 - What brings a worm to a smell or to salt is in part given: the say of AIA, AIY and AIB in when it reverses, how deep a
   turn follows and how far the head swings is part of the model, since nothing of their activity reaches the command
   neurons through the synapses of this network. Which sense leans which way, and how far, is left to the connectome.
@@ -590,40 +730,49 @@ The simulator shows what these wiring diagrams do under these assumptions; it do
 
 ## References
 
-Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol 11:1341 · Baugh LR (2013) Genetics
-194:539 · Berri S et al. (2009) HFSP J 3:186 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al.
-(2014) Science 344:97 · Bostwick M et al. (2020) Curr Biol 30:600 · Boyle JH, Berri S, Cohen N (2012) Front Comput
-Neurosci 6:10 · Byerly L, Cassada RC, Russell RL (1976) Dev Biol 51:23 · Chalasani SH et al. (2007) Nature 450:63 ·
-Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR et al. (2007) PNAS 104:6730 · Collins KM et al. (2016) eLife
+Arthur BJ et al. (2013) BMC Biol 11:11 · Barr MM & Sternberg PW (1999) Nature 401:386 · Barr MM et al. (2001) Curr Biol
+11:1341 · Baugh LR (2013) Genetics 194:539 · Bennet-Clark HC (1971) Nature 234:255 · Berg S et al. (2026) Cell
+189:5504 · Berri S et al. (2009) HFSP J 3:186 · Bezares-Calderón LA et al. (2018) eLife 7:e36262 · Bidaye SS et al.
+(2014) Science 344:97 · Bidaye SS et al. (2020) Neuron 108:469 · Bostwick M et al. (2020) Curr Biol 30:600 · Boyle JH,
+Berri S, Cohen N (2012) Front Comput Neurosci 6:10 · Byerly L, Cassada RC, Russell RL (1976) Dev Biol 51:23 · Chalasani
+SH et al. (2007) Nature 450:63 · Chalfie M et al. (1985) J Neurosci 5:956 · Chasnov JR et al. (2007) PNAS 104:6730 ·
+Clemens J et al. (2018) Curr Biol 28:2400 · Clowney EJ et al. (2015) Neuron 87:1036 · Collins KM et al. (2016) eLife
 5:e21126 · Cook SJ et al. (2019) Nature 571:63 · Crank J (1975) The Mathematics of Diffusion, 2nd edn, Oxford University
-Press · Culotti JG & Russell RL (1978) Genetics 90:243 · Dobosiewicz M, Liu Q, Bargmann CI (2019) eLife 8:e50566 ·
-Dorkenwald S et al. (2024) Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Edwards SL et al. (2008) PLoS Biol
-6:e198 · Fang-Yen C et al. (2010) PNAS 107:20323 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gao S et al.
-(2018) eLife 7:e29915 · Garcia LR, LeBoeuf B, Koo P (2007) Genetics 175:1761 · Gendrel M, Atlas EG, Hobert O (2016)
-eLife 5:e17686 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell 125:143 ·
-Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Hilliard MA et al. (2004) EMBO J 23:1101 ·
-Hilliard MA et al. (2005) EMBO J 24:63 · Hodgkin J & Barnes TM (1991) Proc R Soc B 246:19 · Hodgkin J, Horvitz HR,
-Brenner S (1979) Genetics 91:67 · Hukema RK et al. (2006) EMBO J 25:312 · Iino Y & Yoshida K (2009) J Neurosci 29:5370 ·
-Inagaki HK et al. (2012) Cell 148:583 · Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron
-75:585 · Ji H et al. (2021) eLife 10:e69905 · Kaplan F et al. (2011) PLoS One 6:e17804 · Kaplan JM & Horvitz HR (1993)
-PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 · Kocabas A et al. (2012) Nature 490:273 · Korta J et al.
-(2007) J Exp Biol 210:2383 · Kourakis MJ et al. (2019) eLife 8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev
-E 89:052805 · Kuramochi M & Doi M (2019) Front Mol Neurosci 11:484 · Lamitina ST et al. (2004) Am J Physiol Cell Physiol
-286:C785 · Larsch J et al. (2015) Cell Rep 12:1748 · LeBoeuf B et al. (2014) eLife 3:e02938 · Leighton DHW et al. (2014)
-PNAS 111:17905 · Li Z, Liu J, Zheng M, Xu XZS (2014) Cell 159:751 · Liu KS & Sternberg PW (1995) Neuron 14:79 ·
-Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et al. (2009) Nature 458:1171 · Manohar M et al. (2020) Nat
-Commun 11:208 · Mowrey WR, Bennett JR, Portman DS (2014) J Neurosci 34:1579 · Münch D & Galizia CG (2016) Sci Rep
-6:21841 · Narayan A et al. (2016) PNAS 113:E1392 · Nishino A et al. (2010) BMC Neurosci 11:6 · Pierce-Shimomura JT,
-Morse TM, Lockery SR (1999) J Neurosci 19:9557 · Rayshubskiy A et al. (2025) eLife 13:RP102230 · Reina A et al. (2013)
-PLoS One 8:e69651 · Ryan K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin
-ER, Ranganathan R, Horvitz HR (2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al.
-(2024) Nature 634:139 · Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiu PK et al. (2024) Nature 634:210 · Simon JM &
-Sternberg PW (2002) PNAS 99:1598 · Srinivasan J et al. (2008) Nature 454:1115 · Sulston J, Dew M, Brenner S (1975) J
-Comp Neurol 163:215 · Suo S, Sasagawa N, Ishiura S (2003) J Neurochem 86:869 · Susoy V et al. (2021) Cell 184:5122 ·
-Suzuki H et al. (2008) Nature 454:114 · Verasztó C et al. (2017) eLife 6:e26000 · Verasztó C et al. (2025) eLife
-13:RP97964 · von Reyn CR et al. (2017) Neuron 94:1190 · Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wan X et al.
-(2019) EMBO Rep 20:e46288 · Wang C et al. (2024) eLife 13:RP95402 · Wang L et al. (2017) J Neurosci 37:2097 · Wang-Chen
-S et al. (2024) Nat Methods 21:2353 · Ward S & Carrel JS (1979) Dev Biol 73:304 · Wen Q et al. (2012) Neuron 76:750 ·
-Weng JW et al. (2023) Curr Biol 33:3585 · White JQ et al. (2007) Curr Biol 17:1847 · Wicks SR, Roehrig CJ, Rankin CH
-(1996) J Neurosci 16:4017 · Wilson RI & Laurent G (2005) J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Zhang
-YV, Ni J, Montell C (2013) Science 340:1334.
+Press · Crickmore MA & Vosshall LB (2013) Cell 155:881 · Culotti JG & Russell RL (1978) Genetics 90:243 · Cury KM & Axel
+R (2023) Nat Neurosci 26:1054 · Dobosiewicz M, Liu Q, Bargmann CI (2019) eLife 8:e50566 · Dorkenwald S et al. (2024)
+Nature 634:124 · Eckstein N et al. (2024) Cell 187:2574 · Edwards SL et al. (2008) PLoS Biol 6:e198 · Fang-Yen C et al.
+(2010) PNAS 107:20323 · Feng K et al. (2014) Neuron 83:135 · Fenyves BG et al. (2020) PLoS Comput Biol 16:e1007974 · Gao
+S et al. (2018) eLife 7:e29915 · Garcia LR, LeBoeuf B, Koo P (2007) Genetics 175:1761 · Gendrel M, Atlas EG, Hobert O
+(2016) eLife 5:e17686 · Gray JM, Hill JJ, Bargmann CI (2005) PNAS 102:3184 · Hallem EA & Carlson JR (2006) Cell
+125:143 · Hampel S et al. (2015) eLife 4:e08758 · Hardie RC (1989) Nature 339:704 · Hilliard MA et al. (2004) EMBO J
+23:1101 · Hilliard MA et al. (2005) EMBO J 24:63 · Hodgkin J & Barnes TM (1991) Proc R Soc B 246:19 · Hodgkin J, Horvitz
+HR, Brenner S (1979) Genetics 91:67 · Hoopfer ED et al. (2015) eLife 4:e11346 · Huang J et al. (2010) Neuron 67:1021 ·
+Hukema RK et al. (2006) EMBO J 25:312 · Iino Y & Yoshida K (2009) J Neurosci 29:5370 · Inagaki HK et al. (2012) Cell
+148:583 · Izrayelit Y et al. (2012) ACS Chem Biol 7:1321 · Jang H et al. (2012) Neuron 75:585 · Ji H et al. (2021) eLife
+10:e69905 · Jung Y et al. (2020) Neuron 105:322 · Kallman BR, Kim H, Scott K (2015) eLife 4:e11188 · Kaplan F et al.
+(2011) PLoS One 6:e17804 · Kaplan JM & Horvitz HR (1993) PNAS 90:2227 · Klapoetke NC et al. (2017) Nature 551:237 ·
+Kocabas A et al. (2012) Nature 490:273 · Korta J et al. (2007) J Exp Biol 210:2383 · Kourakis MJ et al. (2019) eLife
+8:e44753 · Kunert J, Shlizerman E, Kutz JN (2014) Phys Rev E 89:052805 · Kuramochi M & Doi M (2019) Front Mol Neurosci
+11:484 · Lacin H et al. (2019) eLife 8:e43701 · Lamitina ST et al. (2004) Am J Physiol Cell Physiol 286:C785 · Larsch J
+et al. (2015) Cell Rep 12:1748 · LeBoeuf B et al. (2014) eLife 3:e02938 · Leighton DHW et al. (2014) PNAS 111:17905 · Li
+Z, Liu J, Zheng M, Xu XZS (2014) Cell 159:751 · Liu H & Kubli E (2003) PNAS 100:9929 · Liu KS & Sternberg PW (1995)
+Neuron 14:79 · Lobato-Rios V et al. (2022) Nat Methods 19:620 · Macosko EZ et al. (2009) Nature 458:1171 · Manohar M et
+al. (2020) Nat Commun 11:208 · McKellar CE et al. (2019) Curr Biol 29:426 · Mowrey WR, Bennett JR, Portman DS (2014) J
+Neurosci 34:1579 · Münch D & Galizia CG (2016) Sci Rep 6:21841 · Narayan A et al. (2016) PNAS 113:E1392 · Nishino A et
+al. (2010) BMC Neurosci 11:6 · Pierce-Shimomura JT, Morse TM, Lockery SR (1999) J Neurosci 19:9557 · Rayshubskiy A et
+al. (2025) eLife 13:RP102230 · Reina A et al. (2013) PLoS One 8:e69651 · Ribeiro IMA et al. (2018) Cell 174:607 · Ryan
+K, Lu Z, Meinertzhagen IA (2016) eLife 5:e16962 · Sapkal N et al. (2024) Nature 634:191 · Sawin ER, Ranganathan R,
+Horvitz HR (2000) Neuron 26:619 · Schindelman G et al. (2006) BMC Biol 4:26 · Schlegel P et al. (2024) Nature 634:139 ·
+Sherlekar AL et al. (2013) PLoS One 8:e60597 · Shiozaki HM et al. (2024) Nat Neurosci 27:1954 · Shiu PK et al. (2024)
+Nature 634:210 · Simon JM & Sternberg PW (2002) PNAS 99:1598 · Srinivasan J et al. (2008) Nature 454:1115 · Sulston J,
+Dew M, Brenner S (1975) J Comp Neurol 163:215 · Suo S, Sasagawa N, Ishiura S (2003) J Neurochem 86:869 · Susoy V et al.
+(2021) Cell 184:5122 · Suzuki H et al. (2008) Nature 454:114 · Thistle R et al. (2012) Cell 149:1140 · Thornquist SC et
+al. (2020) Neuron 105:334 · Vaxenburg R et al. (2025) Nature 643:1312 · Verasztó C et al. (2017) eLife 6:e26000 ·
+Verasztó C et al. (2025) eLife 13:RP97964 · von Philipsborn AC et al. (2011) Neuron 69:509 · von Reyn CR et al. (2017)
+Neuron 94:1190 · Wan X & Sternberg PW (2024) J Vis Exp 210:e67115 · Wan X et al. (2019) EMBO Rep 20:e46288 · Wang C et
+al. (2024) eLife 13:RP95402 · Wang F et al. (2020a) Nature 579:101 · Wang F et al. (2020b) Curr Biol 30:3749 · Wang K et
+al. (2021) Nature 589:577 · Wang L et al. (2017) J Neurosci 37:2097 · Wang-Chen S et al. (2024) Nat Methods 21:2353 ·
+Ward S & Carrel JS (1979) Dev Biol 73:304 · Wen Q et al. (2012) Neuron 76:750 · Weng JW et al. (2023) Curr Biol
+33:3585 · White JQ et al. (2007) Curr Biol 17:1847 · Wicks SR, Roehrig CJ, Rankin CH (1996) J Neurosci 16:4017 · Wilson
+RI & Laurent G (2005) J Neurosci 25:9069 · Xu T et al. (2018) PNAS 115:E4493 · Yaksi E & Wilson RI (2010) Neuron
+67:1034 · Zhang SX, Rogulja D, Crickmore MA (2016) Neuron 91:168 · Zhang YV, Ni J, Montell C (2013) Science 340:1334.

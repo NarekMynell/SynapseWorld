@@ -8,7 +8,7 @@ or Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site
 
 ![The tank, with the list of animals open](docs/screenshot.png)
 
-![A fruit fly followed on a blade of grass, with what it senses](docs/fly.png)
+![A fruit fly followed while she feeds on a slice of apple, with what she senses](docs/fly.png)
 
 ## The animals
 
@@ -17,6 +17,7 @@ or Edge, Safari 26, Firefox 141+ on Windows). To run it locally, serve the `site
 | *Caenorhabditis elegans* — nematode | 302 neurons, 95 muscles (Cook et al. 2019) | graded-potential network with gap junctions |
 | *Caenorhabditis elegans* — nematode, male | 514 cells incl. 93 male-specific neurons and the tail muscles (Cook et al. 2019) | graded-potential network with gap junctions |
 | *Drosophila melanogaster* — fruit fly | 138,639 neurons, 15.1 million connections (FlyWire v783) | whole-brain spiking network on the GPU (Shiu et al. 2024) |
+| *Drosophila melanogaster* — fruit fly, male | 142,087 neurons, 4.1 million connections (male CNS v1.0, Berg et al. 2026) | whole-brain spiking network on the GPU |
 | *Ciona intestinalis* — sea squirt larva | 223 neurons, CNS and peripheral (Ryan et al. 2016) | spiking network |
 | *Platynereis dumerilii* — ragworm larva | whole body, 1,626 cells incl. muscles and cilia (Verasztó et al. 2025) | spiking network |
 
@@ -39,6 +40,11 @@ simulator, and what does not work.
   the touch of her cuticle, presses his curled tail to her, backs along her, comes round her head or tail to the side
   her vulva is on and mates, driven by his own wiring diagram. Another male he mostly passes by. Worms are bodies to
   each other: they push one another aside or crawl across, and do not pass through.
+- **Mate flies**: put a male fruit fly beside a female, or select her and press *Add a mate*. He turns to a fly he sees,
+  taps it with a foreleg, and if it tastes of a female follows her with one wing out and sings, in pulses or a hum that
+  you hear when the view is close. A virgin who opens to him is mounted, and the two stay joined for 23 minutes.
+  Afterwards she lets no male in, and lays her eggs in fruit and in the ground its juice has soaked. He courts by his own
+  wiring diagram; the one step of it that is given, from the taste of a female to his arousal, is in the science notes.
 - **Follow a life**: a hermaphrodite holds her fertilised eggs, which show through her body, and lays them when her
   egg-laying neurons open the vulva. At 20 °C an egg hatches thirteen hours after it was fertilised; the larva is a
   quarter of her length, grows only where it feeds, on the bacteria, and is adult two days later. *A day later* in an
@@ -59,7 +65,7 @@ simulator, and what does not work.
   switches a population on with light, as optogenetics does. Animals look as they do in life until you switch from
   *Natural* to *Nervous system*, which shows the cell bodies and the nerve fibres of every animal, both lit by their own
   activity; two buttons in its legend show either layer alone.
-- **Listen**: flies' wing beats, the water, taps; the bio-acoustic monitor makes the animals' substrate vibrations
+- **Listen**: flies' wing beats and courtship song, the water, taps; the bio-acoustic monitor makes the animals' substrate vibrations
   audible.
 
 ## Controls
@@ -91,7 +97,9 @@ Unity 6000.7 (URP, WebGPU). Open the project, then the scene `Assets/Scenes/Main
 
 Connectomes: Cook et al. 2019 (*Nature*, hermaphrodite and male); Dorkenwald et al. 2024, Schlegel et al. 2024, Matsliah
 et al. 2024 (*Nature*, FlyWire); Shiu et al. 2024 (*Nature*, brain model, MIT); Ryan, Lu & Meinertzhagen 2016 (*eLife*,
-CC BY); Verasztó et al. 2025 (*eLife*, CC BY; data repository GPL-3.0); OpenWorm c302 and CElegansNeuroML (MIT); Fenyves
+CC BY); Verasztó et al. 2025 (*eLife*, CC BY; data repository GPL-3.0); Berg et al. 2026 (*Cell*, male CNS connectome
+v1.0, CC BY); OpenWorm c302 and CElegansNeuroML (MIT); Fenyves
 et al. 2020 (*PLoS Comput Biol*); Wicks, Roehrig & Rankin 1996 and Chalfie et al. 1985 (*J Neurosci*, touch circuit).
-Fly body: the NeuroMechFly micro-CT model (Lobato-Rios et al. 2022, *Nat Methods*; NeLy-EPFL/flygym, Apache-2.0),
-rebuilt by `tools/bodies/drosophila.py`. Typeface: IBM Plex (SIL Open Font License).
+Fly bodies: the anatomical model of flybody (Vaxenburg et al. 2025, *Nature*; TuragaLab/flybody, Apache-2.0), rebuilt
+for both sexes by `tools/bodies/drosophila.py`; what else is in the project that others made is listed in
+[docs/third-party-assets.md](docs/third-party-assets.md). Typeface: IBM Plex (SIL Open Font License).

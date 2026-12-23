@@ -12,7 +12,7 @@ Core. Logic that needs no engine (the connectome container and the CPU neural ne
 1. **Environment**: climate, stimuli, air field (temperature, humidity, 14 odorants and the worms' volatile pheromone),
    light.
 2. **Sensing**: each animal converts what its sense organs receive into drive for identified sensory neurons.
-3. **Neural**: CPU networks integrate; the GPU brain cluster dispatches all fly brains together.
+3. **Neural**: CPU networks integrate; each GPU brain cluster dispatches all fly brains of its connectome together.
 4. **Body**: motor programs read motor neurons or descending neurons and move the body.
 5. **Mechanics**: bodies that touch settle against each other: all the worms are moved together in one step.
 6. **Presentation**: views follow the bodies.
@@ -62,6 +62,12 @@ On a screen of 3840 x 2160 the picture follows the graphics card: 51 - 57 frames
 The nervous view of a full tank took the old page to 2.4 GB, and switched off and on three times to 4.4 GB, the most a
 page may have; with 68 animals the new one stays at 0.8 GB, and did not grow in ten minutes. Weak laptops and phones were
 not measured, only a slowed processor.
+
+A second kind of whole brain is paid for by the graphics card, not by the frame. With a male fly set beside the female
+(the same desktop on a day with more running beside the browser, when the build before and the new one both took 10.3
+ms a frame with the four starting animals): 10.6 ms and 60 frames a second, 99 % of the frames under 24 ms where they
+were under 16; the graphics card fully busy where it was half busy; the page's process 844 MB where it was 785, the
+graphics process 996 MB where it was 701. A graphics card that cannot keep up slows the world down, as any load does.
 
 The grains, sand, moss, pebbles and litter (19,158 instances in 52 lots) are drawn from buffers that stay on the
 graphics card (`ScatterBatch`): what the shader needs of an instance, its matrices, tint and seed, is sent once, and
@@ -147,7 +153,7 @@ changes, write it anew; a pipeline that is missing from it costs one pause, when
 | Simulation | Simulated time and its pace | `ISimulationClock` | `SimulationClock` | UI |
 | Simulation | Pause and speed | `ISimulationControl` | `SimulationClock` | UI |
 | Simulation | A system advanced every frame | `ISimulationStep` | habitat fields, organism phases, GPU brains | `SimulationClock` |
-| Simulation | Work reporting that it lags | `ISimulationLoad` | `GpuBrainCluster` | `SimulationClock` |
+| Simulation | Work reporting that it lags | `ISimulationLoad` | `GpuBrains` | `SimulationClock` |
 | Simulation | How much simulated time a frame can pay for | `ISimulationPace` | `SimulationPace` | `SimulationClock` |
 | Habitat | Tank geometry, ground and pool | `IHabitatLayout` | `HabitatLayout` | organisms, interaction, audio, fields |
 | Habitat | The solid world a body meets: colliders, small relief, the water surface | `ISurface` | `Surface` | organisms |
@@ -202,7 +208,9 @@ changes, write it anew; a pipeline that is missing from it costs one pause, when
 | Neuro | Optogenetic stimulation | `IOptogeneticInput` | the networks | UI |
 | Neuro | Level of background synaptic activity, for arousal-like states | `IBackgroundActivity` | the networks | organism models |
 | Neuro | GPU state for display | `IGpuActivity` | `GpuBrainInstance` | `NervousSystemRenderer` |
-| Neuro | GPU brain pool | `IGpuBrainCluster` | `GpuBrainCluster` | `NeuralNetworkFactory` |
+| Neuro | The whole brains on the graphics card, whatever connectome each is of | `IGpuBrains` | `GpuBrains` | `NeuralNetworkFactory` |
+| Neuro | Every whole-brain network of one connectome on the graphics card | `IGpuBrainCluster` | `GpuBrainCluster` | `GpuBrains` |
+| Neuro | Making the cluster of a connectome | `IGpuBrainClusterFactory` | `GpuBrainClusterFactory` | `GpuBrains` |
 | Neuro | One animal on the GPU brain | `IGpuBrainInstance` | `GpuBrainInstance` | `GpuBrainCluster` |
 | Neuro | GPU brain services for an animal | `IGpuBrainHost` | `GpuBrainCluster` | `GpuBrainInstance` |
 | Neuro | Drawing the cell bodies and nerve fibres of a nervous system | `INervousSystemRenderer` | `NervousSystemRenderer` | UI |
@@ -218,7 +226,7 @@ changes, write it anew; a pipeline that is missing from it costs one pause, when
 | Organisms | Adding and removing animals | `IOrganismSpawner` | `OrganismSpawner` | interaction, UI, App |
 | Organisms | Bringing an animal a mate | `IMatchmaker` | `Matchmaker` | interaction |
 | Organisms | Body, senses and motor program | `IOrganismModel` | `HermaphroditeModel`, `MaleModel`, `FlyModel`, `CionaModel`, `PlatynereisModel` | organism phases |
-| Organisms | Where a mate is set down beside an animal | `IPairable` | `HermaphroditeModel`, `MaleModel` | `Matchmaker` |
+| Organisms | Where a mate is set down beside an animal | `IPairable` | `HermaphroditeModel`, `MaleModel`, `FlyModel` | `Matchmaker` |
 | Organisms | A worm as whatever meets it finds it: its body, the cue on its cuticle, the flank its belly is on | `IWormBody` | `HermaphroditeModel`, `MaleModel` | `MaleTail`, `WormMechanics`, `WormGround` |
 | Organisms | A worm in the step that moves all worms together | `IWormMechanic` | `HermaphroditeModel`, `MaleModel` | `WormMechanics` |
 | Organisms | A worm's body as what touches it finds it: where it lies, and that it pushes back | `IWormFrame` | `WormBody` | worm models, `WormMechanics`, `MaleTail`, `WormGround` |
@@ -238,6 +246,16 @@ changes, write it anew; a pipeline that is missing from it costs one pause, when
 | Organisms | A male shown the worms around him | `ISuitor` | `MaleModel` | `WormMechanics` |
 | Organisms | Senses and muscles of the male tail | `IMaleTail` | `MaleTail` | `MaleModel` |
 | Organisms | A fly's feet: where they stand, how they step and what they hold on to | `IFlyFeet` | `FlyFeet` | `FlyModel` |
+| Organisms | The body of a fly of a given size: how high it stands, where its brain, antennae, mouth and tail are | `IFlyAnatomy` | `FlyAnatomy` | `FlyModel`, `FlyView` |
+| Organisms | The legs of a fly of a given size: their hips, their reach, where the feet rest | `IFlyLegs` | `FlyAnatomy` | `FlyFeet`, `FlyPosture` |
+| Organisms | The skeleton of a fly, posed: how each part of the skin has moved | `IFlyPosture` | `FlyPosture` | `FlyView` |
+| Organisms | A fly as another fly meets it: what it sees, touches and hears of it | `IFlyBody` | `FlyModel` | `MaleCourtship`, `FemaleMating`, `FlyCompany`, `OrganismContact` |
+| Organisms | A female fly as the male that courts her meets her | `IFlyMate` | `FemaleMating` | `MaleCourtship` |
+| Organisms | The flies of the tank, for one another | `IFlyCompany` | `FlyCompany` | `MaleCourtship`, `FemaleMating` |
+| Organisms | The courtship songs being sung | `IFlySongs` | `FlyCompany` | audio |
+| Organisms | The half of a fly that belongs to its sex: what it senses of other flies and does toward them | `IFlyCourtship` | `MaleCourtship`, `FemaleMating` | `FlyModel` |
+| Organisms | The food as a place where flies' eggs are laid and lie | `IFlyEggGround` | `FlyEggs` | `FemaleMating` |
+| Organisms | Building a fly of either sex | `IFlyFactory` | `FlyFactory` | `OrganismFactory` |
 | Organisms | Visible body | `IOrganismView` | species views | `Organism` |
 | Organisms | Poses for the views | `IWormPose`, `IMaleWormPose`, `IFlyPose`, `ICionaPose`, `IPlatynereisPose` | species models | species views |
 | Organisms | Population for the phases | `IOrganismPopulation` | `OrganismSpawner` | organism phases |
