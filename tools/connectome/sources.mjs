@@ -1,6 +1,7 @@
 // Every external dataset, where it comes from and how it must be credited.
 const GH = 'https://raw.githubusercontent.com';
 const JEKELY = `${GH}/JekelyLab/Platynereis_3D_connectome_2024/main`;
+const MALE_CNS = 'https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome';
 
 export const SOURCES = [
   // Caenorhabditis elegans
@@ -22,6 +23,15 @@ export const SOURCES = [
     credit: 'Shiu et al. (2024) Nature 634:210-219 (MIT)' },
   { file: 'drosophila/neuron_annotations.tsv', url: `${GH}/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv`,
     credit: 'Schlegel et al. (2024) Nature 634:139-152; Matsliah et al. (2024) Nature 634:166-180; Dorkenwald et al. (2024)' },
+
+  // Drosophila melanogaster male (male CNS v1.0)
+  { file: 'drosophila-male/body-annotations-male-cns-v1.0-minconf-0.5.feather', url: `${MALE_CNS}/body-annotations-male-cns-v1.0-minconf-0.5.feather`,
+    credit: 'Berg et al. (2026) Cell 189:5504-5526, male CNS connectome v1.0, cell annotations (CC BY 4.0)' },
+  { file: 'drosophila-male/body-neurotransmitters-male-cns-v1.0.feather', url: `${MALE_CNS}/body-neurotransmitters-male-cns-v1.0.feather`,
+    credit: 'Berg et al. (2026) Cell 189:5504-5526, transmitter predictions after Eckstein et al. (2024) (CC BY 4.0)' },
+  { file: 'drosophila-male/connectome-weights-male-cns-v1.0-minconf-0.5-traced-only.feather',
+    url: `${MALE_CNS}/connectome-weights-male-cns-v1.0-minconf-0.5-traced-only.feather`,
+    credit: 'Berg et al. (2026) Cell 189:5504-5526, synapse counts between traced neurons (CC BY 4.0)' },
 
   // Ciona intestinalis larva
   { file: 'ciona/connectome_matrix.xlsx', url: 'https://cdn.elifesciences.org/articles/16962/elife-16962-fig16-data1-v1.xlsx',

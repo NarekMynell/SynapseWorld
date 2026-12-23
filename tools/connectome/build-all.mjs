@@ -6,12 +6,14 @@ import { buildCelegansMale } from './species/celegans-male.mjs';
 import { buildCiona } from './species/ciona.mjs';
 import { buildPlatynereis } from './species/platynereis.mjs';
 import { buildDrosophila } from './species/drosophila.mjs';
+import { buildDrosophilaMale } from './species/drosophila-male.mjs';
 import { SOURCES } from './sources.mjs';
 
 const CACHE = new URL('./.cache', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const OUT = new URL('../../Assets/StreamingAssets/Connectomes/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const only = process.argv.slice(2);
-const builders = { celegans: buildCelegans, 'celegans-male': buildCelegansMale, ciona: buildCiona, platynereis: buildPlatynereis, drosophila: buildDrosophila };
+const builders = { celegans: buildCelegans, 'celegans-male': buildCelegansMale, ciona: buildCiona, platynereis: buildPlatynereis, drosophila: buildDrosophila,
+  'drosophila-male': buildDrosophilaMale };
 
 await mkdir(OUT, { recursive: true });
 const manifest = { generated: new Date().toISOString().slice(0, 10), sources: SOURCES.map(s => ({ file: s.file, url: s.url, credit: s.credit })), species: {} };

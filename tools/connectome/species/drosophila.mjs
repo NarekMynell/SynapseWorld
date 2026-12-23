@@ -28,7 +28,7 @@ const NT = {
 const MN9 = '720575940660219265';
 const ANTENNAL_GROOMING_DN = ['720575940616185531', '720575940629806974'];
 
-function readTsv(path) {
+export function readTsv(path) {
   const lines = readFileSync(path, 'utf8').split(/\r?\n/).filter(Boolean);
   const header = lines[0].split('\t');
   return lines.slice(1).map(line => {
@@ -37,7 +37,7 @@ function readTsv(path) {
   });
 }
 
-async function readEdges(path) {
+export async function readEdges(path) {
   const buffer = readFileSync(path);
   const file = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
   const columns = ['Presynaptic_Index', 'Postsynaptic_Index', 'Excitatory x Connectivity'];
