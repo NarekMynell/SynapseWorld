@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "sources": [
     {
       "file": "celegans/herm_full_edgelist.csv",
@@ -40,6 +40,21 @@
       "file": "drosophila/neuron_annotations.tsv",
       "url": "https://raw.githubusercontent.com/flyconnectome/flywire_annotations/main/supplemental_files/Supplemental_file1_neuron_annotations.tsv",
       "credit": "Schlegel et al. (2024) Nature 634:139-152; Matsliah et al. (2024) Nature 634:166-180; Dorkenwald et al. (2024)"
+    },
+    {
+      "file": "drosophila-male/body-annotations-male-cns-v1.0-minconf-0.5.feather",
+      "url": "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-annotations-male-cns-v1.0-minconf-0.5.feather",
+      "credit": "Berg et al. (2026) Cell 189:5504-5526, male CNS connectome v1.0, cell annotations (CC BY 4.0)"
+    },
+    {
+      "file": "drosophila-male/body-neurotransmitters-male-cns-v1.0.feather",
+      "url": "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-neurotransmitters-male-cns-v1.0.feather",
+      "credit": "Berg et al. (2026) Cell 189:5504-5526, transmitter predictions after Eckstein et al. (2024) (CC BY 4.0)"
+    },
+    {
+      "file": "drosophila-male/connectome-weights-male-cns-v1.0-minconf-0.5-traced-only.feather",
+      "url": "https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/connectome-weights-male-cns-v1.0-minconf-0.5-traced-only.feather",
+      "credit": "Berg et al. (2026) Cell 189:5504-5526, synapse counts between traced neurons (CC BY 4.0)"
     },
     {
       "file": "ciona/connectome_matrix.xlsx",
@@ -145,6 +160,19 @@
       "sha256": "b5f61260d17cb127454fa5342064aa95f004400e94732c8cd2e67c3d3cf1a362",
       "neurons": 138639,
       "chemicalEdges": 15091983,
+      "gapEntries": 0
+    },
+    "drosophila-male": {
+      "files": [
+        "drosophila-male.cnx",
+        "drosophila-male.1.cnx",
+        "drosophila-male.2.cnx",
+        "drosophila-male.3.cnx"
+      ],
+      "bytes": 15749487,
+      "sha256": "a75924d958c26d3ad89d22ca985bb2f25b5e22c8c5b637c6fe5ae13b6f47c563",
+      "neurons": 142087,
+      "chemicalEdges": 4063971,
       "gapEntries": 0
     }
   }
