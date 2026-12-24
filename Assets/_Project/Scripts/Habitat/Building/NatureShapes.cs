@@ -131,6 +131,123 @@ namespace SynapseWorld.Habitat.Building
             return pieces.ToArray();
         }
 
+        // A length of dead wood along a path, a little out of round. Its grain is drawn from what each vertex says of
+        // its place on the wood, so it runs with the piece however that lies: uv.x is the way round, uv.y the
+        // millimetres along, vertex green the radius there, and blue marks a broken end, 1 at its rim and 2 at the pith.
+        public static Mesh Log(IReadOnlyList<Vector3> path, IReadOnlyList<float> radii, int sides, bool brokenEnds, int seed)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colours = new List<Color>();
+            var triangles = new List<int>();
+            var frameUp = Vector3.up;
+            var along = 0f;
+            var stride = sides + 1;
+            for (var p = 0; p < path.Count; p++)
+            {
+                if (p > 0) along += Vector3.Distance(path[p], path[p - 1]);
+                var forward = (path[Mathf.Min(p + 1, path.Count - 1)] - path[Mathf.Max(p - 1, 0)]).normalized;
+                if (Mathf.Abs(Vector3.Dot(forward, frameUp)) > 0.95f) frameUp = Vector3.right;
+                var right = Vector3.Cross(frameUp, forward).normalized;
+                frameUp = Vector3.Cross(forward, right).normalized;
+                for (var s = 0; s <= sides; s++)
+                {
+                    var a = (float)(s % sides) / sides * Mathf.PI * 2f;
+                    var n = right * Mathf.Cos(a) + frameUp * Mathf.Sin(a);
+                    var uneven = 1f + 0.14f * (MeshKit.Noise(new Vector3(Mathf.Cos(a) * 1.1f + seed, Mathf.Sin(a) * 1.1f, along * 0.22f)) - 0.5f);
+                    vertices.Add(path[p] + n * (radii[p] * uneven));
+                    normals.Add(n);
+                    uvs.Add(new Vector2((float)s / sides, along));
+                    colours.Add(new Color(0f, radii[p], 0f, 1f));
+                }
+
+                if (p == 0) continue;
+                for (var s = 0; s < sides; s++)
+                {
+                    var i = (p - 1) * stride + s;
+                    triangles.AddRange(new[] { i, i + 1, i + stride, i + 1, i + stride + 1, i + stride });
+                }
+            }
+
+            var last = path.Count - 1;
+            CloseLog(vertices, normals, uvs, colours, triangles, 0, (path[0] - path[1]).normalized, radii[0], sides, true, brokenEnds, seed);
+            CloseLog(vertices, normals, uvs, colours, triangles, last * stride, (path[last] - path[last - 1]).normalized, radii[last], sides, false, brokenEnds, seed + 1);
+            var mesh = new Mesh { name = "Log" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(colours);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // The cap of a gilled mushroom, standing on Y with its margin at the height of the origin: a convex top with a low
+        // boss at its middle and, turned in under the margin, the hollow the gills hang in. uv.x is the way round, uv.y the
+        // way from the middle to the margin, and vertex blue marks the underside.
+        public static Mesh MushroomCap(float radius, float height, int sides)
+        {
+            const int over = 12;
+            const int under = 6;
+            const float turnsIn = 100f * Mathf.Deg2Rad;
+            var profile = new List<Vector2>();
+            for (var k = 0; k <= over; k++)
+            {
+                var t = (float)k / over;
+                var angle = t * turnsIn;
+                var boss = 0.07f * Mathf.Exp(-t * t * 30f);
+                profile.Add(new Vector2(radius * Mathf.Sin(angle), height * ((Mathf.Cos(angle) - Mathf.Cos(turnsIn)) / (1f - Mathf.Cos(turnsIn)) + boss)));
+            }
+
+            var margin = profile[over];
+            for (var k = 0; k <= under; k++)
+            {
+                var t = (float)k / under;
+                profile.Add(new Vector2(Mathf.Lerp(margin.x, radius * 0.14f, t), margin.y + height * 0.42f * Mathf.Sin(t * Mathf.PI * 0.5f)));
+            }
+
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colours = new List<Color>();
+            var triangles = new List<int>();
+            var stride = sides + 1;
+            for (var k = 0; k < profile.Count; k++)
+            {
+                // The margin is in the list twice, once for each side of the cap.
+                var before = profile[k == over + 1 ? k : Mathf.Max(k - 1, 0)];
+                var after = profile[k == over ? k : Mathf.Min(k + 1, profile.Count - 1)];
+                var slope = new Vector2(after.x - before.x, after.y - before.y).normalized;
+                var underside = k > over;
+                for (var s = 0; s <= sides; s++)
+                {
+                    var a = (float)(s % sides) / sides * Mathf.PI * 2f;
+                    var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    vertices.Add(outward * profile[k].x + Vector3.up * profile[k].y);
+                    normals.Add((outward * -slope.y + Vector3.up * slope.x).normalized);
+                    uvs.Add(new Vector2((float)s / sides, Mathf.Clamp01(profile[k].x / radius)));
+                    colours.Add(new Color(0f, 0f, underside ? 1f : 0f, 1f));
+                }
+
+                if (k == 0 || k == over + 1) continue;
+                for (var s = 0; s < sides; s++)
+                {
+                    var i = (k - 1) * stride + s;
+                    triangles.AddRange(new[] { i, i + 1, i + stride, i + 1, i + stride + 1, i + stride });
+                }
+            }
+
+            var mesh = new Mesh { name = "Mushroom cap" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(colours);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         // A sheet that is solid from both sides.
         public static Mesh TwoSided(Mesh sheet)
         {
@@ -236,6 +353,41 @@ namespace SynapseWorld.Habitat.Building
             }
 
             return Cloud(points);
+        }
+
+        // The end of a piece of wood. A broken one has a rim of its own and stands out a little and unevenly at the pith;
+        // each of its triangles has its own middle vertex, which knows which way round the wood it lies.
+        private static void CloseLog(List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<Color> colours, List<int> triangles,
+            int ring, Vector3 outward, float radius, int sides, bool first, bool broken, int seed)
+        {
+            var centre = Vector3.zero;
+            for (var s = 0; s < sides; s++) centre += vertices[ring + s];
+            centre /= sides;
+            var along = uvs[ring].y;
+            var rim = ring;
+            if (broken)
+            {
+                rim = vertices.Count;
+                for (var s = 0; s <= sides; s++)
+                {
+                    vertices.Add(vertices[ring + s]);
+                    normals.Add(outward);
+                    uvs.Add(uvs[ring + s]);
+                    colours.Add(new Color(0f, radius, 1f, 1f));
+                }
+
+                centre += outward * (radius * (0.08f + 0.35f * MeshKit.Noise(new Vector3(seed * 3.7f, 0.4f, 1.3f))));
+            }
+
+            for (var s = 0; s < sides; s++)
+            {
+                var middle = vertices.Count;
+                vertices.Add(centre);
+                normals.Add(outward);
+                uvs.Add(new Vector2((s + 0.5f) / sides, along));
+                colours.Add(new Color(0f, 0f, broken ? 2f : 0f, 1f));
+                triangles.AddRange(first ? new[] { middle, rim + s + 1, rim + s } : new[] { middle, rim + s, rim + s + 1 });
+            }
         }
 
         private static float Lobe(float angle, int lobes) => 1f + (lobes > 0 ? 0.025f * Mathf.Cos(angle * lobes) : 0f);

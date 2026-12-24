@@ -1,10 +1,11 @@
-// Procedural natural surfaces (soil, sand, rock, leaves, bark, fruit, biofilm). Detail is computed per pixel in world
-// millimetres, so it stays sharp at macro magnification. Instanced draws carry a tint and a seed per instance.
+// Procedural natural surfaces (soil, sand, stone, leaves, wood, fruit, mushrooms, biofilm). Detail is computed per pixel
+// in millimetres, so it stays sharp at macro magnification: the ground in those of the world, a thing that can be moved in
+// its own. Instanced draws carry a tint, a seed and their size per instance.
 Shader "SynapseWorld/Nature"
 {
     Properties
     {
-        [Enum(Mineral,0,Leaf,1,Bark,2,Fruit,3,Biofilm,4)] _Pattern ("Pattern", Float) = 0
+        [Enum(Mineral,0,Leaf,1,Wood,2,Fruit,3,Biofilm,4,Stone,5,Cap,6)] _Pattern ("Pattern", Float) = 0
         _BaseColor ("Base", Color) = (0.36, 0.27, 0.19, 1)
         _SecondColor ("Second", Color) = (0.22, 0.16, 0.11, 1)
         _ThirdColor ("Accent", Color) = (0.55, 0.47, 0.38, 1)
@@ -123,6 +124,11 @@ Shader "SynapseWorld/Nature"
                 float3 fineAt = p * _NoiseScale * 0.5 + 9.1;
                 int octaves = 4;
                 float bend = 0.0;
+                // Wood and the caps of mushrooms are drawn round their own axis: uv.x is the way round it.
+                float turn = input.uv.x * 6.2831853;
+                float2 spoke = float2(cos(turn), sin(turn));
+                // A loose thing carries its pattern with it, in its own millimetres whatever size it was scattered at.
+                float3 own = input.positionOS * (input.instanceParams.y > 0.0 ? input.instanceParams.y : 1.0);
                 if (pattern == 0)
                 {
                     coarseAt = p * _NoiseScale + seed * 13.1;
@@ -138,18 +144,51 @@ Shader "SynapseWorld/Nature"
                 }
                 else if (pattern == 2)
                 {
-                    coarseAt = input.positionOS * float3(2.2, 0.18, 2.2) + seed;
-                    secondAt = input.positionOS * float3(0.9, 0.08, 0.9);
-                    // Cracks wander with the fibres they part.
-                    bend = 0.6;
+                    // uv.y is the millimetres along the wood and vertex green its radius there, so the fibres are long
+                    // along it and fine across, whichever way the piece lies.
+                    float3 trunk = float3(spoke * input.color.g, input.uv.y);
+                    // The fibres do not run dead straight: they sway, as round knots that are long gone.
+                    float sway = SWValueNoise(trunk * float3(0.5, 0.5, 0.16) + seed * 3.0 + 11.0) - 0.5;
+                    coarseAt = trunk * float3(_GrainScale, _GrainScale, _GrainScale * 0.2) + float3(spoke * sway * 1.6, seed * 7.0);
+                    secondAt = trunk * float3(0.7, 0.7, 0.35) + 11.0;
+                    // Lenticels lie across the wood: wide round it, short along it.
+                    fineAt = trunk * float3(0.9, 0.9, 3.4) + seed * 2.0;
                 }
-                else if (pattern == 3) secondAt = float3(angle * lerp(16.0, 9.0, apple), r * 3.0, seed);
-                else octaves = 3;
+                else if (pattern == 3)
+                {
+                    coarseAt = own * _NoiseScale + seed;
+                    secondAt = float3(angle * lerp(16.0, 9.0, apple), r * 3.0, seed);
+                    fineAt = own * _NoiseScale * 0.5 + 9.1;
+                }
+                else if (pattern == 5)
+                {
+                    coarseAt = own * _NoiseScale + seed * 13.1;
+                    secondAt = own * _NoiseScale * 0.6 + seed * 5.3 + 3.3;
+                    fineAt = own * _GrainScale * 2.0 + 5.0;
+                    // A vein wanders with the clouds of the stone it runs through.
+                    bend = 0.5;
+                }
+                else if (pattern == 6)
+                {
+                    // uv.y is the way from the middle of the cap to its margin.
+                    coarseAt = float3(spoke * input.uv.y * 2.4, input.color.b * 3.0 + 1.7);
+                    secondAt = float3(spoke * 9.0, input.uv.y * 1.3);
+                    octaves = 3;
+                }
+                else
+                {
+                    coarseAt = own * _NoiseScale + seed;
+                    octaves = 3;
+                }
 
-                float coarse = SWFbm(coarseAt, octaves);
+                float coarseReach = length(fwidth(coarseAt));
+                float coarse = SWFbmFiltered(coarseAt, octaves, coarseReach);
                 float second = SWValueNoise(secondAt + (coarse - 0.5) * bend);
                 float micro = 0.5;
-                [branch] if (pattern == 3 || (pattern == 0 && microDetail > 0.0)) micro = SWFbm(fineAt, 3);
+                // Taken here, where every pixel comes by: a slope across pixels cannot be asked for inside a branch that only
+                // some of them take.
+                float fineReach = length(fwidth(fineAt));
+                [branch] if (pattern == 2 || pattern == 3 || pattern == 5 || (pattern == 0 && microDetail > 0.0)) micro = SWFbmFiltered(fineAt, 3, fineReach);
                 // Height of the surface, mm: its slope turns the normal.
                 float relief;
 
@@ -163,14 +202,15 @@ Shader "SynapseWorld/Nature"
                     float crumb = 0.5;
                     [branch] if (detail > 0.0)
                     {
-                        float3 bent = p * _GrainScale + (SWFbm(p * _GrainScale * 0.6 + 3.7, 3) - 0.5) * 1.4;
+                        // The fine grain bends the lattice too: a crumb has a ragged outline, not the straight sides of a cell.
+                        float3 bent = p * _GrainScale + (SWFbm(p * _GrainScale * 0.6 + 3.7, 3) - 0.5) * 1.4 + (micro - 0.5) * 0.45 * microDetail;
                         crumb = 1.0 - smoothstep(0.1, 0.85, SWCells(bent + seed * 7.3));
                     }
 
                     float fineDetail = saturate(1.6 - footprint * 8.0);
                     float fine = 0.5;
-                    [branch] if (fineDetail > 0.0) fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0));
-                    float grains = lerp(0.5, crumb, detail) * 0.55 + lerp(0.5, fine, fineDetail) * 0.25 + lerp(0.5, micro, microDetail) * 0.2;
+                    [branch] if (fineDetail > 0.0) fine = 1.0 - smoothstep(0.1, 0.8, SWCells(p * _GrainScale * 3.1 + 11.0 + (micro - 0.5) * 0.6 * microDetail));
+                    float grains = lerp(0.5, crumb, detail) * 0.46 + lerp(0.5, fine, fineDetail) * 0.26 + lerp(0.5, micro, microDetail) * 0.28;
                     float height = n * 0.45 + grains * 0.55;
                     float blend = saturate((n - 0.5) * _Contrast + 0.5);
                     float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, blend);
@@ -182,6 +222,9 @@ Shader "SynapseWorld/Nature"
                         wet *= 1.0 - 0.45 * shore;
                     }
                     col = lerp(col, _ThirdColor.rgb, smoothstep(0.8, 0.97, second) * 0.55 * detail);
+                    // It is dark between the crumbs, and no two grains are of one shade: of what is rough, not of a table top.
+                    float rough = saturate(_BumpStrength * 2.0);
+                    col *= lerp(1.0, 0.6 + 0.4 * smoothstep(0.0, 0.4, crumb), detail * rough) * lerp(1.0, 0.78 + 0.44 * micro, microDetail * rough);
                     col *= tint * lerp(1.0, 0.55, wet);
                     o.albedo = col;
                     // Wet soil glistens in its hollows, where water sits, not on the crumb tops.
@@ -234,13 +277,35 @@ Shader "SynapseWorld/Nature"
                 }
                 else if (pattern == 2)
                 {
-                    float fibres = coarse;
-                    float cracks = smoothstep(0.08, 0.0, abs(second - 0.5));
-                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, fibres);
-                    col = lerp(col, _ThirdColor.rgb, cracks * 0.8);
-                    o.albedo = col * tint * lerp(1.0, 0.6, wet);
-                    o.smoothness = lerp(_Smoothness, 0.5, wet);
-                    relief = fibres - cracks * 0.6;
+                    // Vertex blue is 0 on the bark, 1 at the rim of a broken end and 2 at its pith.
+                    float broken = saturate(input.color.b);
+                    float pith = saturate(input.color.b - 1.0);
+                    // Ridges, and between them furrows that part and meet again as they run along the wood.
+                    // A furrow is never drawn thinner than a couple of pixels: where it would be, it is wider and shallower,
+                    // and the slope of the bark does not break up into a comb.
+                    float ridge = abs(coarse - 0.5) * 2.0;
+                    float width = max(0.16, coarseReach * 6.0);
+                    float furrow = (1.0 - smoothstep(0.0, width, ridge)) * (0.16 / width);
+                    // The dark line is the crack itself; the bark sinks toward it from further off, a slope gentle enough
+                    // to be lit without breaking up.
+                    float dip = 1.0 - smoothstep(0.0, width * 3.5, ridge);
+                    float3 bark = lerp(_BaseColor.rgb, _SecondColor.rgb, smoothstep(0.25, 0.75, coarse) * 0.55);
+                    bark = lerp(bark, _ThirdColor.rgb, furrow * lerp(0.3, 0.85, _Decay));
+                    // Old bark in the damp: pale lenticels across it, crusts of lichen on its ridges, a green film where it
+                    // stays wet. A mushroom's stem has the fibres alone.
+                    float lenticel = smoothstep(0.64, 0.7, micro) * (1.0 - furrow) * _Decay;
+                    bark = lerp(bark, _BaseColor.rgb * 1.45, lenticel * 0.5);
+                    float crust = smoothstep(0.74, 0.83, second + (coarse - 0.5) * 0.3) * (1.0 - furrow) * _Decay;
+                    bark = lerp(bark, float3(0.50, 0.55, 0.45) * (0.8 + 0.4 * coarse), crust * 0.34);
+                    bark = lerp(bark, bark * float3(0.72, 0.98, 0.6), smoothstep(0.42, 0.2, second) * 0.5 * wet * _Decay);
+                    // A broken end: rings of pale wood round the pith, splintered, with the bark a dark rim.
+                    float rings = 0.5 + 0.5 * sin(input.color.g * 14.0 + (coarse - 0.5) * 5.0);
+                    float3 wood = lerp(float3(0.74, 0.60, 0.40), float3(0.55, 0.40, 0.25), rings * 0.22 + pith * 0.35 + (coarse - 0.5) * 0.5);
+                    wood = lerp(wood, _ThirdColor.rgb, saturate(smoothstep(0.14, 0.0, pith) * 0.85 + furrow * 0.3));
+                    o.albedo = lerp(bark, wood, broken) * tint * lerp(1.0, 0.7, wet);
+                    o.smoothness = lerp(_Smoothness, 0.4, wet * (1.0 - broken));
+                    relief = lerp(coarse * 0.12 - dip * 0.07 + (lenticel + crust) * 0.02, rings * 0.03 + coarse * 0.2, broken);
+                    o.occlusion = 1.0 - 0.4 * furrow * (1.0 - broken);
                 }
                 else if (pattern == 3)
                 {
@@ -263,6 +328,46 @@ Shader "SynapseWorld/Nature"
                     o.smoothness = lerp(_Smoothness, 0.3, brown);
                     relief = pulp * 0.12 + fibre * 0.08 + pip * 0.25 - core * 0.1;
                     o.translucency = _Translucency * (1.0 - brown);
+                }
+                else if (pattern == 5)
+                {
+                    // Stone worn smooth by water, the skin of a fruit, a crystal: clouded and flecked, with hardly any relief.
+                    float detail = saturate(1.6 - length(fwidth(own)) * _GrainScale * 2.2);
+                    float3 col = lerp(_BaseColor.rgb, _SecondColor.rgb, saturate((coarse - 0.5) * _Contrast + 0.5));
+                    // Flecks: grains of another mineral, the pores of a skin.
+                    float fleck = 0.0;
+                    [branch] if (detail > 0.0) fleck = (1.0 - smoothstep(0.1, 0.26, SWCells(own * _GrainScale + seed * 7.3))) * detail;
+                    col = lerp(col, coarse > 0.5 ? _ThirdColor.rgb : col * 0.6, fleck * 0.32);
+                    // A vein of quartz through a stone here and there, never thinner than a pixel.
+                    float veined = input.instanceParams.y > 0.0 ? step(0.7, frac(seed * 7.13)) : 1.0;
+                    float vein = (1.0 - smoothstep(0.0, 0.02 + length(fwidth(secondAt)) * 1.5, abs(second - 0.5))) * _Decay * veined;
+                    col = lerp(col, _ThirdColor.rgb, vein * 0.6);
+                    col *= 0.88 + 0.24 * micro;
+                    o.albedo = col * tint * lerp(1.0, 0.72, wet);
+                    o.smoothness = lerp(_Smoothness, 0.5, wet);
+                    relief = (micro - 0.5) * 0.03 + (coarse - 0.5) * 0.1 + vein * 0.02;
+                    o.translucency = _Translucency;
+                }
+                else if (pattern == 6)
+                {
+                    // The cap of a mushroom: vertex blue marks its underside, where the gills hang.
+                    float below = saturate(input.color.b);
+                    float outward = input.uv.y;
+                    // Above: darkest at the boss, paler and finely streaked toward the margin.
+                    float streak = (second - 0.5) * smoothstep(0.35, 0.95, outward);
+                    float3 top = lerp(_SecondColor.rgb, _BaseColor.rgb, smoothstep(0.02, 0.55, outward + (coarse - 0.5) * 0.5));
+                    top = lerp(top, _ThirdColor.rgb, smoothstep(0.72, 1.0, outward) * 0.45);
+                    top *= 1.0 + streak * 0.5;
+                    // Below: the gills, thin blades side by side from the stem to the margin. Too far off to be told apart
+                    // they are one even shade.
+                    float across = input.uv.x * 44.0;
+                    float gill = abs(frac(across + (coarse - 0.5) * 0.25) - 0.5) * 2.0;
+                    float blade = lerp(0.55, smoothstep(0.1, 0.8, gill), saturate(1.5 - fwidth(across) * 1.2));
+                    float3 gills = _ThirdColor.rgb * lerp(0.42, 0.95, blade);
+                    o.albedo = lerp(top, gills, below) * tint * lerp(1.0, 0.8, wet * (1.0 - below));
+                    o.smoothness = lerp(lerp(_Smoothness, 0.6, wet), 0.12, below);
+                    relief = lerp(coarse * 0.06 + streak * 0.05, blade * 0.22, below);
+                    o.translucency = _Translucency;
                 }
                 else
                 {

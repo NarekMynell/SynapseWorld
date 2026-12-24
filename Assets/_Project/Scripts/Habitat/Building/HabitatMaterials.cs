@@ -56,21 +56,21 @@ namespace SynapseWorld.Habitat.Building
                 SurfaceKind.Soil => Shore(Nature("Soil", 0, Hex(0x4F3A2A), Hex(0x302218), Hex(0x7A6550), 0.22f, 1.6f, 1.4f, 0.12f, 0.75f, 1f, 0f, 0f, 2)),
                 SurfaceKind.SoilProfile => Nature("Soil profile", 0, Hex(0x3B2A1E), Hex(0x1E1510), Hex(0x6E5A45), 0.18f, 1.8f, 2.0f, 0.08f, 1.0f, 0.6f, 0f, 0f, 0),
                 SurfaceKind.Sand => Nature("Sand", 0, Hex(0xB9A483), Hex(0x9A8565), Hex(0xD8CCB2), 0.4f, 3.0f, 1.0f, 0.2f, 0.5f, 0.4f, 0f, 0f, 2),
-                SurfaceKind.Rock => Nature("Rock", 0, Hex(0x77726A), Hex(0x55514B), Hex(0x9C978D), 0.1f, 0.6f, 1.3f, 0.25f, 0.7f, 0.6f, 0f, 0f, 2),
-                SurfaceKind.Pebble => Nature("Pebble", 0, Hex(0x8A8076), Hex(0x5E5650), Hex(0xB3A99B), 0.5f, 1.6f, 1.2f, 0.4f, 0.4f, 0.6f, 0f, 0f, 2),
+                SurfaceKind.Rock => Nature("Rock", 5, Hex(0x7E7A72), Hex(0x5C5852), Hex(0xBDB8AC), 0.09f, 2.6f, 1.5f, 0.2f, 0.8f, 0.6f, 0f, 0.8f, 2),
+                SurfaceKind.Pebble => Nature("Pebble", 5, Hex(0x8F867B), Hex(0x625A52), Hex(0xC6BDAE), 0.42f, 3.2f, 1.4f, 0.26f, 0.6f, 0.6f, 0f, 0.8f, 2),
                 SurfaceKind.Grain => Nature("Grain", 0, Hex(0x5C4634), Hex(0x3A2B1F), Hex(0x8A7358), 1.2f, 4f, 1.3f, 0.15f, 0.35f, 1f, 0f, 0f, 2),
                 SurfaceKind.Litter => Leaf("Leaf litter", Hex(0x5C412A), Hex(0x3E2C1C), Hex(0x7A6147), 0.25f, 0.35f, 0f, 0.85f),
-                SurfaceKind.Moss => Leaf("Moss", Hex(0x2F5A1E), Hex(0x6E9A33), Hex(0x86B04A), 0.2f, 0.9f, 0.35f, 0f, 0f),
+                SurfaceKind.Moss => Leaf("Moss", Hex(0x21431A), Hex(0x4F7A2B), Hex(0x6F9440), 0.15f, 0.7f, 0.35f, 0f, 0f),
                 SurfaceKind.Grass => Leaf("Grass", Hex(0x2F6424), Hex(0x6F9E38), Hex(0x9CC062), 0.3f, 0.8f, 1.2f, 0f, 0f),
                 SurfaceKind.Fern => Leaf("Fern", Hex(0x255A22), Hex(0x4E8C2E), Hex(0x7DB24F), 0.4f, 0.9f, 1.6f, 0f),
                 SurfaceKind.Clover => Leaf("Clover", Hex(0x2C5E24), Hex(0x3F7A2E), Hex(0xA9C98A), 0.45f, 0.7f, 0.8f, 0f),
                 SurfaceKind.Petal => Leaf("Petal", Hex(0xF3F1EA), Hex(0xFFFFFF), Hex(0xE9C7D6), 0.3f, 1.1f, 0.6f, 0f),
                 SurfaceKind.FlowerDisc => Nature("Flower disc", 0, Hex(0xE8B21C), Hex(0xC98A0E), Hex(0xF6D65A), 3f, 14f, 1.4f, 0.25f, 1.2f, 0f, 0.3f, 0.6f, 2),
                 SurfaceKind.Stem => Stalk("Stem", Hex(0x3B6B2A), Hex(0x5A8A3A), Hex(0x6E9A4A)),
-                SurfaceKind.Bark => Nature("Bark", 2, Hex(0x5A4636), Hex(0x3A2C22), Hex(0x1E1712), 0.5f, 2f, 1f, 0.12f, 1.2f, 0.7f, 0f, 0f, 2),
+                SurfaceKind.Bark => Nature("Bark", 2, Hex(0x6A5847), Hex(0x4A3B2E), Hex(0x271E17), 0.5f, 1.15f, 1f, 0.1f, 1f, 0.7f, 0f, 1f, 2),
                 SurfaceKind.Algae => Leaf("Sea lettuce", Hex(0x2F6B2A), Hex(0x4C8F3C), Hex(0x6AA857), 0.5f, 1.2f, 0f, 0f, 0.15f),
-                SurfaceKind.MushroomCap => Nature("Mushroom cap", 0, Hex(0x8A5A34), Hex(0x6A4226), Hex(0xB98A5A), 0.35f, 2.4f, 1.1f, 0.45f, 0.35f, 0.5f, 0.25f, 0f, 2),
-                SurfaceKind.MushroomStem => Nature("Mushroom stem", 2, Hex(0xD9CDB8), Hex(0xBFAF96), Hex(0x8E7E68), 0.5f, 2f, 1f, 0.25f, 0.5f, 0.3f, 0.35f, 0f, 2),
+                SurfaceKind.MushroomCap => Nature("Mushroom cap", 6, Hex(0x9B6B3F), Hex(0x5C3A20), Hex(0xD9C6A2), 1f, 1f, 1f, 0.42f, 0.6f, 0.5f, 0.3f, 0f, 2),
+                SurfaceKind.MushroomStem => Nature("Mushroom stem", 2, Hex(0xE0D5C0), Hex(0xCBBDA4), Hex(0x9C8C74), 0.5f, 2.6f, 1f, 0.25f, 0.5f, 0.3f, 0.35f, 0f, 2),
                 SurfaceKind.Silicone => Nature("Silicone", 0, Hex(0x1B1D20), Hex(0x141618), Hex(0x26292D), 0.05f, 0.4f, 0.6f, 0.6f, 0.05f, 0f, 0f, 0f, 2),
                 SurfaceKind.Bench => Nature("Bench", 0, Hex(0x1E1915), Hex(0x15110E), Hex(0x2A231D), 0.012f, 0.02f, 0.8f, 0.3f, 0.05f, 0f, 0f, 0f, 2),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind)),
@@ -87,8 +87,9 @@ namespace SynapseWorld.Habitat.Building
             material = substance.Shape switch
             {
                 SubstanceShape.Slice => secondary
-                    ? Nature(substance.DisplayName + " skin", 0, a, a * 0.7f, b, 0.8f, 6f, 1.2f, 0.45f, 0.4f, 0f, 0f, 0f, 2)
-                    : Nature(substance.DisplayName, 3, a, Color.Lerp(a, Color.white, 0.3f), Hex(0x9A6A3A), 0.6f, 3.2f, substance.Hardness > 0.35f ? 5f : 3f, 0.55f, 0.5f, 0f, 0.35f, 0.6f, 2),
+                    ? Nature(substance.DisplayName + " skin", 5, a, a * 0.74f, Color.Lerp(a, b, 0.5f), 0.5f, 0.8f, 1.6f, 0.6f, 0.25f, 0f, 0f, 0f, 2)
+                    // Cut flesh is cream, not white: lit by the lamp it must still show its grain.
+                    : Nature(substance.DisplayName, 3, a * 0.7f, a * 0.82f, Hex(0x9A6A3A), 0.6f, 3.2f, substance.Hardness > 0.35f ? 5f : 3f, 0.38f, 0.5f, 0f, 0.15f, 0.6f, 2),
                 SubstanceShape.Crystal => Nature(substance.DisplayName, 0, a, Color.Lerp(a, Color.white, 0.6f), Color.white, 2f, 6f, 0.6f, 0.85f, 0.2f, 0f, 0.4f, 0f, 2),
                 SubstanceShape.Lawn => Clear(substance.DisplayName, 5, a, 0.55f),
                 SubstanceShape.Drop => Clear(substance.DisplayName, 4, a, Mathf.Clamp(a.a, 0.35f, 0.8f)),

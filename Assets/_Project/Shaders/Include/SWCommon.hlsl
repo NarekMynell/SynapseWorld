@@ -141,6 +141,24 @@ float SWFbm(float3 p, int octaves)
     return sum;
 }
 
+// The same, with each octave left out as it comes to change within a pixel: what cannot be drawn is not summed, and a
+// surface seen from afar or along itself stays calm instead of glittering. The reach is how far the place moves from
+// one pixel to the next.
+float SWFbmFiltered(float3 p, int octaves, float reach)
+{
+    float sum = 0.0;
+    float amplitude = 0.5;
+    [loop] for (int o = 0; o < octaves; o++)
+    {
+        float keep = saturate(1.6 - reach * 4.0);
+        sum += amplitude * lerp(0.5, SWValueNoise(p), keep);
+        p = p * 2.03 + 17.17;
+        amplitude *= 0.5;
+        reach *= 2.03;
+    }
+    return sum;
+}
+
 // Cellular distance (F1) for grains and facets: how far the nearest point is when each cell of a lattice holds one.
 // Three cells in a row are worked out together, and the nine rows around are a loop: written out they were most of the
 // code of every surface, and a browser took a second over each pipeline made of it.

@@ -298,17 +298,41 @@ namespace SynapseWorld.Habitat.Building
             var start = Ground(-96f, 18f) + new Vector3(0f, 3f, 0f);
             var end = new Vector3(24f, 0f, 38f);
             end.y = _layout.GroundHeight(end.x, end.z) + 16f;
+            const int steps = 24;
             var path = new List<Vector3>();
             var radii = new List<float>();
-            for (var i = 0; i <= 16; i++)
+            for (var i = 0; i <= steps; i++)
             {
-                var t = i / 16f;
+                var t = (float)i / steps;
                 var p = Vector3.Lerp(start, end, t) + new Vector3(0f, Mathf.Sin(t * Mathf.PI) * 4f, Mathf.Sin(t * 5f) * 3f);
                 path.Add(p);
                 radii.Add(Mathf.Lerp(4.2f, 2.4f, t) * (1f + 0.08f * Mathf.Sin(t * 23f)));
             }
 
-            var mesh = MeshKit.Tube(path, radii, 14);
+            // The stubs of the twigs it has lost stand upward and to the side, leaning toward its thin end.
+            var parts = new List<Mesh> { NatureShapes.Log(path, radii, 18, true, _config.Seed) };
+            var places = new List<Matrix4x4> { Matrix4x4.identity };
+            foreach (var (at, turn, length) in new[] { (At: 0.24f, Turn: 40f, Length: 11f), (At: 0.52f, Turn: -65f, Length: 15f), (At: 0.78f, Turn: 110f, Length: 8f) })
+            {
+                var i = Mathf.RoundToInt(at * steps);
+                var along = (path[i + 1] - path[i - 1]).normalized;
+                var away = Quaternion.AngleAxis(turn, along) * Vector3.ProjectOnPlane(Vector3.up, along).normalized;
+                var direction = (away + along * 0.7f).normalized;
+                var stub = new List<Vector3>();
+                var girth = new List<float>();
+                for (var k = 0; k <= 4; k++)
+                {
+                    var t = k / 4f;
+                    stub.Add(path[i] + direction * (t * length) + away * (Mathf.Sin(t * 2.2f) * length * 0.06f));
+                    girth.Add(radii[i] * 0.42f * Mathf.Lerp(1.25f, 0.7f, t));
+                }
+
+                parts.Add(NatureShapes.Log(stub, girth, 10, true, _config.Seed + i));
+                places.Add(Matrix4x4.identity);
+            }
+
+            var mesh = MeshKit.Combine(parts, places, "Branch");
+            foreach (var part in parts) part.SafeDestroy();
             var go = Visual("Branch", mesh, _materials.Surface(SurfaceKind.Bark), Vector3.zero, Quaternion.identity, true);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
@@ -454,11 +478,24 @@ namespace SynapseWorld.Habitat.Building
                 var cap = 2.2f + (float)_random.NextDouble() * 2.4f;
                 var lean = new Vector3((float)_random.NextDouble() - 0.5f, 0f, (float)_random.NextDouble() - 0.5f) * 2.5f;
                 var top = basePoint + Vector3.up * height + lean;
-                var stem = MeshKit.Tube(new[] { basePoint - Vector3.up * 0.5f, Vector3.Lerp(basePoint, top, 0.5f) + lean * 0.2f, top }, new[] { 0.75f, 0.6f, 0.5f }, 10);
+                // The stem bends from the ground up into the middle of the cap.
+                var foot = basePoint - Vector3.up * 0.5f;
+                var knee = Vector3.Lerp(basePoint, top, 0.5f) + lean * 0.2f;
+                var stalk = new List<Vector3>();
+                var girth = new List<float>();
+                for (var k = 0; k <= 6; k++)
+                {
+                    var t = k / 6f;
+                    stalk.Add(Vector3.Lerp(Vector3.Lerp(foot, knee, t), Vector3.Lerp(knee, top, t), t));
+                    girth.Add(Mathf.Lerp(0.75f, 0.5f, t));
+                }
+
+                var stem = NatureShapes.Log(stalk, girth, 10, false, i);
                 Collide(Visual("Mushroom stem", stem, _materials.Surface(SurfaceKind.MushroomStem), Vector3.zero, Quaternion.identity, true), stem);
-                var dome = MeshKit.Ellipsoid(new Vector3(cap, cap * 0.55f, cap), 24, 12);
-                var tilt = Quaternion.FromToRotation(Vector3.up, (Vector3.up * height + lean).normalized);
-                Collide(Visual("Mushroom cap", dome, _materials.Surface(SurfaceKind.MushroomCap), top, tilt, true), dome);
+                var tall = cap * 0.62f;
+                var dome = NatureShapes.MushroomCap(cap, tall, 28);
+                var tilt = Quaternion.FromToRotation(Vector3.up, (top - knee).normalized);
+                Collide(Visual("Mushroom cap", dome, _materials.Surface(SurfaceKind.MushroomCap), top - tilt * Vector3.up * (tall * 0.36f), tilt, true), dome);
             }
 
             _reserved.Add(new Vector3(at.x, 12f, at.y));
@@ -637,7 +674,8 @@ namespace SynapseWorld.Habitat.Building
                     var shade = 0.7f + (float)_random.NextDouble() * 0.45f;
                     set.Colours.Add(pick < 0.12f ? new Vector4(1.55f, 1.5f, 1.4f, 1f) : pick < 0.25f ? new Vector4(1.15f * shade, 0.82f * shade, 0.66f * shade, 1f)
                         : new Vector4(shade, shade * 0.97f, shade * 0.93f, 1f));
-                    set.Parameters.Add(new Vector4((float)_random.NextDouble(), 0f, 0f, 0f));
+                    // The grain of a stone is as fine in a small pebble as in a large one: the second number is its size.
+                    set.Parameters.Add(new Vector4((float)_random.NextDouble(), size, 0f, 0f));
                 }
 
                 var slots = _scatter.Add(pebble, _materials.Surface(SurfaceKind.Pebble), set.Matrices, set.Colours, set.Parameters, ShadowCastingMode.On, Roaming());
@@ -717,16 +755,19 @@ namespace SynapseWorld.Habitat.Building
                 var length = 12f + (float)_random.NextDouble() * 22f;
                 var radius = 0.6f + (float)_random.NextDouble() * 0.8f;
                 var bend = ((float)_random.NextDouble() - 0.5f) * length * 0.18f;
+                // A twig is never quite straight: it bends as a whole and kinks a little where its leaves stood.
+                var kinks = new Random(_config.Seed + 311 * (i + 1));
                 var path = new List<Vector3>();
                 var radii = new List<float>();
-                for (var k = 0; k <= 6; k++)
+                for (var k = 0; k <= 8; k++)
                 {
-                    var t = k / 6f;
-                    path.Add(new Vector3((t - 0.5f) * length, 0f, Mathf.Sin(t * Mathf.PI) * bend));
-                    radii.Add(radius * Mathf.Lerp(1f, 0.7f, t) * (1f + 0.06f * Mathf.Sin(t * 19f)));
+                    var t = k / 8f;
+                    var kink = ((float)kinks.NextDouble() - 0.5f) * length * 0.035f;
+                    path.Add(new Vector3((t - 0.5f) * length, 0f, Mathf.Sin(t * Mathf.PI) * bend + kink));
+                    radii.Add(radius * Mathf.Lerp(1f, 0.62f, t) * (1f + 0.06f * Mathf.Sin(t * 19f)));
                 }
 
-                var mesh = Own(MeshKit.Tube(path, radii, 12));
+                var mesh = Own(NatureShapes.Log(path, radii, 12, true, i));
                 var go = new GameObject("Twig") { layer = _layer };
                 go.transform.SetParent(twigs.transform, false);
                 go.transform.SetPositionAndRotation(new Vector3(p.x, _layout.GroundHeight(p.x, p.y) + radius + 1.5f, p.y), Quaternion.Euler(0f, (float)_random.NextDouble() * 360f, 0f));
