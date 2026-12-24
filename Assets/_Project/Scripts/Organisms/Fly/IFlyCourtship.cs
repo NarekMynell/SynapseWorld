@@ -25,6 +25,9 @@ namespace SynapseWorld.Organisms.Fly
         // Whether what it is doing keeps its feet where they are.
         bool Still { get; }
 
+        // Whether it holds back from walking for a fly that courts it.
+        bool Pausing { get; }
+
         IReadOnlyList<NeuralChannel> Channels { get; }
 
         // How many readings it reports.

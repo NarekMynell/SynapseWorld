@@ -17,18 +17,24 @@ namespace SynapseWorld.Organisms.Fly
     // to her is the steering of the walk, by DNa02 as ever.
     //
     // One link is not left to the network. Tapping a female activates P1 in the animal, tapping a male does not
-    // (Clowney et al. 2015; Kallman et al. 2015), and once active P1 keeps the male courting for a time (Hoopfer et
-    // al. 2015; Jung et al. 2020). With synapses of one size the taste path of this connectome inhibits P1 ten times
-    // more than it excites it (docs/science.md), and P1 stays silent. So the state P1 stands for is kept here, as
-    // courtship arousal, and written into P1 as its firing; song and the rest follow from P1 through the network.
+    // (Clowney et al. 2015; Kallman et al. 2015). P1 itself does not stay active, but it sets off a persistent state
+    // in which what he senses of a female goes on arousing him (Hoopfer et al. 2015; Jung et al. 2020), and a male in
+    // that state courts a fly he only sees (Kohatsu & Yamamoto 2015). With synapses of one size the taste path of this
+    // connectome inhibits P1 ten times more than it excites it (docs/science.md), and P1 stays silent. So both are kept
+    // here: the state, and the arousal that is written into P1 as its firing; song and the rest follow from P1 through
+    // the network.
     internal sealed class MaleCourtship : IFlyCourtship
     {
         // How far a fly is seen, mm, and the length of a fly of the measured size.
         private const float SightReach = 40f;
         private const float BodyLength = 2.6f;
         // A standing fly turns only for a steering command of 120 degrees a second, 24 Hz between the two DNa02: with P1
-        // active, LC10a of one eye gives that from about 100 Hz.
-        private const float SeenHz = 160f;
+        // active, LC10a of one eye gives that from about 140 Hz (17 to 20 Hz at 130, 31 to 38 at 160, 55 to 59 at 240). At
+        // 160 a male did not turn to a female who stood off to his side and a little above him, and sang where he was.
+        // Arousal raises the gain of these cells (Hindmarsh Sten et al. 2021): a male who is not aroused has this share of
+        // it, set here. With all of it males sang to each other 8 % of the time, by what they saw alone.
+        private const float SeenHz = 200f;
+        private const float CalmShare = 0.4f;
         // With P1 active the forward neurons fall silent unless LC9 is driven hard: at 50 Hz they give 21 Hz together.
         private const float PursuedHz = 100f;
         // A fly nearer than this fills the eye and is no small thing to walk to any more; from the second on it is, mm at
@@ -48,11 +54,14 @@ namespace SynapseWorld.Organisms.Fly
         // The forelegs touch a body that comes this near the underside of his head, mm at the measured size.
         private const float ForelegReach = 0.75f;
         private const float TasteHz = 100f;
-        // Arousal comes over three seconds of tapping, taps adding up (Clowney et al. 2015), is taken down in half a second by
-        // the taste of a male, and lasts half a minute.
+        // Arousal comes over three seconds of tapping, taps adding up (Clowney et al. 2015), and is taken down in half a
+        // second by the taste of a male. The state it sets off outlasts the taste by a minute and a half (its length is
+        // set here); in it arousal follows what he sees of a fly within a few seconds, up or down. So he goes on courting
+        // a female who walks ahead of him, falls silent when she is gone, and takes it up again if she comes back in time.
         private const float RiseSeconds = 3f;
         private const float FallSeconds = 0.5f;
-        private const float LastsSeconds = 30f;
+        private const float LastsSeconds = 90f;
+        private const float SightSeconds = 4f;
         private const float ArousedHz = 25f;
         // What is left of the drive to mate after a copulation, and how slowly it comes back (Zhang et al. 2016).
         private const float DriveLeft = 0.6f;
@@ -92,7 +101,7 @@ namespace SynapseWorld.Organisms.Fly
         private readonly float _copulationLength;
         private IFlyBody _self;
         private IFlyPose _pose;
-        private float _arousal, _drive = 1f, _wing, _leftOut, _rightOut, _lick, _bend, _lift, _copulated, _engaged;
+        private float _arousal, _state, _drive = 1f, _wing, _leftOut, _rightOut, _lick, _bend, _lift, _copulated, _engaged;
         private int _matings;
         private bool _singing, _tapping, _close;
 
@@ -204,8 +213,9 @@ namespace SynapseWorld.Organisms.Fly
             }
 
             var paired = Partner != null;
-            _network.SetDrive(_seeLeft, paired ? 0f : SeenHz * left);
-            _network.SetDrive(_seeRight, paired ? 0f : SeenHz * right);
+            var gain = SeenHz * Mathf.Lerp(CalmShare, 1f, _arousal);
+            _network.SetDrive(_seeLeft, paired ? 0f : gain * left);
+            _network.SetDrive(_seeRight, paired ? 0f : gain * right);
             _network.SetDrive(_pursueLeft, paired ? 0f : PursuedHz * aheadLeft);
             _network.SetDrive(_pursueRight, paired ? 0f : PursuedHz * aheadRight);
             bool female = false, male = false;
@@ -218,16 +228,32 @@ namespace SynapseWorld.Organisms.Fly
             }
 
             _tapping = (female || male) && !paired;
-            if (female) _arousal += (1f - _arousal) * (1f - Mathf.Exp(-seconds / RiseSeconds));
-            if (male) _arousal *= Mathf.Exp(-seconds / FallSeconds);
-            _arousal *= Mathf.Exp(-seconds / LastsSeconds);
+            if (female)
+            {
+                _arousal += (1f - _arousal) * (1f - Mathf.Exp(-seconds / RiseSeconds));
+                _state = Mathf.Max(_state, _arousal);
+            }
+            else
+            {
+                _arousal += (Mathf.Max(left, right) * _state - _arousal) * (1f - Mathf.Exp(-seconds / SightSeconds));
+            }
+
+            if (male)
+            {
+                _arousal *= Mathf.Exp(-seconds / FallSeconds);
+                _state *= Mathf.Exp(-seconds / FallSeconds);
+            }
+
+            _state *= Mathf.Exp(-seconds / LastsSeconds);
             // Mounted, he is silent.
-            if (paired) _arousal = 0f;
+            if (paired) _arousal = _state = 0f;
             _drive += (1f - _drive) * (1f - Mathf.Exp(-seconds / DriveBackSeconds));
             _network.SetDrive(_aroused, ArousedHz * _arousal * _drive);
         }
 
         public bool Still => false;
+
+        public bool Pausing => false;
 
         public void Act(float seconds, ref FlyBearing bearing)
         {
@@ -337,10 +363,10 @@ namespace SynapseWorld.Organisms.Fly
             return Mathf.Lerp(StillSeen, 1f, moving);
         }
 
-        // A fly's length seen under 8 degrees or more is seen in full, under 2.5 not at all. The eye has a facet every 5
+        // A fly's length seen under 5.5 degrees or more is seen in full, under 2.5 not at all. The eye has a facet every 5
         // degrees or so: the length of a fly covers one of them at 30 mm and two at 15 mm. With 12 and 3 degrees a male
-        // sang to a female who stood 20 mm from him and did not go to her.
-        private static float Tuned(float degrees) => Mathf.InverseLerp(2.5f, 8f, degrees);
+        // sang to a female who stood 20 mm from him and did not go to her, and with 8 he lost one who walked 25 mm ahead.
+        private static float Tuned(float degrees) => Mathf.InverseLerp(2.5f, 5.5f, degrees);
 
         // The field of one eye, by the angle toward its own side: all of its side, fading over the last 30 degrees to the
         // rear, and 15 degrees across the middle, where both eyes see.

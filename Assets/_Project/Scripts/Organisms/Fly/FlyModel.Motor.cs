@@ -15,6 +15,13 @@ namespace SynapseWorld.Organisms.Fly
         private const float WalkOnHz = 14f;
         private const float WalkOffHz = 9f;
         private const float WalkFullHz = 45f;
+        // Copulation is a state of not walking: a pair stands where it joined, and a female whose walking neurons are
+        // activated walks with the male still on her (Bidaye et al. 2020). What is in the way is not known; here a fly with
+        // a mate on it needs this many times the drive to step, to back or to turn, which is the drive of full speed.
+        private const float CoupledDrive = 3.2f;
+        // A virgin holds back for a male who courts her at her body: pausing is the work of neurons of the abdominal
+        // ganglion (Bussell et al. 2014), which is not simulated. She needs twice the drive to step, and still walks off.
+        private const float PausingDrive = 2f;
         // Rotation per unit of left-right firing difference: DNa02 is the high-gain steering cell, DNa01 the low-gain one.
         private const float TurnHighGain = 5f;
         private const float TurnLowGain = 2f;
@@ -78,7 +85,10 @@ namespace SynapseWorld.Organisms.Fly
 
         private void ReadDescendingDrive(float dt)
         {
-            _forward = CellGroups.MeanOutput(_network, _forwardPursuit) + CellGroups.MeanOutput(_network, _forwardCruise);
+            // The gains of this stand-in were set on the female's brain. In the male's, reconstructed and weighted otherwise,
+            // the neuron of walking straight ahead fires at a fraction of the rate of hers in a fly that stands alone, and
+            // counts for that much more (docs/science.md).
+            _forward = CellGroups.MeanOutput(_network, _forwardPursuit) + _species.CruiseGain * CellGroups.MeanOutput(_network, _forwardCruise);
             _backward = CellGroups.MeanOutput(_network, _backwardDn);
             _escape = CellGroups.MeanOutput(_network, _giantFibre);
             _groom = CellGroups.MeanOutput(_network, _groomingDn);
@@ -109,22 +119,23 @@ namespace SynapseWorld.Organisms.Fly
 
             // A fly with its proboscis on the food or its front legs at its antennae is not walking.
             var held = _feeding && Proboscis > 0.4f || Grooming > 0.4f || _courtship.Still;
+            var needed = Partner != null ? CoupledDrive : _courtship.Pausing ? PausingDrive : 1f;
             var speed = 0f;
             if (held)
             {
                 _stepping = false;
             }
-            else if (_backward > BackwardOnHz)
+            else if (_backward > BackwardOnHz * needed)
             {
                 speed = -BackwardSpeed * Mathf.Clamp01(_backward / 40f);
             }
             else
             {
-                _stepping = _forward > WalkOnHz || _stepping && _forward > WalkOffHz;
+                _stepping = _forward > WalkOnHz * needed || _stepping && _forward > WalkOffHz * needed;
                 if (_stepping) speed = WalkSpeedMax * Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(WalkOffHz, WalkFullHz, _forward));
             }
 
-            var pivot = !held && (Mathf.Abs(speed) > 0f || Mathf.Abs(_turnDemand) > PivotThreshold);
+            var pivot = !held && (Mathf.Abs(speed) > 0f || Mathf.Abs(_turnDemand) > PivotThreshold * needed);
             var traction = _underfoot == SurfaceMedium.Water ? WaterTraction : 1f;
             _walkSpeed = Mathf.MoveTowards(_walkSpeed, speed * traction, dt * 120f);
             _turn = Mathf.Lerp(_turn, pivot ? _turnDemand * traction : 0f, 1f - Mathf.Exp(-dt / 0.08f));

@@ -26,6 +26,10 @@ namespace SynapseWorld.Organisms.Configs
         [SerializeField, Min(0f)] private float _weightPerUnit = 0.275f;
         [SerializeField, Min(0f)] private float _adaptation;
         [SerializeField, Min(0f)] private float _sensoryGain = 1f;
+        [Tooltip("Whole-brain GPU network: the share of the background that is left at the lowest arousal.")]
+        [SerializeField, Range(0f, 1f)] private float _quietBackground = 0.6f;
+        [Tooltip("Fly: how many times the rate of the forward neuron DNg100 counts in the nerve-cord model.")]
+        [SerializeField, Min(0f)] private float _cruiseGain = 1f;
 
         public SpeciesKind Kind => _kind;
 
@@ -59,11 +63,16 @@ namespace SynapseWorld.Organisms.Configs
 
         public float SensoryGain => _sensoryGain;
 
+        public float QuietBackground => _quietBackground;
+
+        public float CruiseGain => _cruiseGain;
+
 #if UNITY_EDITOR
         public void PairWith(SpeciesDefinition mate) => _mate = mate;
 
         public void Configure(SpeciesKind kind, string common, string scientific, string stage, string summary, string file, string citation,
-            HabitatNeed habitat, float length, int maxCount, Color accent, float noise, float weight, float adaptation, float sensoryGain)
+            HabitatNeed habitat, float length, int maxCount, Color accent, float noise, float weight, float adaptation, float sensoryGain,
+            float quietBackground = 0.6f, float cruiseGain = 1f)
         {
             _kind = kind;
             _commonName = common;
@@ -80,6 +89,8 @@ namespace SynapseWorld.Organisms.Configs
             _weightPerUnit = weight;
             _adaptation = adaptation;
             _sensoryGain = sensoryGain;
+            _quietBackground = quietBackground;
+            _cruiseGain = cruiseGain;
         }
 #endif
     }

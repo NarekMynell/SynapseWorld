@@ -7,22 +7,37 @@ using UnityEngine;
 namespace SynapseWorld.Organisms.Fly
 {
     // What mating is to the female. Her brain decides: a virgin's uterus keeps the ascending SAG neurons firing, which
-    // through pC1 hold the descending neurons vpoDN ready, and the male's song adds to them; when vpoDN fires she opens
-    // her vaginal plates and a male who tries is let in (Feng et al. 2014; Wang K. et al. 2021). Sex peptide silences
-    // SAG after mating, and in this connectome that alone leaves vpoDN silent: she no longer opens.
-    // Written into her brain: the state of the uterus, into SAG, and an egg ready to be laid, into oviEN, the neurons
-    // that excite the descending neurons of egg laying (Wang F. et al. 2020a). What tells her brain of an egg is not known.
+    // through pC1 hold the descending neurons vpoDN ready, and the male's song adds to them through vpoEN; when vpoDN
+    // fires enough she opens her vaginal plates and a male who tries is let in (Feng et al. 2014; Wang K. et al. 2021).
+    // Sex peptide silences SAG after mating, and in this connectome that leaves vpoDN too weak, song or no song: she no
+    // longer opens.
+    // Written into her brain: the state of the uterus, into SAG; the song she hears, into vpoEN, the auditory neurons
+    // that are tuned to the song of her species and excite vpoDN (Wang K. et al. 2021); and an egg ready to be laid, into
+    // oviEN, the neurons that excite the descending neurons of egg laying (Wang F. et al. 2020a). What tells her brain of
+    // an egg is not known. The song also reaches the hearing cells of her antennae like any sound, but in this network
+    // they leave vpoEN silent: neither what tunes it nor the electrical synapses of those cells are in it.
     // Read from it: vpoDN; oviDN, whose firing bends the abdomen, puts the ovipositor into soft food and lays the egg
-    // (Wang F. et al. 2020a; Cury & Axel 2023); and DNp13, which pushes the ovipositor out at a male (Wang F. et al. 2020b).
+    // (Wang F. et al. 2020a; Cury & Axel 2023); and DNp13, which pushes the ovipositor out at a male who sings, in a
+    // virgin as in a mated female, until she opens (Wang F. et al. 2020b; Mezzera et al. 2020).
     internal sealed class FemaleMating : IFlyCourtship, IFlyMate
     {
         // A virgin's SAG, Hz. Nominal: the rate at which pC1 and vpoDN of this network answer as they do in the animal.
         private const float VirginHz = 40f;
-        // From what rate of vpoDN, taken over two seconds, the plates open. Taken so, a virgin's vpoDN fires at 14 Hz in the
-        // running simulator, between 12.8 and 15.6 Hz for four fifths of the time, and a mated female's not at all. The
-        // song of a male does not raise it in this network, so the rate is set where she is open half of the time.
-        private const float OpenHz = 14.2f;
-        private const float OpenSeconds = 2f;
+        // Pulse song drives vpoEN at this rate, sine song at a share of it (assumed: which features vpoEN answers is
+        // published as tuning curves, not as rates). The two are told apart by their carrier. In full from the loudness of
+        // a male who sings at the end of her abdomen, 4 mm from her antennae, as these feel it; not at all beyond 6 mm.
+        private const float SongHz = 80f;
+        private const float SineShare = 0.4f;
+        private const float PulseAbove = 185f;
+        private const float SungBehind = 0.23f;
+        // From what rate of vpoDN the plates open, taken over forty seconds: a female goes by the song of the last tens of
+        // seconds (Clemens et al. 2015). A virgin's vpoDN fires at 14 Hz, and at up to 27 Hz with a male singing at her; a
+        // mated female's not at all, and at 10 Hz with the song. So a virgin opens to a male who has sung to her for a
+        // while and to no other, and a mated female to none.
+        private const float OpenHz = 18.5f;
+        private const float OpenSeconds = 40f;
+        // What she goes by begins at a virgin's rate without song, as if no male had sung to her yet.
+        private const float UnsungHz = 14f;
         private const float ExtrudeHz = 10f;
         private const float EggHz = 60f;
         private const float LayHz = 3f;
@@ -34,6 +49,10 @@ namespace SynapseWorld.Organisms.Fly
         // Bending, pushing the ovipositor in and laying take six seconds (Cury & Axel 2023: up to nine).
         private const float LaySeconds = 6f;
         private const float LayCurl = 38f;
+        // A virgin pauses for a male who courts her: one of the two parts of her receptivity, the other being the opening
+        // of the plates, and the work of neurons of the abdominal ganglion, which his song alone does not set off
+        // (Bussell et al. 2014). Here: for a male who sings with his head this near her body, mm at the measured size.
+        private const float PauseReach = 1.6f;
         // She accepts no other male for a week (Liu & Kubli 2003).
         private const float MatedSeconds = 604800f;
         // She lays where the ground under the end of her abdomen is soft and sweet: fruit and the soil its juice has soaked,
@@ -45,15 +64,15 @@ namespace SynapseWorld.Organisms.Fly
         private readonly IFlyCompany _company;
         private readonly IEnvironmentProbe _probe;
         private readonly IFlyEggGround _eggs;
-        private readonly int[] _virgin, _accept, _extrude, _lay, _egg;
+        private readonly int[] _virgin, _accept, _extrude, _lay, _egg, _song;
         private readonly List<NeuralChannel> _channels = new List<NeuralChannel>();
         private readonly System.Random _dice;
         private IFlyBody _self;
         private IFlyPose _pose;
         private IFlyBody _male;
-        private float _sinceMating, _untilEgg, _laying, _wings, _tip, _acceptance;
+        private float _sinceMating, _untilEgg, _laying, _wings, _tip, _acceptance = UnsungHz;
         private int _laid;
-        private bool _mated, _eggReady, _placed;
+        private bool _mated, _eggReady, _placed, _courted;
 
         public FemaleMating(INeuralNetwork network, IFlyCompany company, IEnvironmentProbe probe, IFlyEggGround eggs, int seed)
         {
@@ -68,6 +87,7 @@ namespace SynapseWorld.Organisms.Fly
             _extrude = CellGroups.OfType(c, "DNp13");
             _lay = CellGroups.OfType(c, "oviDNa_a", "oviDNa_b", "oviDNb");
             _egg = CellGroups.OfType(c, "SMP550");
+            _song = CellGroups.OfType(c, "vpoEN");
             var state = CellGroups.OfType(c, "pC1a", "pC1b", "pC1c", "pC1d", "pC1e");
             network.Watch(_virgin);
             network.Watch(_accept);
@@ -76,6 +96,7 @@ namespace SynapseWorld.Organisms.Fly
             network.Watch(state);
             _untilEgg = VirginEggSeconds * (0.2f + 0.8f * (float)_dice.NextDouble());
             _channels.Add(new NeuralChannel("SAG", "virgin uterus", NeuralChannelKind.Sensory, _virgin));
+            _channels.Add(new NeuralChannel("vpoEN", "the male's song", NeuralChannelKind.Sensory, _song));
             _channels.Add(new NeuralChannel("pC1", "receptivity", NeuralChannelKind.Central, state));
             _channels.Add(new NeuralChannel("vpoDN", "vaginal plate opening", NeuralChannelKind.Motor, _accept));
             _channels.Add(new NeuralChannel("oviDN", "egg laying", NeuralChannelKind.Motor, _lay));
@@ -123,12 +144,17 @@ namespace SynapseWorld.Organisms.Fly
 
             _untilEgg -= seconds;
             if (_untilEgg <= 0f) _eggReady = true;
+            var loudness = _company.SongAt(_pose.Position + _pose.Rotation * _pose.Anatomy.BrainOffset, _self, out var carrier);
+            _network.SetDrive(_song, SongHz * Mathf.Clamp01(FlyCompany.Heard(loudness) / SungBehind) * (carrier > PulseAbove ? 1f : SineShare));
+            _courted = !_mated && _male == null && Courted();
             _network.SetDrive(_virgin, _mated ? 0f : VirginHz);
             _network.SetDrive(_egg, _eggReady ? EggHz : 0f);
         }
 
         // She stands while the egg goes in (Cury & Axel 2023).
         public bool Still => _laying > 0f;
+
+        public bool Pausing => _courted;
 
         public void Act(float seconds, ref FlyBearing bearing)
         {
@@ -139,7 +165,8 @@ namespace SynapseWorld.Organisms.Fly
             bearing.LeftWing = bearing.RightWing = _wings;
             if (_male != null && !ReferenceEquals(_male.Partner, _self)) _male = null;
 
-            var extruding = _male == null && CellGroups.MeanOutput(_network, _extrude) > ExtrudeHz;
+            // The ovipositor comes out at a male who sings and goes back in when she opens to him (Mezzera et al. 2020).
+            var extruding = _male == null && !Open && CellGroups.MeanOutput(_network, _extrude) > ExtrudeHz;
             LayEggs(seconds);
             var pushing = _laying > 0f ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(_laying)) : 0f;
             _tip = Mathf.MoveTowards(_tip, Mathf.Max(extruding ? 1f : 0f, pushing), seconds * 4f);
@@ -159,6 +186,8 @@ namespace SynapseWorld.Organisms.Fly
         {
             _male = null;
             if (!inseminated) return;
+            // Mated, she is closed at once, not when the song has faded from her memory.
+            _acceptance = 0f;
             _mated = true;
             _sinceMating = 0f;
             Describe();
@@ -183,6 +212,25 @@ namespace SynapseWorld.Organisms.Fly
         {
             _male = null;
             _company.Leave(_self);
+        }
+
+        // Whether a male sings with his head at her body.
+        private bool Courted()
+        {
+            var head = _pose.Position + _pose.Rotation * (Vector3.forward * (0.95f * _pose.Anatomy.Size));
+            var along = _pose.Position + _pose.Rotation * _pose.Anatomy.Tail - head;
+            var reach = PauseReach * _pose.Anatomy.Size;
+            var flies = _company.Flies;
+            for (var i = 0; i < flies.Count; i++)
+            {
+                var other = flies[i];
+                if (other.Sex != FlySex.Male || other.Song <= 0f) continue;
+                var his = other.Position + other.Rotation * (Vector3.forward * (0.95f * other.Anatomy.Size));
+                var nearest = head + along * Mathf.Clamp01(Vector3.Dot(his - head, along) / along.sqrMagnitude);
+                if ((nearest - his).sqrMagnitude < reach * reach) return true;
+            }
+
+            return false;
         }
 
         private void Describe()

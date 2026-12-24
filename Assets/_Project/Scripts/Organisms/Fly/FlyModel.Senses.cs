@@ -135,7 +135,7 @@ namespace SynapseWorld.Organisms.Fly
                 band = Mathf.Exp(-octaves * octaves / (2f * 0.9f * 0.9f));
             }
 
-            var sound = Mathf.Clamp01(Mathf.Log10(Mathf.Max(loudness, 1e-4f) / 0.01f) / 2.5f) * band;
+            var sound = FlyCompany.Heard(loudness) * band;
             // How strongly the receptors of the antennae and the bristles are driven goes by the species, as for eyes and smell.
             var gain = _species.SensoryGain;
             _network.SetDrive(_auditory, gain * (160f * sound + 40f * Mathf.Clamp01(env.Vibration / 20f)));

@@ -24,7 +24,9 @@ MonoBehaviour:
   _maxCount: 8
   _accent: {r: 0.96, g: 0.72, b: 0.36, a: 1}
   _mate: {fileID: 11400000, guid: 1cd80dbfa8154904c8a9b77be17f2655, type: 2}
-  _neuralNoise: 4.2
+  _neuralNoise: 4.4
   _weightPerUnit: 0.215
   _adaptation: 0.3
   _sensoryGain: 0.5
+  _quietBackground: 0.9
+  _cruiseGain: 2.5

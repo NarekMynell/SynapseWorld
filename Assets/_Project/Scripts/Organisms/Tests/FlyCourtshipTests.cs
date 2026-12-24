@@ -21,7 +21,7 @@ namespace SynapseWorld.Organisms.Tests
             "grn.cuticle.male.L1", "grn.cuticle.male.L2", "grn.cuticle.male.L3", "grn.cuticle.male.R1", "grn.cuticle.male.R2", "grn.cuticle.male.R3",
         };
 
-        private static readonly string[] FemaleCells = { "AN_SMP_2", "DNp37", "DNp13", "oviDNa_a", "SMP550", "pC1a" };
+        private static readonly string[] FemaleCells = { "AN_SMP_2", "DNp37", "DNp13", "oviDNa_a", "SMP550", "pC1a", "vpoEN" };
 
         // One cell to a name, which is its type and a group of its own.
         private sealed class Board : INeuralNetwork, IConnectome, ICellTable
@@ -287,6 +287,81 @@ namespace SynapseWorld.Organisms.Tests
         }
 
         [Test]
+        public void What_she_hears_of_a_song_is_written_into_her_song_neurons_pulse_song_in_full()
+        {
+            var company = new FlyCompany();
+            var she = new She(company, Vector3.zero, 0f);
+            var head = she.Body.Position + she.Body.Rotation * she.Body.Anatomy.BrainOffset;
+            var singer = new Body(FlySex.Male, head + new Vector3(1.5f, 0f, 0f), 0f) { Sung = 220f };
+            company.Join(singer);
+
+            she.Run(Step);
+            var pulse = she.Brain.Drive("vpoEN");
+            singer.Sung = 150f;
+            she.Run(Step);
+            var sine = she.Brain.Drive("vpoEN");
+            singer.Sung = 220f;
+            singer.Position = head + new Vector3(5.2f, 0f, 0f);
+            she.Run(Step);
+            var further = she.Brain.Drive("vpoEN");
+            singer.Position = head + new Vector3(12f, 0f, 0f);
+            she.Run(Step);
+
+            Assert.AreEqual(80f, pulse, 0.1f, "in full from a male close by");
+            Assert.AreEqual(0.4f * pulse, sine, 0.1f);
+            Assert.That(further, Is.InRange(1f, 0.5f * pulse));
+            Assert.AreEqual(0f, she.Brain.Drive("vpoEN"), "too far to be heard");
+        }
+
+        [Test]
+        public void A_virgin_pauses_for_a_male_who_sings_at_her_body_but_not_for_his_song_alone()
+        {
+            var company = new FlyCompany();
+            var she = new She(company, Vector3.zero, 0f);
+            var singer = new Body(FlySex.Male, Behind, 0f) { Sung = 220f };
+            company.Join(singer);
+
+            she.Run(Step);
+            Assert.IsTrue(she.Mating.Pausing);
+
+            singer.Sung = 0f;
+            she.Run(Step);
+            Assert.IsFalse(she.Mating.Pausing, "he does not sing");
+
+            singer.Sung = 220f;
+            singer.Position = Behind + new Vector3(0f, 0f, -3f);
+            she.Run(Step);
+            Assert.IsFalse(she.Mating.Pausing, "he sings from further off");
+
+            singer.Position = Behind;
+            she.Mating.Release(true);
+            she.Run(Step);
+            Assert.IsFalse(she.Mating.Pausing, "a mated female does not pause");
+        }
+
+        [Test]
+        public void She_opens_to_no_male_without_song_and_after_tens_of_seconds_of_it()
+        {
+            var company = new FlyCompany();
+            var she = new She(company, Vector3.zero, 0f);
+
+            // A virgin's vpoDN without song, then with a male singing beside her (rates of the running simulator).
+            she.Brain.Fire("DNp37", 14f);
+            she.Run(120f, 0.1f);
+            Assert.IsFalse(she.Mating.Open);
+            she.Brain.Fire("DNp37", 27f);
+            she.Run(10f, 0.1f);
+            Assert.IsFalse(she.Mating.Open, "ten seconds of song are not enough");
+            she.Run(30f, 0.1f);
+            Assert.IsTrue(she.Mating.Open);
+
+            // A mated female's with the song.
+            she.Brain.Fire("DNp37", 10f);
+            she.Run(120f, 0.1f);
+            Assert.IsFalse(she.Mating.Open);
+        }
+
+        [Test]
         public void A_male_can_climb_on_only_from_her_hind_end()
         {
             var female = new Body(FlySex.Female, Vector3.zero, 0f);
@@ -373,6 +448,39 @@ namespace SynapseWorld.Organisms.Tests
         }
 
         [Test]
+        public void Aroused_he_goes_on_courting_a_fly_he_sees_and_falls_silent_when_she_is_gone()
+        {
+            var company = new FlyCompany();
+            var he = new He(company, Behind, 0f);
+            var she = new She(company, Vector3.zero, 0f);
+            he.Run(6f);
+            var tapping = he.Brain.Drive("court.P1.L");
+
+            // She walks 15 mm ahead: out of reach of his forelegs, in his sight.
+            she.Body.Position = Behind + new Vector3(0f, 0f, 15f);
+            he.Run(15f);
+            Assert.AreEqual(0f, he.Brain.Drive("grn.cuticle.female.L1"));
+            Assert.Greater(he.Brain.Drive("court.P1.L"), 0.5f * tapping, "he sees her");
+
+            // She is gone: his P1 falls silent within seconds.
+            she.Body.Position = Behind + new Vector3(0f, 0f, 120f);
+            he.Run(12f);
+            Assert.Less(he.Brain.Drive("court.P1.L"), 0.1f * tapping);
+
+            // Back within the minute, she arouses him by her sight alone.
+            she.Body.Position = Behind + new Vector3(0f, 0f, 15f);
+            he.Run(10f);
+            Assert.Greater(he.Brain.Drive("court.P1.L"), 0.3f * tapping);
+
+            // After five minutes without her, no more.
+            she.Body.Position = Behind + new Vector3(0f, 0f, 120f);
+            he.Run(300f, 0.5f);
+            she.Body.Position = Behind + new Vector3(0f, 0f, 15f);
+            he.Run(10f);
+            Assert.Less(he.Brain.Drive("court.P1.L"), 0.1f * tapping);
+        }
+
+        [Test]
         public void He_sings_when_his_song_neurons_fire_with_the_wing_of_the_side_he_turns_to()
         {
             var he = new He(new FlyCompany(), Vector3.zero, 0f);
@@ -429,8 +537,9 @@ namespace SynapseWorld.Organisms.Tests
             Assert.AreEqual(40f, she.Brain.Drive("AN_SMP_2"), "a virgin");
             Assert.IsFalse(he.Court.TryHeld(out _, feet));
 
+            // Her vpoDN has to fire for a while before she opens.
             she.Brain.Fire("DNp37", 30f);
-            for (var t = 0f; t < 4f; t += Step)
+            for (var t = 0f; t < 44f; t += Step)
             {
                 she.Run(Step);
                 he.Run(Step);

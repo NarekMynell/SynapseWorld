@@ -26,7 +26,6 @@ namespace SynapseWorld.Organisms.Fly
     internal sealed partial class FlyModel : IOrganismModel, IFlyPose, IFlyBody, IPairable
     {
         private const float WingbeatHz = 218f;
-        private const float QuietBackground = 0.6f;
         private const float HungerSeconds = 900f;
         private const float MealSeconds = 45f;
         private const float Daylight = 40f;
@@ -203,7 +202,7 @@ namespace SynapseWorld.Organisms.Fly
             // Arousal follows its drive over several seconds; a fly just set down starts calm.
             var drive = Mathf.Clamp01(0.55f * _hunger + 0.55f * daylight);
             _arousal += (drive - _arousal) * (1f - Mathf.Exp(-dt / ArousalSeconds));
-            _network.SetBackgroundLevel(Mathf.Lerp(QuietBackground, 1f, _arousal));
+            _network.SetBackgroundLevel(Mathf.Lerp(_species.QuietBackground, 1f, _arousal));
             _readings[OwnReadings - 1] = new SensorReading("Arousal (hunger, daylight)", _arousal * 100f, "%", _arousal);
         }
 

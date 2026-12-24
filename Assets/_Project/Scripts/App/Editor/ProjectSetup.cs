@@ -161,11 +161,13 @@ namespace SynapseWorld.App.Editor
             fly.Configure(SpeciesKind.Fly, "Fruit fly", "Drosophila melanogaster", "adult female",
                 "The whole adult brain, 138,639 neurons and 15 million connections from FlyWire, simulated as a spiking network on the GPU. A virgin lets a male who courts her mate; afterwards she lays her eggs by the fruit.",
                 "drosophila", "FlyWire v783 · Shiu et al. 2024", HabitatNeed.Land, 2.5f, 8, new Color(1f, 0.6f, 0.3f), 3.5f, 0.275f, 0.3f, 1f);
-            // The male's reconstruction counts 1.28 synapses where FlyWire counts one: his are that much smaller.
+            // The male's reconstruction counts 1.28 synapses where FlyWire counts one: his are that much smaller. His brain
+            // works in a narrow band of background, 4 to 4.4 mV, and is kept within it whatever his arousal; his neuron of
+            // walking straight ahead counts two and a half times in the nerve-cord model.
             var flyMale = Asset<SpeciesDefinition>(p + "DrosophilaMale.asset");
             flyMale.Configure(SpeciesKind.FlyMale, "Fruit fly male", "Drosophila melanogaster", "adult male",
                 "His whole brain from the male nervous system connectome, 142,087 neurons and 4.1 million connections. Put next to a virgin female he follows her, taps her, sings with one wing out and mates if she opens to him.",
-                "drosophila-male", "Male CNS v1.0 · Berg et al. 2026", HabitatNeed.Land, 2.2f, 8, new Color(0.96f, 0.72f, 0.36f), 4.2f, 0.215f, 0.3f, 0.5f);
+                "drosophila-male", "Male CNS v1.0 · Berg et al. 2026", HabitatNeed.Land, 2.2f, 8, new Color(0.96f, 0.72f, 0.36f), 4.4f, 0.215f, 0.3f, 0.5f, 0.9f, 2.5f);
             var ciona = Asset<SpeciesDefinition>(p + "Ciona.asset");
             ciona.Configure(SpeciesKind.Ascidian, "Sea squirt larva", "Ciona intestinalis", "swimming tadpole larva",
                 "A chordate larva with the smallest known chordate CNS: 177 neurons plus peripheral sensory cells, all mapped.",

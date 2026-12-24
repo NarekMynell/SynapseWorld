@@ -19,6 +19,10 @@ namespace SynapseWorld.Organisms.Fly
 
         public IReadOnlyList<IFlyBody> Flies => _flies;
 
+        // How strongly air moving at a speed, mm/s, moves an antenna, 0 to 1: from a hundredth of a millimetre a second on,
+        // in full at three.
+        public static float Heard(float speed) => Mathf.Clamp01(Mathf.Log10(Mathf.Max(speed, 1e-4f) / 0.01f) / 2.5f);
+
         public IReadOnlyList<FlySong> Sung
         {
             get
