@@ -42,9 +42,10 @@ simulator, and what does not work.
   each other: they push one another aside or crawl across, and do not pass through.
 - **Mate flies**: put a male fruit fly beside a female, or select her and press *Add a mate*. He turns to a fly he sees,
   taps it with a foreleg, and if it tastes of a female follows her with one wing out and sings, in pulses or a hum that
-  you hear when the view is close. A virgin who opens to him is mounted, and the two stay joined for 23 minutes.
-  Afterwards she lets no male in, and lays her eggs in fruit and in the ground its juice has soaked. He courts by his own
-  wiring diagram; the one step of it that is given, from the taste of a female to his arousal, is in the science notes.
+  you hear when the view is close. A virgin opens to him when he has sung to her for a while; she is mounted, and the
+  two stand joined for 23 minutes. Afterwards she lets no male in, and lays her eggs in fruit and in the ground its
+  juice has soaked. Both go by their own wiring diagrams; the two steps that are given, from the taste of a female to
+  his arousal and from his song to her song neurons, are in the science notes.
 - **Follow a life**: a hermaphrodite holds her fertilised eggs, which show through her body, and lays them when her
   egg-laying neurons open the vulva. At 20 °C an egg hatches thirteen hours after it was fertilised; the larva is a
   quarter of her length, grows only where it feeds, on the bacteria, and is adult two days later. *A day later* in an
