@@ -27,8 +27,8 @@ namespace SynapseWorld.Organisms.Core
 
         public OrganismMaterials(OrganismsConfig config)
         {
-            Worm = Translucent(config, "Nematode", 0, new Color(0.82f, 0.81f, 0.74f, 1f), new Color(0.30f, 0.215f, 0.12f, 1f), 0.5f);
-            WormMale = Translucent(config, "Nematode male", 0, new Color(0.82f, 0.81f, 0.74f, 1f), new Color(0.30f, 0.215f, 0.12f, 1f), 0.5f);
+            Worm = Translucent(config, "Nematode", 0, new Color(0.78f, 0.75f, 0.64f, 1f), new Color(0.27f, 0.2f, 0.11f, 1f), 0.5f);
+            WormMale = Translucent(config, "Nematode male", 0, new Color(0.78f, 0.75f, 0.64f, 1f), new Color(0.27f, 0.2f, 0.11f, 1f), 0.5f);
             WormMale.SetFloat(MaleId, 1f);
             Larva = Translucent(config, "Ascidian skin", 1, new Color(0.83f, 0.80f, 0.68f, 1f), new Color(0.74f, 0.62f, 0.40f, 1f), 0.4f);
             Tunic = Translucent(config, "Tunic", 1, new Color(0.86f, 0.90f, 0.92f, 1f), new Color(0.86f, 0.90f, 0.92f, 1f), 0.08f);

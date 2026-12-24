@@ -213,10 +213,10 @@ Shader "SynapseWorld/Translucent"
                 {
                     float rank = floor(e * 0.5);
                     float fore = (e & 1) == 0 ? -1.0 : 1.0;
-                    float at = 0.5 + fore * (0.026 + rank * 0.047) + 0.004 * sin(e * 5.1);
+                    float at = 0.5 + fore * (0.022 + rank * 0.031) + 0.004 * sin(e * 5.1);
                     float2 centre = float2(-0.3 + 0.08 * sin(e * 3.7), (fmod(rank, 2.0) < 0.5 ? -0.3 : 0.3) * fore);
                     float meets, rim;
-                    if (ThroughEgg(p, centre, at, 0.38, 0.0255, meets, rim) && meets < eggMeets)
+                    if (ThroughEgg(p, centre, at, 0.32, 0.028, meets, rim) && meets < eggMeets)
                     {
                         eggMeets = meets;
                         eggRim = rim;
@@ -233,18 +233,18 @@ Shader "SynapseWorld/Translucent"
             float cells = 0.5 + 0.5 * cos(s * 6.2831853 * 21.0 + round);
             float core = gut ? saturate(1.0 - gutChord / max(2.0 * gutSize, 1e-3)) : 0.0;
             float lumen = gut ? Bump(core, 0.0, 0.16) * 0.35 : 0.0;
-            float3 gutColour = _SecondColor.rgb * lerp(0.75, 1.5, clumps) * (0.7 + 0.6 * grains);
-            gutColour = lerp(gutColour, float3(0.95, 0.9, 0.74), glint * 0.3 + lumen);
-            gutColour *= 1.0 - 0.18 * smoothstep(0.8, 1.0, cells);
-            float gutDensity = gut ? saturate(1.0 - exp(-gutChord * (0.9 + grains * 1.0))) * (1.0 - 0.25 * lumen) : 0.0;
+            float3 gutColour = _SecondColor.rgb * lerp(0.8, 1.35, clumps) * (0.8 + 0.4 * grains);
+            gutColour = lerp(gutColour, float3(0.84, 0.78, 0.6), glint * 0.1 + lumen * 0.7);
+            gutColour *= 1.0 - 0.14 * smoothstep(0.8, 1.0, cells);
+            float gutDensity = gut ? saturate(1.0 - exp(-gutChord * (1.9 + grains * 0.9))) * (1.0 - 0.2 * lumen) : 0.0;
 
-            // The muscle of the pharynx is clear: it shows by its outline and by the dark cuticle that lines its channel
-            // and makes the teeth of the grinder.
+            // The muscle of the pharynx is hardly denser than what lies round it: it shows by a faint outline and by the
+            // thin dark cuticle that lines its channel and makes the teeth of the grinder.
             float pharynxEdge = pharynx ? pow(saturate(1.0 - pharynxChord / max(2.0 * pharynxSize, 1e-3)), 2.0) : 0.0;
             float axis = length(p.from + p.way * max(0.0, dot(-p.from, p.way)));
-            float lining = saturate(Bump(axis, 0.0, 0.05) * 0.7 + Bump(s, 0.129, 0.0035) * Bump(axis, 0.0, 0.16) * 1.4);
-            float3 pharynxColour = lerp(lerp(float3(0.74, 0.74, 0.66), float3(1.0, 0.98, 0.9), pharynxEdge), float3(0.16, 0.12, 0.08), lining * (pharynx ? 1.0 : 0.0));
-            float pharynxDensity = pharynx ? saturate(0.1 + 0.45 * pharynxEdge + lining * 0.75) : 0.0;
+            float lining = saturate(Bump(axis, 0.0, 0.035) * 0.45 + Bump(s, 0.129, 0.003) * Bump(axis, 0.0, 0.12) * 1.1);
+            float3 pharynxColour = lerp(lerp(float3(0.80, 0.79, 0.71), float3(0.92, 0.91, 0.83), pharynxEdge), float3(0.2, 0.16, 0.11), lining * (pharynx ? 1.0 : 0.0));
+            float pharynxDensity = pharynx ? saturate(0.07 + 0.2 * pharynxEdge + lining * 0.5) : 0.0;
 
             float divisions = 0.5 + 0.5 * cos(s * 6.2831853 * lerp(46.0, 120.0, male));
             float proximal = lerp(smoothstep(0.31, 0.36, s) * (1.0 - smoothstep(0.64, 0.69, s)), smoothstep(0.62, 0.7, s), male);
@@ -252,11 +252,15 @@ Shader "SynapseWorld/Translucent"
             gonadColour *= 0.9 + 0.2 * SWValueNoise(float3(s * 300.0, round * 6.0, 2.0)) * male;
             float gonadDensity = gonad ? saturate(1.0 - exp(-gonadChord * lerp(0.3, lerp(0.35, 1.1, proximal), male))) : 0.0;
 
-            // An egg: a clear shell that shines at its outline, grainy cells inside.
+            // An egg: grainy cells in a thin shell that shows as a fine paler line at its outline.
             float eggCells = SWCells(float3(s * 110.0, round * 4.4, eggGrain * 3.1));
-            float3 eggColour = lerp(float3(0.66, 0.62, 0.48) * (0.75 + 0.45 * eggCells), float3(1.0, 0.98, 0.9), smoothstep(0.55, 0.95, eggRim));
-            float eggDensity = eggMeets < 1e4 ? lerp(0.42, 0.85, smoothstep(0.55, 0.95, eggRim)) : 0.0;
+            float3 eggColour = lerp(float3(0.66, 0.62, 0.50) * (0.85 + 0.3 * eggCells), float3(0.88, 0.86, 0.77), smoothstep(0.78, 0.99, eggRim));
+            float eggDensity = eggMeets < 1e4 ? lerp(0.4, 0.5, smoothstep(0.78, 0.99, eggRim)) : 0.0;
 
+            // Muscle, skin and the fluid round the organs are milky, not glass: a part of them lies before the organs and
+            // veils them, the rest behind. The head, which is all pharynx, and the tail are clearer than the trunk.
+            float flesh = lerp(0.5, 1.0, smoothstep(0.09, 0.2, s)) * (1.0 - 0.45 * smoothstep(0.86, 0.98, s)) * _Opacity;
+            Cover(seen, clear, _BaseColor.rgb, saturate(1.0 - exp(-thickness * 0.2 * flesh)));
             // Front to back. Gut and gonad lie side by side, so whichever the line meets first covers the other.
             if (pharynxDensity > 0.0) Cover(seen, clear, pharynxColour, pharynxDensity);
             float nearest = min(eggMeets, gonad ? gonadMeets : 1e5);
@@ -264,8 +268,7 @@ Shader "SynapseWorld/Translucent"
             if (eggDensity > 0.0) Cover(seen, clear, eggColour, eggDensity);
             if (gonadDensity > 0.0) Cover(seen, clear, gonadColour, gonadDensity);
             if (gutDensity > 0.0 && gutMeets > nearest) Cover(seen, clear, gutColour, gutDensity);
-            // Muscle and skin round them: clear, a faint haze where the line runs a long way through the wall.
-            Cover(seen, clear, _BaseColor.rgb, saturate(1.0 - exp(-thickness * 0.2 * _Opacity)));
+            Cover(seen, clear, _BaseColor.rgb, saturate(1.0 - exp(-thickness * 0.9 * flesh)));
             return float4(seen, 1.0 - clear);
         }
 
@@ -358,19 +361,21 @@ Shader "SynapseWorld/Translucent"
                     float fine = saturate(1.0 - fwidth(rings) * 0.9);
                     float ridge = Bump(abs(sa), 1.0, 0.05) * sign(ca);
                     float3 wet = SWNormalizeOr(n + t * (sin(rings * 6.2831853) * 0.1 * fine) + round * (ridge * 0.25 * fine), n);
-                    float mirror = 0.03 + 0.97 * pow(1.0 - ndv, 5.0);
+                    // The cuticle is moist, not a mirror: a thin streak of the lamp along the body and little of the room.
+                    float mirror = 0.02 + 0.45 * pow(1.0 - ndv, 5.0);
                     float3 halfway = SWNormalizeOr(light.direction + v, n);
                     float highlight = saturate(dot(wet, halfway));
                     float facing = saturate(dot(n, light.direction) * 3.0 + 0.3) * light.shadowAttenuation;
-                    float3 gloss = light.color * facing * (pow(highlight, 700.0) * 5.0 + pow(highlight, 50.0) * 0.22);
+                    float3 gloss = light.color * facing * (pow(highlight, 700.0) * 2.2 + pow(highlight, 60.0) * 0.1);
                     float3 sky = max(SampleSH(reflect(-v, wet)), 0.0) * mirror;
                     // Light that has gone through the animal comes out again on the far side of the lamp.
                     float through = pow(saturate(dot(-v, light.direction) * 0.5 + 0.5), 3.0) * light.shadowAttenuation;
-                    float3 tissue = lit * 1.45 + light.color * through * 0.25;
-                    float wall = fresnel * 0.3;
-                    float3 shine = gloss + sky + _RimColor.rgb * wall * (0.3 + 0.5 * lit);
-                    col = inside.rgb * tissue * (1.0 - mirror) + shine;
-                    alpha = saturate(inside.a * (1.0 - mirror) + mirror * 0.85 + wall + dot(gloss, float3(0.3, 0.45, 0.25)));
+                    float3 tissue = lit * 1.15 + light.color * through * 0.2;
+                    // The body wall seen along itself, at the outline, is denser than seen through.
+                    float wall = fresnel * 0.55 * (1.0 - inside.a);
+                    float3 shine = gloss + sky;
+                    col = (inside.rgb + _BaseColor.rgb * 0.9 * wall) * tissue * (1.0 - mirror) + shine;
+                    alpha = saturate((inside.a + wall) * (1.0 - mirror) + mirror * 0.85 + dot(gloss, float3(0.3, 0.45, 0.25)));
                     // The colour above is already weighted by how much of it there is.
                     col /= max(alpha, 1e-3);
                 }
